@@ -168,8 +168,7 @@ class TechnicalMatrix {
       currentPrice,
       candles = [],
       cumulativeDelta = 0,
-      aggressionRatio = 50.0 // % de agressão compradora vs vendedora (0 a 100)
-      aggressionRatio = 50.0,
+      aggressionRatio = 50.0, // % de agressão compradora vs vendedora (0 a 100)
       macroBias = 0 // -100 a +100 vindo do Radar Macro dedicado
     } = marketSnapshot;
 
@@ -391,5 +390,6 @@ class TechnicalMatrix {
       };
     }
   }
+}
 
 module.exports = new TechnicalMatrix();

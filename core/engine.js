@@ -15,6 +15,7 @@ const EventEmitter = require('events');
 const win32Bridge = require('./win32-bridge');
 const technicalMatrix = require('./technical-matrix');
 const statisticalEngine = require('./statistical-engine');
+const contextualTechnicalAnalyzer = require('./contextual-technical-analyzer');
 const macroRadar = require('./macro-radar');
 const riskManager = require('./risk-manager');
 
@@ -60,7 +61,7 @@ class TradingEngine extends EventEmitter {
     const candles = [];
     let base = 128200;
     const now = Date.now();
-    for (let i = 40; i >= 0; i--) {
+    for (let i = 120; i >= 0; i--) {
       const delta = (Math.random() - 0.48) * 60;
       const open = Math.round(base);
       const close = Math.round(base + delta);
@@ -229,23 +230,18 @@ class TradingEngine extends EventEmitter {
       return; // Já posicionado, monitorando condução
     }
 
-    // 4. Avaliação Multi-Timeframe Rigorosa (15m, 5m, 2m) com Filtro >= 85%
-    const macroBias = this.ativo === 'WIN' ? (macroReport.winBias || 0) : (macroReport.wdoBias || 0);
-
-    const evaluation = statisticalEngine.evaluateMarketCondition({
+    // 4. Análise Técnica Contextual, Integrada e Multitemporal (15m, 5m, 2m)
+    const technicalReport = contextualTechnicalAnalyzer.analyzeFullContext({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
-      base1mCandles: this.simulatedCandles,
-      cumulativeDelta: this.cumulativeDelta,
-      aggressionRatio: this.aggressionRatio,
-      macroBias
+      base1mCandles: this.simulatedCandles
     });
 
-    this.lastEvaluation = evaluation;
+    this.lastEvaluation = technicalReport;
 
-    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade >= 85% (Filtro institucional comprovado)
-    if (evaluation.decision === 'BUY_MARKET') {
-      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO (ALT + C)! Probabilidade Comprovada: ${evaluation.probability}% (>= 85%). Confluências: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade Empírica >= 85%
+    if (technicalReport.approvedForExecution && technicalReport.finalDecision === 'BUY_MARKET') {
+      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO (ALT + C)! Classificação: ${technicalReport.classification} (${technicalReport.empiricalProbability}% >= 85%).`, 'SUCCESS');
       
       // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + C
       await win32Bridge.buyMarket(this.contracts, this.ativo);
@@ -256,11 +252,11 @@ class TradingEngine extends EventEmitter {
         ativo: this.ativo,
         entryPrice: this.currentPrice,
         contracts: this.contracts,
-        vwapTarget: evaluation.riskPlan.takeProfit
+        vwapTarget: technicalReport.detailedReadings.timeframe5m.vwapBands.bands.upper2
       });
 
-    } else if (evaluation.decision === 'SELL_MARKET') {
-      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO (ALT + V)! Probabilidade Comprovada: ${evaluation.probability}% (>= 85%). Confluências: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+    } else if (technicalReport.approvedForExecution && technicalReport.finalDecision === 'SELL_MARKET') {
+      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO (ALT + V)! Classificação: ${technicalReport.classification} (${technicalReport.empiricalProbability}% >= 85%).`, 'SUCCESS');
       
       // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + V
       await win32Bridge.sellMarket(this.contracts, this.ativo);
@@ -271,14 +267,15 @@ class TradingEngine extends EventEmitter {
         ativo: this.ativo,
         entryPrice: this.currentPrice,
         contracts: this.contracts,
-        vwapTarget: evaluation.riskPlan.takeProfit
+        vwapTarget: technicalReport.detailedReadings.timeframe5m.vwapBands.bands.lower2
       });
 
     } else {
-      // AGUARDAR: Probabilidade < 85%
+      // AGUARDAR: Modo Observação Técnica Ativo
       this.emit('waiting_observation', {
-        probability: evaluation.probability,
-        reason: 'Confluência multi-timeframe insuficiente (< 85%). Agente em modo observação.'
+        classification: technicalReport.classification,
+        probability: technicalReport.empiricalProbability,
+        verdict: technicalReport.technicalVerdict.executionStatus
       });
     }
 
