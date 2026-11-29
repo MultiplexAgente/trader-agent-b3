@@ -21,7 +21,7 @@
 class TechnicalMatrix {
   constructor() {
     this.history = [];
-    this.minConfluenceThreshold = 65.0; // 65%
+    this.minConfluenceThreshold = 50.0; // Ajustado para > 50% conforme solicitação do operador
   }
 
   calculateEMA(prices, period) {
