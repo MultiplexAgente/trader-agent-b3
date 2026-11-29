@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGENTE TRADER B3 | Toro Trader (ProfitChart)</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons (apenas icones semanticos objetivos do dominio financeiro, SEM icones de IA/estrelas) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <!-- BARRA DE EMERGÊNCIA SUPERIOR -->
+  <header class="top-nav">
+    <div class="brand">
+      <div class="brand-icon">
+        <i data-lucide="trending-up"></i>
+      </div>
+      <div>
+        <div class="brand-title">AGENTE TRADER AUTÔNOMO B3</div>
+        <div class="brand-sub">Toro Trader (Nelogica ProfitChart) • WIN & WDO</div>
+      </div>
+    </div>
+
+    <!-- Status do Win32 e Motor -->
+    <div class="status-group">
+      <div class="badge" id="badge-engine">
+        <i data-lucide="activity"></i>
+        <span id="txt-engine-status">PARADO</span>
+      </div>
+      <div class="badge" id="badge-win32">
+        <i data-lucide="radio"></i>
+        <span id="txt-win32-status">TORO CONECTADO</span>
+      </div>
+      <div class="badge badge-accent" id="badge-asset">
+        <i data-lucide="sliders"></i>
+        <span id="txt-asset-display">WIN • REPLAY</span>
+      </div>
+    </div>
+
+    <!-- Comando de Emergência & Parada Rápida -->
+    <div class="emergency-wrapper">
+      <div class="emergency-input-box">
+        <input type="text" id="emergency-input" placeholder="Digite 'STOP', 'PARA' ou 'PARE'..." />
+        <button id="btn-emergency-send" title="Disparar Emergência">
+          <i data-lucide="alert-triangle"></i>
+        </button>
+      </div>
+      <button id="btn-emergency-halt" class="btn-emergency">
+        <i data-lucide="shield-check"></i>
+        <span>STOP / ZERAR TUDO</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERTA DE TRAVA DE EMERGÊNCIA -->
+  <div id="banner-emergency" class="emergency-banner hidden">
+    <div class="emergency-banner-content">
+      <i data-lucide="alert-triangle"></i>
+      <div>
+        <strong>SISTEMA EM ESTADO DE EMERGÊNCIA (BLOQUEADO)</strong>
+        <p>Ordens pendentes canceladas e posições zeradas. Clique em 'Destravar Sistema' para retomar.</p>
+      </div>
+      <button id="btn-resume-emergency" class="btn-resume">DESTRAVAR SISTEMA</button>
+    </div>
+  </div>
+
+  <main class="dashboard-grid">
+    <!-- COLUNA 1: TELEMETRIA FINANCEIRA & CONTROLES -->
+    <section class="card col-left">
+      <div class="card-header">
+        <div class="card-title">
+          <i data-lucide="wallet"></i>
+          <span>Telemetria Operacional</span>
+        </div>
+        <span class="live-dot"></span>
+      </div>
+
+      <!-- CARDS DE PnL -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Resultado Acumulado</span>
+          <span class="stat-value" id="val-pnl">R$ 0,00</span>
+          <span class="stat-sub" id="val-pnl-pts">0 pts</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Taxa de Acerto</span>
+          <span class="stat-value text-accent" id="val-winrate">0.0%</span>
+          <span class="stat-sub" id="val-win-loss">0V - 0D</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Preço Atual</span>
+          <span class="stat-value" id="val-price">--</span>
+          <span class="stat-sub" id="val-asset-label">WIN MINI</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Posição Aberta</span>
+          <span class="stat-value" id="val-position">ZERADO</span>
+          <span class="stat-sub" id="val-unrealized-pnl">R$ 0,00</span>
+        </div>
+      </div>
+
+      <!-- PAINEL DE CONTROLE DO MOTOR -->
+      <div class="section-divider"></div>
+      <div class="controls-section">
+        <div class="control-row">
+          <div class="field-group">
+            <label for="select-asset">Ativo</label>
+            <select id="select-asset">
+              <option value="WIN">WIN (Mini-Índice)</option>
+              <option value="WDO">WDO (Mini-Dólar)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="select-mode">Modo Operacional</label>
+            <select id="select-mode">
+              <option value="REPLAY">Replay de Mercado</option>
+              <option value="LIVE">Conta Real / Ao Vivo</option>
+              <option value="SIMULATION">Simulador Toro</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="input-contracts">Contratos</label>
+            <input type="number" id="input-contracts" value="1" min="1" max="100" />
+          </div>
+        </div>
+
+        <div class="engine-actions">
+          <button id="btn-toggle-engine" class="btn-primary">
+            <i data-lucide="play"></i>
+            <span id="txt-btn-engine">INICIAR AGENTE</span>
+          </button>
+          <button id="btn-scan-toro" class="btn-secondary" title="Re-escanear Janela Toro">
+            <i data-lucide="radio"></i>
+            <span>Calibrar Win32</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DISPARO MANUAL A MERCADO (EXCLUSIVAMENTE BOTÕES OFICIAIS) -->
+      <div class="section-divider"></div>
+      <div class="manual-trading-box">
+        <div class="box-title">
+          <i data-lucide="dollar-sign"></i>
+          <span>Boleta Lateral Toro Trader (A Mercado)</span>
+        </div>
+        <div class="btn-order-grid">
+          <button id="btn-manual-buy" class="btn-buy">
+            <i data-lucide="trending-up"></i>
+            <span>C MERCADO</span>
+          </button>
+          <button id="btn-manual-sell" class="btn-sell">
+            <i data-lucide="trending-down"></i>
+            <span>V MERCADO</span>
+          </button>
+        </div>
+        <button id="btn-manual-zerar" class="btn-zerar">
+          <i data-lucide="shield-check"></i>
+          <span>Cancelar Ordens + Zerar</span>
+        </button>
+      </div>
+
+      <!-- HISTÓRICO DE TRADES DO DIA -->
+      <div class="section-divider"></div>
+      <div class="history-section">
+        <div class="box-title">
+          <i data-lucide="file-text"></i>
+          <span>Histórico de Trades do Pregão</span>
+        </div>
+        <div class="trades-table-container">
+          <table class="trades-table">
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Lado</th>
+                <th>Entrada</th>
+                <th>Saída</th>
+                <th>Pontos</th>
+                <th>PnL (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="trades-list">
+              <tr>
+                <td colspan="6" class="empty-state">Nenhum trade executado ainda.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA 2: MATRIZ TÉCNICA DE CONFLUÊNCIA & INDICADORES -->
+    <section class="card col-center">
+      <div class="card-header">
+        <div class="card-title">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Matriz Técnica de Indicadores (Filtro > 65%)</span>
+        </div>
+        <div class="threshold-pill">Corte Mínimo: 65%</div>
+      </div>
+
+      <!-- MEDIDOR DE CONFLUÊNCIA -->
+      <div class="confluence-card">
+        <div class="confluence-header">
+          <span class="confluence-label">Probabilidade Estatística de Entrada</span>
+          <span class="confluence-pct" id="txt-confluence-pct">0%</span>
+        </div>
+        <div class="confluence-bar-bg">
+          <div class="confluence-bar-fill" id="bar-confluence-fill" style="width: 0%;"></div>
+          <div class="confluence-threshold-line" title="Linha de Corte 65%">
+            <span class="threshold-tag">65%</span>
+          </div>
+        </div>
+        <div class="confluence-status-row">
+          <span class="status-decision" id="txt-decision">AGUARDAR</span>
+          <span class="status-detail" id="txt-decision-detail">Aguardando confluência superior a 65%</span>
+        </div>
+      </div>
+
+      <!-- GRID DOS 6 INDICADORES DA MATRIZ -->
+      <div class="indicators-grid">
+        <!-- 1. VWAP Bands -->
+        <div class="indicator-tile">
+          <div class="tile-top">
+            <span class="tile-name">VWAP Bands</span>
+            <span class="tile-badge" id="badge-vwap">Central</span>
+          </div>
+          <div class="tile-val" id="val-vwap-central">--</div>
+          <div class="tile-details">
+            <span>Banda Sup +2: <strong id="val-vwap-up2">--</strong></span>
+            <span>Banda Inf -2: <strong id="val-vwap-down2">--</strong></span>
+          </div>
+        </div>
+
+        <!-- 2. Médias Móveis EMA 9 / 21 -->
+        <div class="indicator-tile">
+          <div class="tile-top">
+            <span class="tile-name">EMA 9 x EMA 21</span>
+            <span class="tile-badge" id="badge-emas">Neutro</span>
+          </div>
+          <div class="tile-val" id="val-ema-values">-- / --</div>
+          <div class="tile-details">
+            <span>Spread: <strong id="val-ema-spread">-- pts</strong></span>
+            <span>Tendência: <strong id="val-ema-trend">--</strong></span>
+          </div>
+        </div>
+
+        <!-- 3. Frasson ATR Bands -->
+        <div class="indicator-tile">
+          <div class="tile-top">
+            <span class="tile-name">Frasson ATR</span>
+            <span class="tile-badge" id="badge-frasson">Range Normal</span>
+          </div>
+          <div class="tile-val" id="val-frasson-atr">--</div>
+          <div class="tile-details">
+            <span>Teto: <strong id="val-frasson-up">--</strong></span>
+            <span>Fundo: <strong id="val-frasson-down">--</strong></span>
+          </div>
+        </div>
+
+        <!-- 4. IFR (RSI 9) -->
+        <div class="indicator-tile">
+          <div class="tile-top">
+            <span class="tile-name">IFR (RSI) [9]</span>
+            <span class="tile-badge" id="badge-rsi">Neutro</span>
+          </div>
+          <div class="tile-val" id="val-rsi">--</div>
+          <div class="tile-details">
+            <span>Exaustão: <strong>>80 Sobrecompra / <25 Sobrevenda</strong></span>
+          </div>
+        </div>
+
+        <!-- 5. Ravi & Cumulative Delta -->
+        <div class="indicator-tile">
+          <div class="tile-top">
+            <span class="tile-name">Ravi (65,7) & Delta</span>
+            <span class="tile-badge" id="badge-delta">Equilibrado</span>
+          </div>
+          <div class="tile-val" id="val-delta">--</div>
+          <div class="tile-details">
+            <span>RAVI: <strong id="val-ravi">--</strong></span>
+            <span>Fluxo: <strong id="val-delta-direction">--</strong></span>
+          </div>
+        </div>
+
+        <!-- 6. Volume & Agressão Institucional -->
+        <div class="indicator-tile">
+          <div class="tile-top">
+            <span class="tile-name">Volume de Agressão</span>
+            <span class="tile-badge" id="badge-aggression">50% / 50%</span>
+          </div>
+          <div class="tile-val" id="val-aggression">--</div>
+          <div class="tile-details">
+            <span>Saldo: <strong id="val-aggression-bias">Institucional Neutro</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISUALIZAÇÃO DA TELA DO TORO TRADER -->
+      <div class="section-divider"></div>
+      <div class="screen-preview-section">
+        <div class="preview-header">
+          <div class="box-title">
+            <i data-lucide="radio"></i>
+            <span>Tela ao Vivo / Replay (Nelogica ProfitChart)</span>
+          </div>
+          <button id="btn-refresh-screen" class="btn-mini">
+            <i data-lucide="activity"></i> Capturar Tela
+          </button>
+        </div>
+        <div class="screen-frame">
+          <img id="img-toro-screen" src="/screenshots/toro_preview.png" alt="Prévia Toro Trader" onerror="this.src='/screenshots/toro_preview.png'" />
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA 3: RADAR MACROECONÔMICO & AUDITORIA DE DECISÕES -->
+    <section class="card col-right">
+      <!-- RADAR MACROECONÔMICO -->
+      <div class="card-header">
+        <div class="card-title">
+          <i data-lucide="activity"></i>
+          <span>Radar Macro & Notícias</span>
+        </div>
+        <button id="btn-refresh-macro" class="btn-mini" title="Atualizar Notícias">
+          <i data-lucide="activity"></i>
+        </button>
+      </div>
+
+      <div class="macro-sentiment-bar">
+        <span>Sentimento Macro:</span>
+        <strong id="txt-macro-sentiment">APETITE A RISCO</strong>
+      </div>
+
+      <!-- CALENDÁRIO ECONÔMICO -->
+      <div class="macro-events-box">
+        <div class="sub-header">Calendário Econômico (Investing / BCB / Fed)</div>
+        <div class="events-list" id="events-list">
+          <!-- Eventos renderizados via JS -->
+        </div>
+      </div>
+
+      <!-- FEED DE NOTÍCIAS -->
+      <div class="section-divider"></div>
+      <div class="news-box">
+        <div class="sub-header">Notícias em Tempo Real (InfoMoney / Valor / Bloomberg)</div>
+        <div class="news-list" id="news-list">
+          <!-- Notícias renderizadas via JS -->
+        </div>
+      </div>
+
+      <!-- LOGS DE DECISÃO E AUDITORIA OPERACIONAL -->
+      <div class="section-divider"></div>
+      <div class="audit-header">
+        <div class="card-title">
+          <i data-lucide="file-text"></i>
+          <span>Logs de Decisão & Confluência</span>
+        </div>
+      </div>
+      <div class="audit-log-terminal" id="audit-log-terminal">
+        <!-- Logs dinâmicos em tempo real -->
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>

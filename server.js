@@ -1,0 +1,185 @@
+/**
+ * server.js
+ * Servidor de Telemetria e API em Tempo Real para o Agente Trader B3
+ */
+
+const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
+const path = require('path');
+const cors = require('cors');
+
+const engine = require('./core/engine');
+const win32Bridge = require('./core/win32-bridge');
+const macroRadar = require('./core/macro-radar');
+const riskManager = require('./core/risk-manager');
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+
+const PORT = process.env.PORT || 3333;
+
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/screenshots', express.static(path.join(__dirname, 'screenshots')));
+
+// --- REST API ENDPOINTS ---
+
+app.get('/api/state', (req, res) => {
+  res.json(engine.getState());
+});
+
+app.post('/api/start', (req, res) => {
+  engine.start();
+  res.json({ success: true, message: 'Motor iniciado' });
+});
+
+app.post('/api/stop', (req, res) => {
+  engine.stop();
+  res.json({ success: true, message: 'Motor pausado' });
+});
+
+app.post('/api/emergency', async (req, res) => {
+  const trigger = req.body.trigger || 'STOP';
+  const result = await engine.emergencyStop(trigger);
+  broadcastTelemetry();
+  res.json({ success: true, message: 'Emergência executada', result });
+});
+
+app.post('/api/resume-emergency', (req, res) => {
+  const result = win32Bridge.resumeFromEmergency();
+  res.json(result);
+});
+
+app.post('/api/asset', (req, res) => {
+  const { ativo } = req.body;
+  engine.setAsset(ativo);
+  res.json({ success: true, ativo: engine.ativo });
+});
+
+app.post('/api/mode', (req, res) => {
+  const { mode } = req.body;
+  engine.setMode(mode);
+  res.json({ success: true, mode: engine.mode });
+});
+
+app.post('/api/contracts', (req, res) => {
+  const { contracts } = req.body;
+  engine.setContracts(contracts);
+  res.json({ success: true, contracts: engine.contracts });
+});
+
+app.post('/api/manual/buy', async (req, res) => {
+  try {
+    const result = await win32Bridge.buyMarket(engine.contracts, engine.ativo);
+    riskManager.openPosition({
+      side: 'BUY',
+      ativo: engine.ativo,
+      entryPrice: engine.currentPrice,
+      contracts: engine.contracts
+    });
+    engine.log('MANUAL_COMPRA', `Ordem manual disparada em 'C Mercado'.`, 'SUCCESS');
+    broadcastTelemetry();
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/manual/sell', async (req, res) => {
+  try {
+    const result = await win32Bridge.sellMarket(engine.contracts, engine.ativo);
+    riskManager.openPosition({
+      side: 'SELL',
+      ativo: engine.ativo,
+      entryPrice: engine.currentPrice,
+      contracts: engine.contracts
+    });
+    engine.log('MANUAL_VENDA', `Ordem manual disparada em 'V Mercado'.`, 'SUCCESS');
+    broadcastTelemetry();
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/manual/zerar', async (req, res) => {
+  try {
+    const result = await win32Bridge.closePositionAndCancelOrders('Disparo Manual');
+    if (riskManager.currentPosition) {
+      riskManager.closePosition(engine.currentPrice, 'Zeragem Manual');
+    }
+    engine.log('MANUAL_ZERAR', `Posição zerada e ordens canceladas no Toro Trader.`, 'WARNING');
+    broadcastTelemetry();
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/capture', async (req, res) => {
+  try {
+    const result = await win32Bridge.captureScreenshot();
+    res.json({ success: true, result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/macro/refresh', async (req, res) => {
+  const report = await macroRadar.fetchLiveRadar();
+  res.json({ success: true, report });
+});
+
+// --- WEBSOCKET BROADCAST ---
+function broadcastTelemetry() {
+  const data = JSON.stringify({
+    type: 'TELEMETRY_UPDATE',
+    payload: engine.getState()
+  });
+
+  wss.clients.forEach(client => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(data);
+    }
+  });
+}
+
+// Emite telemetria em cada tick do engine
+engine.on('tick_processed', () => broadcastTelemetry());
+engine.on('log', (logEntry) => {
+  const data = JSON.stringify({ type: 'LOG_ENTRY', payload: logEntry });
+  wss.clients.forEach(client => {
+    if (client.readyState === WebSocket.OPEN) client.send(data);
+  });
+});
+
+wss.on('connection', (ws) => {
+  ws.send(JSON.stringify({
+    type: 'INIT_STATE',
+    payload: engine.getState()
+  }));
+
+  ws.on('message', async (message) => {
+    try {
+      const msg = JSON.parse(message);
+      if (msg.action === 'EMERGENCY_STOP' || msg.text === 'PARA' || msg.text === 'PARE' || msg.text === 'STOP') {
+        await engine.emergencyStop(msg.text || 'STOP');
+        broadcastTelemetry();
+      }
+    } catch {}
+  });
+});
+
+// Inicialização com detecção Win32
+server.listen(PORT, async () => {
+  console.log(`=======================================================`);
+  console.log(` AGENTE TRADER AUTONOMO B3 — TORO TRADER / PROFITCHART `);
+  console.log(` Servidor de Telemetria rodando na porta ${PORT}`);
+  console.log(` Painel Web: http://localhost:${PORT}`);
+  console.log(`=======================================================`);
+
+  await engine.initialize();
+});

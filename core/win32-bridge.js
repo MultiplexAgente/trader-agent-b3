@@ -1,0 +1,192 @@
+/**
+ * win32-bridge.js
+ * Motor Win32 nativo silencioso (hug-win32) para Toro Trader (Nelogica ProfitChart)
+ * Gerencia conexão com a janela do ProfitChart, foco seguro, leitura de coordenadas
+ * e disparo de ordens estritamente a mercado e zeragem de proteção.
+ */
+
+const { execFile } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+
+const WORKER_SCRIPT = path.join(__dirname, '..', 'scripts', 'win32-worker.ps1');
+
+class Win32Bridge {
+  constructor() {
+    this.layout = null;
+    this.isConnected = false;
+    this.lastScanTime = null;
+    this.emergencyHalt = false;
+    this.lastAction = null;
+  }
+
+  /**
+   * Executa uma ação via worker nativo PowerShell P/Invoke
+   */
+  async runWorker(action, options = {}) {
+    return new Promise((resolve, reject) => {
+      const args = [
+        '-NoProfile',
+        '-ExecutionPolicy', 'Bypass',
+        '-File', WORKER_SCRIPT,
+        '-Action', action
+      ];
+
+      if (options.target) {
+        args.push('-Target', options.target);
+      }
+      if (options.outputFile) {
+        args.push('-OutputFile', options.outputFile);
+      }
+      if (options.x) {
+        args.push('-X', String(options.x));
+      }
+      if (options.y) {
+        args.push('-Y', String(options.y));
+      }
+
+      execFile('powershell', args, { windowsHide: true }, (error, stdout, stderr) => {
+        if (error) {
+          return reject(new Error(`Win32 worker failed: ${stderr || error.message}`));
+        }
+        try {
+          const res = JSON.parse(stdout.trim());
+          resolve(res);
+        } catch (e) {
+          resolve({ raw: stdout.trim() });
+        }
+      });
+    });
+  }
+
+  /**
+   * Varre e calibra a janela do Toro Trader
+   */
+  async scan() {
+    const layout = await this.runWorker('scan');
+    if (layout && layout.MainHandle && layout.MainHandle !== 0) {
+      this.layout = layout;
+      this.isConnected = true;
+      this.lastScanTime = new Date().toISOString();
+      return {
+        success: true,
+        connected: true,
+        layout: this.layout
+      };
+    } else {
+      this.isConnected = false;
+      return {
+        success: false,
+        connected: false,
+        message: 'Toro Trader (profitchart.exe) não detectado ou janela minimizada'
+      };
+    }
+  }
+
+  /**
+   * Captura a tela da janela do Toro Trader
+   */
+  async captureScreenshot(outputFile = null) {
+    if (!outputFile) {
+      const dir = path.join(__dirname, '..', 'screenshots');
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      outputFile = path.join(dir, 'current_toro.png');
+    }
+    const result = await this.runWorker('capture', { outputFile });
+    return result;
+  }
+
+  /**
+   * DISPARO EXCLUSIVO A MERCADO: COMPRA
+   * Dispara estritamente no botão 'C Mercado' da boleta lateral
+   */
+  async buyMarket(qty = 1, ativo = 'WIN') {
+    if (this.emergencyHalt) {
+      throw new Error('SISTEMA EM ESTADO DE EMERGÊNCIA (HALT). Ordens bloqueadas.');
+    }
+    const res = await this.runWorker('click_buy');
+    this.lastAction = {
+      type: 'BUY_MARKET',
+      ativo,
+      qty,
+      timestamp: new Date().toISOString(),
+      result: res
+    };
+    return this.lastAction;
+  }
+
+  /**
+   * DISPARO EXCLUSIVO A MERCADO: VENDA
+   * Dispara estritamente no botão 'V Mercado' da boleta lateral
+   */
+  async sellMarket(qty = 1, ativo = 'WIN') {
+    if (this.emergencyHalt) {
+      throw new Error('SISTEMA EM ESTADO DE EMERGÊNCIA (HALT). Ordens bloqueadas.');
+    }
+    const res = await this.runWorker('click_sell');
+    this.lastAction = {
+      type: 'SELL_MARKET',
+      ativo,
+      qty,
+      timestamp: new Date().toISOString(),
+      result: res
+    };
+    return this.lastAction;
+  }
+
+  /**
+   * ZERAR / PROTEÇÃO:
+   * Dispara estritamente no botão 'Cancelar ordens + Zerar'
+   */
+  async closePositionAndCancelOrders(reason = 'Proteção / Take Profit') {
+    const res = await this.runWorker('click_zerar');
+    this.lastAction = {
+      type: 'CLOSE_AND_CANCEL',
+      reason,
+      timestamp: new Date().toISOString(),
+      result: res
+    };
+    return this.lastAction;
+  }
+
+  /**
+   * COMANDO DE EMERGÊNCIA: "PARA", "PARE" ou "STOP"
+   * Interrompe imediatamente qualquer ação, bloqueia novas ordens e zera posições abertas.
+   */
+  async emergencyStop(triggerWord = 'STOP') {
+    this.emergencyHalt = true;
+    const zerarRes = await this.runWorker('click_zerar');
+    this.lastAction = {
+      type: 'EMERGENCY_STOP',
+      triggerWord,
+      timestamp: new Date().toISOString(),
+      result: zerarRes
+    };
+    return {
+      emergencyHalt: true,
+      triggerWord,
+      message: 'EMERGÊNCIA ACIONADA: Robô bloqueado e ordens zeradas imediatamente.',
+      action: this.lastAction
+    };
+  }
+
+  /**
+   * Libera trava de emergência após verificação manual do usuário
+   */
+  resumeFromEmergency() {
+    this.emergencyHalt = false;
+    return { emergencyHalt: false, message: 'Operações desbloqueadas pelo operador.' };
+  }
+
+  getStatus() {
+    return {
+      connected: this.isConnected,
+      emergencyHalt: this.emergencyHalt,
+      layout: this.layout,
+      lastScanTime: this.lastScanTime,
+      lastAction: this.lastAction
+    };
+  }
+}
+
+module.exports = new Win32Bridge();

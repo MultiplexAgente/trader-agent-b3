@@ -1,0 +1,30 @@
+{
+  "name": "trader-agent-b3",
+  "version": "1.0.0",
+  "description": "Agente Trader Autônomo B3 — Especialista em Operações de Alta Precisão no Toro Trader (Nelogica ProfitChart) para Mini-Índice (WIN) e Mini-Dólar (WDO)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "win32:scan": "powershell -ExecutionPolicy Bypass -File scripts/scan-windows.ps1",
+    "win32:calibrate": "node scripts/calibrate.js",
+    "test:radar": "node scripts/test-radar.js"
+  },
+  "keywords": [
+    "trader",
+    "b3",
+    "daytrade",
+    "win",
+    "wdo",
+    "toro-trader",
+    "profitchart",
+    "win32",
+    "automated-trading"
+  ],
+  "author": "MultiplexAgente",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}

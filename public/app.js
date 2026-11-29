@@ -1,0 +1,417 @@
+/**
+ * app.js
+ * Frontend Telemetry Client para o Agente Trader B3
+ * Comunicação reativa via WebSocket (sem loops de polling descontrolados no navegador)
+ */
+
+let ws = null;
+let currentEngineState = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initWebSocket();
+  bindUIEvents();
+  lucide.createIcons();
+});
+
+function initWebSocket() {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${protocol}//${window.location.host}`;
+
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    console.log('[WS] Conectado ao servidor de telemetria do Agente B3');
+    document.getElementById('badge-win32').classList.add('active');
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'INIT_STATE' || msg.type === 'TELEMETRY_UPDATE') {
+        renderState(msg.payload);
+      } else if (msg.type === 'LOG_ENTRY') {
+        appendLogEntry(msg.payload);
+      }
+    } catch (err) {
+      console.error('[WS] Erro ao processar mensagem:', err);
+    }
+  };
+
+  ws.onclose = () => {
+    console.warn('[WS] Conexão fechada. Reconectando em 3s...');
+    document.getElementById('badge-win32').classList.remove('active');
+    setTimeout(initWebSocket, 3000);
+  };
+}
+
+function bindUIEvents() {
+  // 1. Botão de Emergência Principal
+  const btnEmergency = document.getElementById('btn-emergency-halt');
+  btnEmergency.addEventListener('click', () => triggerEmergency('STOP'));
+
+  // 2. Input de Emergência (Comandos "PARA", "PARE", "STOP")
+  const emergencyInput = document.getElementById('emergency-input');
+  const btnEmergencySend = document.getElementById('btn-emergency-send');
+
+  const checkEmergencyCommand = () => {
+    const text = emergencyInput.value.trim().toUpperCase();
+    if (['PARA', 'PARE', 'STOP'].includes(text)) {
+      triggerEmergency(text);
+      emergencyInput.value = '';
+    }
+  };
+
+  emergencyInput.addEventListener('keyup', (e) => {
+    if (e.key === 'Enter') checkEmergencyCommand();
+  });
+  btnEmergencySend.addEventListener('click', checkEmergencyCommand);
+
+  // 3. Botão de Destravar Emergência
+  document.getElementById('btn-resume-emergency').addEventListener('click', async () => {
+    await fetch('/api/resume-emergency', { method: 'POST' });
+    document.getElementById('banner-emergency').classList.add('hidden');
+  });
+
+  // 4. Toggle Motor (Start / Stop)
+  const btnToggle = document.getElementById('btn-toggle-engine');
+  btnToggle.addEventListener('click', async () => {
+    const isRunning = currentEngineState && currentEngineState.isRunning;
+    const endpoint = isRunning ? '/api/stop' : '/api/start';
+    await fetch(endpoint, { method: 'POST' });
+  });
+
+  // 5. Troca de Ativo e Modo
+  document.getElementById('select-asset').addEventListener('change', async (e) => {
+    await fetch('/api/asset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ativo: e.target.value })
+    });
+  });
+
+  document.getElementById('select-mode').addEventListener('change', async (e) => {
+    await fetch('/api/mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: e.target.value })
+    });
+  });
+
+  document.getElementById('input-contracts').addEventListener('change', async (e) => {
+    await fetch('/api/contracts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contracts: e.target.value })
+    });
+  });
+
+  // 6. Botões Manuais da Boleta Lateral Toro Trader
+  document.getElementById('btn-manual-buy').addEventListener('click', async () => {
+    await fetch('/api/manual/buy', { method: 'POST' });
+  });
+
+  document.getElementById('btn-manual-sell').addEventListener('click', async () => {
+    await fetch('/api/manual/sell', { method: 'POST' });
+  });
+
+  document.getElementById('btn-manual-zerar').addEventListener('click', async () => {
+    await fetch('/api/manual/zerar', { method: 'POST' });
+  });
+
+  // 7. Calibrar / Capturar Tela
+  document.getElementById('btn-scan-toro').addEventListener('click', async () => {
+    const res = await fetch('/api/capture', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      refreshScreenPreview();
+    }
+  });
+
+  document.getElementById('btn-refresh-screen').addEventListener('click', async () => {
+    await fetch('/api/capture', { method: 'POST' });
+    refreshScreenPreview();
+  });
+
+  document.getElementById('btn-refresh-macro').addEventListener('click', async () => {
+    await fetch('/api/macro/refresh', { method: 'POST' });
+  });
+}
+
+function refreshScreenPreview() {
+  const img = document.getElementById('img-toro-screen');
+  img.src = `/screenshots/current_toro.png?t=${Date.now()}`;
+}
+
+async function triggerEmergency(keyword) {
+  try {
+    await fetch('/api/emergency', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trigger: keyword })
+    });
+    document.getElementById('banner-emergency').classList.remove('hidden');
+  } catch (err) {
+    console.error('Falha ao acionar emergência:', err);
+  }
+}
+
+function renderState(state) {
+  if (!state) return;
+  currentEngineState = state;
+
+  // 1. Status Geral e Badges
+  const badgeEngine = document.getElementById('badge-engine');
+  const txtEngineStatus = document.getElementById('txt-engine-status');
+  const btnToggle = document.getElementById('btn-toggle-engine');
+  const txtBtnEngine = document.getElementById('txt-btn-engine');
+
+  if (state.isRunning) {
+    badgeEngine.className = 'badge active';
+    txtEngineStatus.textContent = 'EXECUTANDO';
+    btnToggle.className = 'btn-primary running';
+    txtBtnEngine.textContent = 'PAUSAR AGENTE';
+  } else {
+    badgeEngine.className = 'badge';
+    txtEngineStatus.textContent = 'PARADO';
+    btnToggle.className = 'btn-primary';
+    txtBtnEngine.textContent = 'INICIAR AGENTE';
+  }
+
+  // Win32 Status
+  const badgeWin32 = document.getElementById('badge-win32');
+  const txtWin32 = document.getElementById('txt-win32-status');
+  if (state.win32Status && state.win32Status.connected) {
+    badgeWin32.className = 'badge active';
+    txtWin32.textContent = 'TORO CONECTADO';
+  } else {
+    badgeWin32.className = 'badge danger';
+    txtWin32.textContent = 'TORO DESCONECTADO';
+  }
+
+  // Ativo & Modo
+  document.getElementById('txt-asset-display').textContent = `${state.ativo} • ${state.mode}`;
+  document.getElementById('val-asset-label').textContent = state.ativo === 'WIN' ? 'WIN MINI-ÍNDICE' : 'WDO MINI-DÓLAR';
+
+  // Trava de Emergência
+  const bannerEmergency = document.getElementById('banner-emergency');
+  if (state.win32Status && state.win32Status.emergencyHalt) {
+    bannerEmergency.classList.remove('hidden');
+  } else {
+    bannerEmergency.classList.add('hidden');
+  }
+
+  // 2. Telemetria Financeira
+  const risk = state.riskStats || {};
+  const pnlEl = document.getElementById('val-pnl');
+  const pnl = risk.dailyPnl || 0;
+  pnlEl.textContent = `R$ ${pnl.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+  pnlEl.style.color = pnl > 0 ? '#10b981' : pnl < 0 ? '#ef4444' : '#f1f5f9';
+
+  document.getElementById('val-winrate').textContent = `${risk.winRate || 0}%`;
+  document.getElementById('val-win-loss').textContent = `${risk.winCount || 0}V - ${risk.lossCount || 0}D (${risk.totalTrades || 0} trades)`;
+
+  document.getElementById('val-price').textContent = state.currentPrice ? state.currentPrice.toLocaleString('pt-BR') : '--';
+
+  // Posição Aberta
+  const posEl = document.getElementById('val-position');
+  const unrealizedEl = document.getElementById('val-unrealized-pnl');
+  if (risk.currentPosition) {
+    const pos = risk.currentPosition;
+    posEl.textContent = `${pos.side === 'BUY' ? 'COMPRADO' : 'VENDIDO'} (${pos.contracts} cts)`;
+    posEl.style.color = pos.side === 'BUY' ? '#10b981' : '#ef4444';
+    const uPnl = pos.unrealizedPnl || 0;
+    unrealizedEl.textContent = `R$ ${uPnl.toFixed(2)} (${pos.points > 0 ? '+' : ''}${pos.points} pts)`;
+    unrealizedEl.style.color = uPnl >= 0 ? '#10b981' : '#ef4444';
+  } else {
+    posEl.textContent = 'ZERADO';
+    posEl.style.color = '#94a3b8';
+    unrealizedEl.textContent = 'R$ 0,00';
+    unrealizedEl.style.color = '#64748b';
+  }
+
+  // 3. Matriz Técnica & Medidor de Confluência
+  const evalData = state.lastEvaluation;
+  if (evalData) {
+    const pct = evalData.probability || 0;
+    document.getElementById('txt-confluence-pct').textContent = `${pct}%`;
+    const bar = document.getElementById('bar-confluence-fill');
+    bar.style.width = `${pct}%`;
+
+    const decisionEl = document.getElementById('txt-decision');
+    const decisionDetailEl = document.getElementById('txt-decision-detail');
+
+    if (evalData.decision === 'BUY_MARKET') {
+      decisionEl.className = 'status-decision buy';
+      decisionEl.textContent = 'COMPRA A MERCADO';
+      bar.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+      decisionDetailEl.textContent = `Confluência forte de ${pct}% (> 65%). Sinais alinhados.`;
+    } else if (evalData.decision === 'SELL_MARKET') {
+      decisionEl.className = 'status-decision sell';
+      decisionEl.textContent = 'VENDA A MERCADO';
+      bar.style.background = 'linear-gradient(90deg, #ef4444, #b91c1c)';
+      decisionDetailEl.textContent = `Confluência vendedora de ${pct}% (> 65%). Exaustão/fluxo confirmados.`;
+    } else {
+      decisionEl.className = 'status-decision';
+      decisionEl.textContent = 'AGUARDAR (OBSERVAÇÃO)';
+      bar.style.background = 'linear-gradient(90deg, #3b82f6, #64748b)';
+      decisionDetailEl.textContent = `Confluência insuficiente (${pct}% <= 65%). Regra estrita de segurança mantida.`;
+    }
+
+    // Indicadores Individuais
+    if (evalData.indicators) {
+      const ind = evalData.indicators;
+
+      // VWAP
+      document.getElementById('val-vwap-central').textContent = ind.vwap.central;
+      document.getElementById('val-vwap-up2').textContent = ind.vwap.upper2;
+      document.getElementById('val-vwap-down2').textContent = ind.vwap.lower2;
+
+      // Médias
+      document.getElementById('val-ema-values').textContent = `${ind.movingAverages.ema9} / ${ind.movingAverages.ema21}`;
+      document.getElementById('val-ema-spread').textContent = `${ind.movingAverages.spread} pts`;
+      document.getElementById('val-ema-trend').textContent = ind.movingAverages.trend;
+
+      // Frasson ATR
+      document.getElementById('val-frasson-atr').textContent = `${ind.frassonATR.atr} pts`;
+      document.getElementById('val-frasson-up').textContent = ind.frassonATR.upper;
+      document.getElementById('val-frasson-down').textContent = ind.frassonATR.lower;
+
+      // RSI
+      document.getElementById('val-rsi').textContent = `${ind.rsi9}`;
+      const badgeRsi = document.getElementById('badge-rsi');
+      if (ind.rsi9 > 80) {
+        badgeRsi.textContent = 'SOBRECOMPRA (>80)';
+        badgeRsi.style.color = '#ef4444';
+      } else if (ind.rsi9 < 25) {
+        badgeRsi.textContent = 'SOBREVENDA (<25)';
+        badgeRsi.style.color = '#10b981';
+      } else {
+        badgeRsi.textContent = 'Neutro';
+        badgeRsi.style.color = '#94a3b8';
+      }
+
+      // Ravi & Delta
+      document.getElementById('val-delta').textContent = `${ind.cumulativeDelta > 0 ? '+' : ''}${ind.cumulativeDelta}`;
+      document.getElementById('val-ravi').textContent = `${ind.ravi.toFixed(3)}`;
+      document.getElementById('val-delta-direction').textContent = ind.cumulativeDelta > 0 ? 'Comprador' : 'Vendedor';
+
+      // Agressão
+      document.getElementById('val-aggression').textContent = `${ind.aggressionRatio}% Compra`;
+      document.getElementById('badge-aggression').textContent = `${ind.aggressionRatio}% / ${(100 - ind.aggressionRatio).toFixed(1)}%`;
+      const biasEl = document.getElementById('val-aggression-bias');
+      if (ind.aggressionRatio >= 60) {
+        biasEl.textContent = 'Institucional Forte Comprador';
+        biasEl.style.color = '#10b981';
+      } else if (ind.aggressionRatio <= 40) {
+        biasEl.textContent = 'Institucional Forte Vendedor';
+        biasEl.style.color = '#ef4444';
+      } else {
+        biasEl.textContent = 'Institucional Equilibrado';
+        biasEl.style.color = '#94a3b8';
+      }
+    }
+  }
+
+  // 4. Histórico de Trades
+  renderTradesTable(risk.recentTrades || []);
+
+  // 5. Radar Macroeconômico
+  if (state.macroReport) {
+    const macro = state.macroReport;
+    const sentEl = document.getElementById('txt-macro-sentiment');
+    sentEl.textContent = `${macro.sentimentLabel} (${macro.sentimentScore > 0 ? '+' : ''}${macro.sentimentScore})`;
+    sentEl.style.color = macro.sentimentScore > 0 ? '#10b981' : macro.sentimentScore < 0 ? '#ef4444' : '#f1f5f9';
+
+    renderEvents(macro.upcomingEvents || []);
+    renderNews(macro.latestNews || []);
+  }
+
+  // 6. Logs de Auditoria
+  if (state.auditLogs) {
+    renderAuditLogs(state.auditLogs);
+  }
+}
+
+function renderTradesTable(trades) {
+  const tbody = document.getElementById('trades-list');
+  if (trades.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhum trade executado ainda no pregão.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = trades.map(t => {
+    const time = new Date(t.closeTime || t.openTime).toLocaleTimeString('pt-BR');
+    const sideClass = t.side === 'BUY' ? 'text-green' : 'text-red';
+    const pnlColor = t.closedPnl >= 0 ? '#10b981' : '#ef4444';
+    const pts = t.closedPoints > 0 ? `+${t.closedPoints}` : `${t.closedPoints}`;
+    return `
+      <tr>
+        <td>${time}</td>
+        <td class="${sideClass}">${t.side === 'BUY' ? 'C' : 'V'}</td>
+        <td>${t.entryPrice}</td>
+        <td>${t.exitPrice || '--'}</td>
+        <td>${pts}</td>
+        <td style="color:${pnlColor}; font-weight:700;">R$ ${t.closedPnl.toFixed(2)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderEvents(events) {
+  const container = document.getElementById('events-list');
+  container.innerHTML = events.map(ev => {
+    const impactClass = ev.impact.toLowerCase();
+    const timeStr = new Date(ev.scheduledTime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="event-item ${impactClass}">
+        <div class="event-header">
+          <span>${ev.country} • ${ev.title}</span>
+          <span style="color: ${ev.impact === 'HIGH' ? '#ef4444' : '#f59e0b'}; font-weight:700;">${timeStr}</span>
+        </div>
+        <div class="event-meta">
+          <span>Fonte: ${ev.source}</span>
+          <span>Prev: ${ev.forecast || '--'} | Ant: ${ev.previous || '--'}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderNews(news) {
+  const container = document.getElementById('news-list');
+  container.innerHTML = news.map(n => {
+    return `
+      <div class="news-item">
+        <div class="news-title">${n.headline}</div>
+        <div class="news-source">${n.source} • ${new Date(n.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAuditLogs(logs) {
+  const terminal = document.getElementById('audit-log-terminal');
+  terminal.innerHTML = logs.map(l => {
+    const time = new Date(l.timestamp).toLocaleTimeString('pt-BR');
+    return `
+      <div class="log-row">
+        <span class="log-time">[${time}]</span>
+        <span class="log-tag ${l.severity}">${l.category}:</span>
+        <span class="log-msg">${l.message}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function appendLogEntry(l) {
+  const terminal = document.getElementById('audit-log-terminal');
+  const time = new Date(l.timestamp).toLocaleTimeString('pt-BR');
+  const row = document.createElement('div');
+  row.className = 'log-row';
+  row.innerHTML = `
+    <span class="log-time">[${time}]</span>
+    <span class="log-tag ${l.severity}">${l.category}:</span>
+    <span class="log-msg">${l.message}</span>
+  `;
+  terminal.insertBefore(row, terminal.firstChild);
+}
