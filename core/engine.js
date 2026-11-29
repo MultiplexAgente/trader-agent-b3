@@ -101,8 +101,8 @@ class TradingEngine extends EventEmitter {
       } else {
         this.log('WIN32_ALERTA', 'Toro Trader não foi detectado em primeiro plano. O motor continuará em modo de observação/simulação até que a janela esteja pronta.', 'WARNING');
       }
-      await macroRadar.fetchLiveRadar();
-      this.log('MACRO_RADAR', 'Radar Macroeconômico e Calendário Econômico sincronizados com sucesso.', 'INFO');
+      await macroRadar.fetchLiveExternalFeeds();
+      this.log('MACRO_RADAR', 'Radar Macroeconômico integrado (InfoMoney, Reuters, Valor, Bloomberg, BCB, IBGE, Fed).', 'INFO');
       return true;
     } catch (e) {
       this.log('ERRO_INICIALIZACAO', e.message, 'ERROR');
@@ -229,12 +229,15 @@ class TradingEngine extends EventEmitter {
     }
 
     // 4. Avaliação da Matriz Técnica de Indicadores (> 65% de confluência obrigatória)
+    const macroBias = this.ativo === 'WIN' ? (macroReport.winBias || 0) : (macroReport.wdoBias || 0);
+
     const evaluation = technicalMatrix.evaluate({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
       candles: this.simulatedCandles,
       cumulativeDelta: this.cumulativeDelta,
-      aggressionRatio: this.aggressionRatio
+      aggressionRatio: this.aggressionRatio,
+      macroBias
     });
 
     this.lastEvaluation = evaluation;

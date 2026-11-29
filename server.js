@@ -129,8 +129,21 @@ app.post('/api/capture', async (req, res) => {
 });
 
 app.post('/api/macro/refresh', async (req, res) => {
-  const report = await macroRadar.fetchLiveRadar();
+  const report = await macroRadar.fetchLiveExternalFeeds();
+  broadcastTelemetry();
   res.json({ success: true, report });
+});
+
+app.post('/api/macro/checklist', (req, res) => {
+  const { stepId, done } = req.body;
+  const checklist = macroRadar.toggleChecklistStep(stepId, done);
+  broadcastTelemetry();
+  res.json({ success: true, checklist });
+});
+
+app.get('/api/macro/summary', (req, res) => {
+  const ativo = req.query.ativo || engine.ativo;
+  res.json(macroRadar.getAssetSummary(ativo));
 });
 
 // --- WEBSOCKET BROADCAST ---

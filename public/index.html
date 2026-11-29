@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AGENTE TRADER B3 | Toro Trader (ProfitChart)</title>
+  <title>AGENTE TRADER B3 | Toro Trader (ProfitChart) • WIN & WDO</title>
   <link rel="stylesheet" href="style.css">
-  <!-- Lucide Icons (apenas icones semanticos objetivos do dominio financeiro, SEM icones de IA/estrelas) -->
+  <!-- Lucide Icons: apenas ícones semânticos objetivos do domínio financeiro (SEM ícones de IA/estrelas) -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-  <!-- BARRA DE EMERGÊNCIA SUPERIOR -->
+  <!-- BARRA DE NAVEGAÇÃO E EMERGÊNCIA SUPERIOR -->
   <header class="top-nav">
     <div class="brand">
       <div class="brand-icon">
@@ -17,7 +17,7 @@
       </div>
       <div>
         <div class="brand-title">AGENTE TRADER AUTÔNOMO B3</div>
-        <div class="brand-sub">Toro Trader (Nelogica ProfitChart) • WIN & WDO</div>
+        <div class="brand-sub">Toro Trader (Nelogica ProfitChart) • Radar WIN & WDO</div>
       </div>
     </div>
 
@@ -58,13 +58,37 @@
       <i data-lucide="alert-triangle"></i>
       <div>
         <strong>SISTEMA EM ESTADO DE EMERGÊNCIA (BLOQUEADO)</strong>
-        <p>Ordens pendentes canceladas e posições zeradas. Clique em 'Destravar Sistema' para retomar.</p>
+        <p>Ordens pendentes canceladas e posições zeradas no Toro Trader. Clique em 'Destravar Sistema' para retomar.</p>
       </div>
       <button id="btn-resume-emergency" class="btn-resume">DESTRAVAR SISTEMA</button>
     </div>
   </div>
 
-  <main class="dashboard-grid">
+  <!-- NAVEGAÇÃO DE ABAS SUPERIORES -->
+  <div class="nav-tabs-bar">
+    <button class="nav-tab active" data-tab="tab-overview">
+      <i data-lucide="bar-chart-3"></i>
+      <span>Visão Operacional & Tela Toro</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-win">
+      <i data-lucide="trending-up"></i>
+      <span>Radar WIN (Mini-Índice)</span>
+      <span class="tab-bias-pill" id="pill-bias-win">Altista (+30)</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-wdo">
+      <i data-lucide="dollar-sign"></i>
+      <span>Radar WDO (Mini-Dólar)</span>
+      <span class="tab-bias-pill" id="pill-bias-wdo">Neutro (0)</span>
+    </button>
+    <button class="nav-tab" data-tab="tab-routine">
+      <i data-lucide="check-circle-2"></i>
+      <span>Rotina Pré-Operacional & Calendário</span>
+      <span class="tab-count-pill" id="pill-routine-count">5/5</span>
+    </button>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL: ABA 1 (VISÃO OPERACIONAL) -->
+  <main id="tab-overview" class="tab-pane active dashboard-grid">
     <!-- COLUNA 1: TELEMETRIA FINANCEIRA & CONTROLES -->
     <section class="card col-left">
       <div class="card-header">
@@ -75,7 +99,6 @@
         <span class="live-dot"></span>
       </div>
 
-      <!-- CARDS DE PnL -->
       <div class="stats-grid">
         <div class="stat-box">
           <span class="stat-label">Resultado Acumulado</span>
@@ -90,7 +113,7 @@
         <div class="stat-box">
           <span class="stat-label">Preço Atual</span>
           <span class="stat-value" id="val-price">--</span>
-          <span class="stat-sub" id="val-asset-label">WIN MINI</span>
+          <span class="stat-sub" id="val-asset-label">WIN MINI-ÍNDICE</span>
         </div>
         <div class="stat-box">
           <span class="stat-label">Posição Aberta</span>
@@ -99,7 +122,6 @@
         </div>
       </div>
 
-      <!-- PAINEL DE CONTROLE DO MOTOR -->
       <div class="section-divider"></div>
       <div class="controls-section">
         <div class="control-row">
@@ -136,7 +158,6 @@
         </div>
       </div>
 
-      <!-- DISPARO MANUAL A MERCADO (EXCLUSIVAMENTE BOTÕES OFICIAIS) -->
       <div class="section-divider"></div>
       <div class="manual-trading-box">
         <div class="box-title">
@@ -159,7 +180,6 @@
         </button>
       </div>
 
-      <!-- HISTÓRICO DE TRADES DO DIA -->
       <div class="section-divider"></div>
       <div class="history-section">
         <div class="box-title">
@@ -188,7 +208,7 @@
       </div>
     </section>
 
-    <!-- COLUNA 2: MATRIZ TÉCNICA DE CONFLUÊNCIA & INDICADORES -->
+    <!-- COLUNA 2: MATRIZ TÉCNICA DE CONFLUÊNCIA & TELA DO PROFITCHART -->
     <section class="card col-center">
       <div class="card-header">
         <div class="card-title">
@@ -198,7 +218,6 @@
         <div class="threshold-pill">Corte Mínimo: 65%</div>
       </div>
 
-      <!-- MEDIDOR DE CONFLUÊNCIA -->
       <div class="confluence-card">
         <div class="confluence-header">
           <span class="confluence-label">Probabilidade Estatística de Entrada</span>
@@ -216,7 +235,6 @@
         </div>
       </div>
 
-      <!-- GRID DOS 6 INDICADORES DA MATRIZ -->
       <div class="indicators-grid">
         <!-- 1. VWAP Bands -->
         <div class="indicator-tile">
@@ -295,7 +313,7 @@
         </div>
       </div>
 
-      <!-- VISUALIZAÇÃO DA TELA DO TORO TRADER -->
+      <!-- TELA AO VIVO TORO TRADER -->
       <div class="section-divider"></div>
       <div class="screen-preview-section">
         <div class="preview-header">
@@ -313,42 +331,43 @@
       </div>
     </section>
 
-    <!-- COLUNA 3: RADAR MACROECONÔMICO & AUDITORIA DE DECISÕES -->
+    <!-- COLUNA 3: RADAR MACRO RESUMIDO & AUDITORIA DE DECISÕES -->
     <section class="card col-right">
-      <!-- RADAR MACROECONÔMICO -->
       <div class="card-header">
         <div class="card-title">
           <i data-lucide="activity"></i>
-          <span>Radar Macro & Notícias</span>
+          <span>Radar Rápido & Fontes</span>
         </div>
         <button id="btn-refresh-macro" class="btn-mini" title="Atualizar Notícias">
-          <i data-lucide="activity"></i>
+          <i data-lucide="activity"></i> Atualizar
         </button>
       </div>
 
-      <div class="macro-sentiment-bar">
-        <span>Sentimento Macro:</span>
+      <!-- PAINEL DE FONTES OFICIAIS RÁPIDAS -->
+      <div class="official-quick-grid">
+        <div class="official-item">
+          <span class="official-lbl">BCB Selic</span>
+          <span class="official-val" id="quick-selic">13.75%</span>
+        </div>
+        <div class="official-item">
+          <span class="official-lbl">PTAX Câmbio</span>
+          <span class="official-val" id="quick-ptax">R$ 5.5430</span>
+        </div>
+        <div class="official-item">
+          <span class="official-lbl">DXY Global</span>
+          <span class="official-val" id="quick-dxy">106.20</span>
+        </div>
+        <div class="official-item">
+          <span class="official-lbl">US 10Y Yield</span>
+          <span class="official-val" id="quick-us10y">4.38%</span>
+        </div>
+      </div>
+
+      <div class="macro-sentiment-bar" style="margin-top: 10px;">
+        <span>Sentimento Macro Geral:</span>
         <strong id="txt-macro-sentiment">APETITE A RISCO</strong>
       </div>
 
-      <!-- CALENDÁRIO ECONÔMICO -->
-      <div class="macro-events-box">
-        <div class="sub-header">Calendário Econômico (Investing / BCB / Fed)</div>
-        <div class="events-list" id="events-list">
-          <!-- Eventos renderizados via JS -->
-        </div>
-      </div>
-
-      <!-- FEED DE NOTÍCIAS -->
-      <div class="section-divider"></div>
-      <div class="news-box">
-        <div class="sub-header">Notícias em Tempo Real (InfoMoney / Valor / Bloomberg)</div>
-        <div class="news-list" id="news-list">
-          <!-- Notícias renderizadas via JS -->
-        </div>
-      </div>
-
-      <!-- LOGS DE DECISÃO E AUDITORIA OPERACIONAL -->
       <div class="section-divider"></div>
       <div class="audit-header">
         <div class="card-title">
@@ -362,9 +381,192 @@
     </section>
   </main>
 
+  <!-- ABA 2: RADAR WIN (MINI-ÍNDICE) -->
+  <section id="tab-win" class="tab-pane tab-content-area">
+    <div class="asset-radar-banner win-theme">
+      <div class="asset-banner-header">
+        <div>
+          <h2>RADAR DEDICADO: WIN (MINI-ÍNDICE)</h2>
+          <p>Monitoramento dos fatores críticos que movimentam as ações e o índice futuro na B3.</p>
+        </div>
+        <div class="asset-bias-box">
+          <span class="bias-caption">Viés Macroeconômico WIN</span>
+          <span class="bias-number text-green" id="win-bias-score">+35 (Forte Apetite)</span>
+        </div>
+      </div>
+
+      <div class="asset-factors-grid">
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="activity"></i> Política Fiscal & Governo</div>
+          <div class="factor-val">Meta Primário Zero</div>
+          <div class="factor-sub">Fazenda planeja cortes de despesas obrigatórias. Impacto positivo na curva de juros.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="layers"></i> Selic, IPCA & Copom</div>
+          <div class="factor-val">Selic 13.75% | IPCA 4.42%</div>
+          <div class="factor-sub">Boletim Focus aponta inflação sob controle dentro do teto da meta.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="trending-up"></i> Juros Futuros (DI1)</div>
+          <div class="factor-val">DI1 Jan27: 13.25% (-8 bps)</div>
+          <div class="factor-sub">Alívio nos vértices médios favorece consumo, varejo e construção no Ibovespa.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="bar-chart-3"></i> S&P 500 & Nasdaq</div>
+          <div class="factor-val">S&P Futuro +0.45%</div>
+          <div class="factor-sub">Mercados acionários americanos em alta sustentam compras por correlação global.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="wallet"></i> Commodities (Petróleo & Minério)</div>
+          <div class="factor-val">Brent US$ 73.50 | Minério US$ 102.80</div>
+          <div class="factor-sub">Petrobras (PETR4) e Vale (VALE3) representam quase 30% do peso do índice.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="globe"></i> Fluxo Estrangeiro B3</div>
+          <div class="factor-val">+R$ 2.45 Bi no Mês</div>
+          <div class="factor-sub">Saldo de capital internacional comprador entrando nos papéis de maior liquidez.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feed de Notícias Filtradas para WIN -->
+    <div class="news-portal-section">
+      <div class="portal-header">
+        <div class="card-title">
+          <i data-lucide="file-text"></i>
+          <span>Notícias do Mercado Brasileiro & Ações (InfoMoney, Valor, Money Times)</span>
+        </div>
+      </div>
+      <div class="custom-news-grid" id="win-news-grid">
+        <!-- Renderizado dinamicamente -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 3: RADAR WDO (MINI-DÓLAR) -->
+  <section id="tab-wdo" class="tab-pane tab-content-area">
+    <div class="asset-radar-banner wdo-theme">
+      <div class="asset-banner-header">
+        <div>
+          <h2>RADAR DEDICADO: WDO (MINI-DÓLAR)</h2>
+          <p>Monitoramento dos fatores críticos que movimentam o câmbio futuro perante o real.</p>
+        </div>
+        <div class="asset-bias-box">
+          <span class="bias-caption">Viés Macroeconômico WDO</span>
+          <span class="bias-number text-amber" id="wdo-bias-score">Neutro (-5)</span>
+        </div>
+      </div>
+
+      <div class="asset-factors-grid">
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="dollar-sign"></i> DXY (Índice Dólar Global)</div>
+          <div class="factor-val">106.20 (-0.15%)</div>
+          <div class="factor-sub">Cesta de moedas fortes recuando moderadamente, aliviando pressão no câmbio emergente.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="trending-up"></i> US Treasuries (2Y & 10Y)</div>
+          <div class="factor-val">10Y: 4.38% | 2Y: 4.22%</div>
+          <div class="factor-sub">Curva de rendimentos americana sem grandes disparadas; estabilidade no diferencial de juros.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="layers"></i> Decisões do Federal Reserve</div>
+          <div class="factor-val">Fed Funds: 4.75% - 5.00%</div>
+          <div class="factor-sub">Expectativa de corte gradual de juros nos EUA; tom de Powell é o gatilho principal.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="activity"></i> Payroll & Inflação EUA (CPI/PCE)</div>
+          <div class="factor-val">Payroll +215K (Forte)</div>
+          <div class="factor-sub">Dados resilientes de emprego limitam quedas expressivas do dólar contra o real.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="shield-check"></i> Intervenções do Banco Central</div>
+          <div class="factor-val">PTAX R$ 5.5430 | Sem Leilão Hoje</div>
+          <div class="factor-sub">BC monitora liquidez e intervém com leilões de swap cambial quando há distorções.</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-title"><i data-lucide="alert-triangle"></i> Risco Fiscal & Fluxo Comercial</div>
+          <div class="factor-val">Superávit Comercial US$ 7.2 Bi</div>
+          <div class="factor-sub">Exportações do agronegócio injetam dólares no país, contrabalançando o risco fiscal.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feed de Notícias Filtradas para WDO -->
+    <div class="news-portal-section">
+      <div class="portal-header">
+        <div class="card-title">
+          <i data-lucide="file-text"></i>
+          <span>Notícias Câmbio, Dólar & Global (Reuters, Bloomberg Línea, Broadcast)</span>
+        </div>
+      </div>
+      <div class="custom-news-grid" id="wdo-news-grid">
+        <!-- Renderizado dinamicamente -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 4: ROTINA PRÉ-OPERACIONAL & CALENDÁRIO -->
+  <section id="tab-routine" class="tab-pane tab-content-area">
+    <div class="routine-wrapper">
+      <!-- 1. CHECKLIST DE 5 PASSOS -->
+      <div class="checklist-card">
+        <div class="card-header">
+          <div class="card-title">
+            <i data-lucide="check-circle-2"></i>
+            <span>Rotina Pré-Operacional Recomendada</span>
+          </div>
+          <span class="routine-status-pill">Regra de Ouro</span>
+        </div>
+        <p class="checklist-intro">
+          Execute esta rotina antes de iniciar qualquer ciclo operacional em WIN e WDO para garantir sincronia entre os dados fundamentais e o fluxo do Toro Trader:
+        </p>
+
+        <div class="checklist-items" id="checklist-container">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <div class="golden-rule-box">
+          <div class="rule-icon"><i data-lucide="shield-check"></i></div>
+          <div class="rule-content">
+            <strong>Princípio de Precificação de Notícias:</strong>
+            <p>Notícia positiva não significa necessariamente compra, e notícia negativa não significa necessariamente venda. O mercado reage principalmente à <u>diferença entre o resultado divulgado e aquilo que já estava precificado (surpresa)</u>. Cruze sempre com VWAP Bands, médias e volume de agressão no Profit.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. CALENDÁRIO ECONÔMICO COMPLETO -->
+      <div class="calendar-card">
+        <div class="card-header">
+          <div class="card-title">
+            <i data-lucide="activity"></i>
+            <span>Calendário Econômico (Investing.com & Trading Economics)</span>
+          </div>
+          <div class="threshold-pill">Trava Automática de 7 Minutos</div>
+        </div>
+
+        <div class="calendar-table-container">
+          <table class="calendar-table">
+            <thead>
+              <tr>
+                <th>Horário</th>
+                <th>País</th>
+                <th>Indicador Econômico</th>
+                <th>Ativo</th>
+                <th>Expectativa</th>
+                <th>Anterior</th>
+                <th>Divulgado</th>
+                <th>Surpresa / Reação</th>
+              </tr>
+            </thead>
+            <tbody id="calendar-table-body">
+              <!-- Renderizado dinamicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <script src="app.js"></script>
-  <script>
-    lucide.createIcons();
-  </script>
 </body>
 </html>

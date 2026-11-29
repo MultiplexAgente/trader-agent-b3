@@ -1,6 +1,7 @@
 /**
  * technical-matrix.js
  * Matriz Técnica de Indicadores na Tela (Toro Trader / ProfitChart)
+ * Cruzamento do Fluxo Técnico com o Radar Macroeconômico e Reação de Preços
  * 
  * 1. VWAP Bands: Linha central e 3 bandas de desvio (Sup 1/2/3 e Inf 1/2/3)
  * 2. Médias Móveis: EMA 9 e EMA 21 (cruzamentos e distanciamento do preço)
@@ -8,9 +9,12 @@
  * 4. IFR (RSI) [9]: Identificação de exaustão (> 80 sobrecompra, < 25 sobrevenda) e divergências
  * 5. Ravi (65,7) & Cumulative Delta: Força da tendência vs lateralidade
  * 6. Histograma e Volume de Agressão: Aceleração/desaceleração institucional
+ * 7. Ponderação Macroeconômica (WIN & WDO):
+ *    - O mercado reage à diferença entre divulgado vs precificado (surpresa).
+ *    - Cruzamento obrigatório com o fluxo técnico.
  * 
  * FILTRO MÍNIMO DE CONFLUÊNCIA:
- * - Executar compras ou vendas somente se a probabilidade estatística calculada for SUPERIOR A 65%.
+ * - Executar compras ou vendas somente se a probabilidade calculada for SUPERIOR A 65%.
  * - Se <= 65%, o agente DEVE permanecer em observação (AGUARDAR).
  */
 
@@ -20,9 +24,6 @@ class TechnicalMatrix {
     this.minConfluenceThreshold = 65.0; // 65%
   }
 
-  /**
-   * Cálculo de Média Móvel Exponencial (EMA)
-   */
   calculateEMA(prices, period) {
     if (prices.length < period) return prices[prices.length - 1] || 0;
     const k = 2 / (period + 1);
@@ -33,9 +34,6 @@ class TechnicalMatrix {
     return ema;
   }
 
-  /**
-   * Cálculo de IFR (RSI) período 9
-   */
   calculateRSI(closes, period = 9) {
     if (closes.length <= period) return 50.0;
     let gains = 0;
@@ -57,7 +55,7 @@ class TechnicalMatrix {
         avgLoss = (avgLoss * (period - 1)) / period;
       } else {
         avgGain = (avgGain * (period - 1)) / period;
-        avgLoss = (avgLoss * (period - 1) - diff) / period;
+        avgLoss = (avgLoss * (period - 1)) - diff / period;
       }
     }
 
@@ -66,13 +64,8 @@ class TechnicalMatrix {
     return 100 - (100 / (1 + rs));
   }
 
-  /**
-   * Cálculo do RAVI (Range Action Verification Index) [65, 7]
-   * RAVI = abs(SMA(fast, 7) - SMA(slow, 65)) / SMA(slow, 65) * 100
-   */
   calculateRavi(closes, fastPeriod = 7, slowPeriod = 65) {
     if (closes.length < slowPeriod) {
-      // Proxy aproximado se histórico inicial for menor que 65
       const fast = closes.slice(-Math.min(fastPeriod, closes.length)).reduce((a, b) => a + b, 0) / Math.min(fastPeriod, closes.length);
       const slow = closes.reduce((a, b) => a + b, 0) / closes.length;
       return (Math.abs(fast - slow) / slow) * 100;
@@ -84,9 +77,6 @@ class TechnicalMatrix {
     return (Math.abs(smaFast - smaSlow) / smaSlow) * 100;
   }
 
-  /**
-   * Cálculo de ATR e Frasson ATR Bands (Bandas extremas de volatilidade)
-   */
   calculateFrassonATR(candles, period = 14, multiplier = 2.0) {
     if (candles.length < 2) {
       return { atr: 50, upperBand: 0, lowerBand: 0 };
@@ -112,9 +102,6 @@ class TechnicalMatrix {
     };
   }
 
-  /**
-   * Cálculo de VWAP Bands (Linha Central + 3 Bandas de Desvio)
-   */
   calculateVWAP(candles) {
     let cumulativeVP = 0;
     let cumulativeVolume = 0;
@@ -130,7 +117,6 @@ class TechnicalMatrix {
 
     const vwap = cumulativeVolume > 0 ? cumulativeVP / cumulativeVolume : candles[candles.length - 1].close;
 
-    // Cálculo do desvio padrão ponderado por volume
     let varianceSum = 0;
     candles.forEach((c, idx) => {
       const tp = typicalPrices[idx];
@@ -153,7 +139,7 @@ class TechnicalMatrix {
 
   /**
    * Avaliação Completa da Matriz Técnica de Confluência
-   * @param {Object} marketSnapshot - dados consolidados da tela do Profit/Toro
+   * Cruzando fluxo técnico da tela do Profit com o Viés Macroeconômico
    */
   evaluate(marketSnapshot) {
     const {
@@ -161,7 +147,8 @@ class TechnicalMatrix {
       currentPrice,
       candles = [],
       cumulativeDelta = 0,
-      aggressionRatio = 50.0 // % de agressão compradora vs vendedora (0 a 100)
+      aggressionRatio = 50.0,
+      macroBias = 0 // -100 a +100 vindo do Radar Macro dedicado
     } = marketSnapshot;
 
     if (!candles || candles.length === 0) {
@@ -176,30 +163,18 @@ class TechnicalMatrix {
     const closes = candles.map(c => c.close);
     const lastPrice = currentPrice || closes[closes.length - 1];
 
-    // 1. VWAP Bands
     const vwapData = this.calculateVWAP(candles);
-
-    // 2. Médias Móveis (EMA 9 e EMA 21)
     const ema9 = this.calculateEMA(closes, 9);
     const ema21 = this.calculateEMA(closes, 21);
-
-    // 3. Frasson ATR
     const frasson = this.calculateFrassonATR(candles, 14, 2.0);
-
-    // 4. IFR (RSI) [9]
     const rsi9 = this.calculateRSI(closes, 9);
-
-    // 5. RAVI (65, 7)
     const ravi = this.calculateRavi(closes, 7, 65);
 
-    // Confluência Ponderada: Pontuações de 0 a 100 para Compra e Venda
     let buyScore = 0;
     let sellScore = 0;
     const confluences = [];
 
     // --- CRITÉRIO 1: VWAP Bands (Peso: 25%) ---
-    // Preço no suporte da Banda Inferior 2 ou 3 -> Forte compra por reversão
-    // Preço na resistência da Banda Superior 2 ou 3 -> Forte venda por exaustão
     if (lastPrice <= vwapData.lower2) {
       buyScore += 25;
       confluences.push('Preço na VWAP Band Inferior 2/3 (Zona de Suporte Extremo)');
@@ -222,24 +197,21 @@ class TechnicalMatrix {
 
     // --- CRITÉRIO 2: Médias Móveis EMA 9 x EMA 21 (Peso: 15%) ---
     if (ema9 > ema21) {
-      const slope = ema9 - ema21;
-      buyScore += (slope > 0) ? 15 : 10;
+      buyScore += 15;
       confluences.push('Alinhamento altista EMA 9 > EMA 21');
     } else if (ema9 < ema21) {
-      const slope = ema21 - ema9;
-      sellScore += (slope > 0) ? 15 : 10;
+      sellScore += 15;
       confluences.push('Alinhamento baixista EMA 9 < EMA 21');
     }
 
     // --- CRITÉRIO 3: Frasson ATR Volatilidade (Peso: 15%) ---
     if (lastPrice <= frasson.lowerBand) {
       buyScore += 15;
-      confluences.push('Preço tocou Frasson ATR Banda Inferior (Exaustão Vendedora)');
+      confluences.push('Toque na Banda Inferior Frasson ATR (Exaustão Vendedora)');
     } else if (lastPrice >= frasson.upperBand) {
       sellScore += 15;
-      confluences.push('Preço tocou Frasson ATR Banda Superior (Exaustão Compradora)');
+      confluences.push('Toque na Banda Superior Frasson ATR (Exaustão Compradora)');
     } else {
-      // Range normal
       buyScore += 5;
       sellScore += 5;
     }
@@ -263,39 +235,40 @@ class TechnicalMatrix {
     }
 
     // --- CRITÉRIO 5: RAVI & Cumulative Delta (Peso: 15%) ---
-    // RAVI > 0.3 indica tendência definida; Delta positivo confirma agressão compradora
     if (cumulativeDelta > 500 && ravi > 0.25) {
       buyScore += 15;
-      confluences.push(`Cumulative Delta Comprador (+${cumulativeDelta}) com RAVI em Tendência (${ravi.toFixed(2)})`);
+      confluences.push(`Delta Comprador (+${cumulativeDelta}) com RAVI em Tendência (${ravi.toFixed(2)})`);
     } else if (cumulativeDelta < -500 && ravi > 0.25) {
       sellScore += 15;
-      confluences.push(`Cumulative Delta Vendedor (${cumulativeDelta}) com RAVI em Tendência (${ravi.toFixed(2)})`);
+      confluences.push(`Delta Vendedor (${cumulativeDelta}) com RAVI em Tendência (${ravi.toFixed(2)})`);
     } else if (cumulativeDelta > 0) {
       buyScore += 8;
     } else if (cumulativeDelta < 0) {
       sellScore += 8;
     }
 
-    // --- CRITÉRIO 6: Histograma e Volume de Agressão (Peso: 15%) ---
-    // Agressão > 58% compradora ou > 58% vendedora
-    if (aggressionRatio >= 62.0) {
+    // --- CRITÉRIO 6: Volume de Agressão Institucional (Peso: 15%) ---
+    if (aggressionRatio >= 60.0) {
       buyScore += 15;
       confluences.push(`Agressão Compradora Forte (${aggressionRatio.toFixed(1)}%)`);
-    } else if (aggressionRatio >= 55.0) {
-      buyScore += 10;
-      confluences.push(`Agressão Compradora Predominante (${aggressionRatio.toFixed(1)}%)`);
-    } else if (aggressionRatio <= 38.0) {
+    } else if (aggressionRatio <= 40.0) {
       sellScore += 15;
       confluences.push(`Agressão Vendedora Forte (${(100 - aggressionRatio).toFixed(1)}%)`);
-    } else if (aggressionRatio <= 45.0) {
-      sellScore += 10;
-      confluences.push(`Agressão Vendedora Predominante (${(100 - aggressionRatio).toFixed(1)}%)`);
     } else {
       buyScore += 5;
       sellScore += 5;
     }
 
-    // Normalização das Probabilidades (0 a 100%)
+    // --- CRITÉRIO 7: AJUSTE DO RADAR MACROECONÔMICO & SURPRESA DE MERCADO ---
+    // A reação do preço em relação ao esperado (consenso x realizado)
+    if (macroBias > 20) {
+      buyScore += 10;
+      confluences.push(`Radar Macro com Viés Altista (+${macroBias}) apoiando fluxo`);
+    } else if (macroBias < -20) {
+      sellScore += 10;
+      confluences.push(`Radar Macro com Viés Baixista (${macroBias}) pressionando fluxo`);
+    }
+
     const buyProbability = Math.min(100, Math.round(buyScore));
     const sellProbability = Math.min(100, Math.round(sellScore));
 
@@ -303,7 +276,7 @@ class TechnicalMatrix {
     let probability = Math.max(buyProbability, sellProbability);
     let side = null;
 
-    // REGRA ESTRITA: Probabilidade SUPERIOR a 65% para executar
+    // REGRA ESTRITA: Probabilidade SUPERIOR a 65% para executar ordens
     if (buyProbability > this.minConfluenceThreshold && buyProbability > sellProbability) {
       decision = 'BUY_MARKET';
       side = 'COMPRA';
@@ -326,6 +299,7 @@ class TechnicalMatrix {
       isTriggered: decision !== 'AGUARDAR',
       confluences,
       lastPrice,
+      macroBias,
       indicators: {
         vwap: {
           central: Math.round(vwapData.vwap),

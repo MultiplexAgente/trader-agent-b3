@@ -1,6 +1,6 @@
 /**
  * app.js
- * Frontend Telemetry Client para o Agente Trader B3
+ * Frontend Telemetry & Macro Radar Client para o Agente Trader B3
  * Comunicação reativa via WebSocket (sem loops de polling descontrolados no navegador)
  */
 
@@ -8,10 +8,29 @@ let ws = null;
 let currentEngineState = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+  initTabs();
   initWebSocket();
   bindUIEvents();
   lucide.createIcons();
 });
+
+function initTabs() {
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const targetId = tab.getAttribute('data-tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+
+      tab.classList.add('active');
+      const targetPane = document.getElementById(targetId);
+      if (targetPane) {
+        targetPane.classList.add('active');
+      }
+      lucide.createIcons();
+    });
+  });
+}
 
 function initWebSocket() {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -177,7 +196,6 @@ function renderState(state) {
     txtBtnEngine.textContent = 'INICIAR AGENTE';
   }
 
-  // Win32 Status
   const badgeWin32 = document.getElementById('badge-win32');
   const txtWin32 = document.getElementById('txt-win32-status');
   if (state.win32Status && state.win32Status.connected) {
@@ -188,11 +206,9 @@ function renderState(state) {
     txtWin32.textContent = 'TORO DESCONECTADO';
   }
 
-  // Ativo & Modo
   document.getElementById('txt-asset-display').textContent = `${state.ativo} • ${state.mode}`;
   document.getElementById('val-asset-label').textContent = state.ativo === 'WIN' ? 'WIN MINI-ÍNDICE' : 'WDO MINI-DÓLAR';
 
-  // Trava de Emergência
   const bannerEmergency = document.getElementById('banner-emergency');
   if (state.win32Status && state.win32Status.emergencyHalt) {
     bannerEmergency.classList.remove('hidden');
@@ -209,10 +225,8 @@ function renderState(state) {
 
   document.getElementById('val-winrate').textContent = `${risk.winRate || 0}%`;
   document.getElementById('val-win-loss').textContent = `${risk.winCount || 0}V - ${risk.lossCount || 0}D (${risk.totalTrades || 0} trades)`;
-
   document.getElementById('val-price').textContent = state.currentPrice ? state.currentPrice.toLocaleString('pt-BR') : '--';
 
-  // Posição Aberta
   const posEl = document.getElementById('val-position');
   const unrealizedEl = document.getElementById('val-unrealized-pnl');
   if (risk.currentPosition) {
@@ -244,7 +258,7 @@ function renderState(state) {
       decisionEl.className = 'status-decision buy';
       decisionEl.textContent = 'COMPRA A MERCADO';
       bar.style.background = 'linear-gradient(90deg, #10b981, #059669)';
-      decisionDetailEl.textContent = `Confluência forte de ${pct}% (> 65%). Sinais alinhados.`;
+      decisionDetailEl.textContent = `Confluência forte de ${pct}% (> 65%). Sinais alinhados com o fluxo.`;
     } else if (evalData.decision === 'SELL_MARKET') {
       decisionEl.className = 'status-decision sell';
       decisionEl.textContent = 'VENDA A MERCADO';
@@ -257,26 +271,20 @@ function renderState(state) {
       decisionDetailEl.textContent = `Confluência insuficiente (${pct}% <= 65%). Regra estrita de segurança mantida.`;
     }
 
-    // Indicadores Individuais
     if (evalData.indicators) {
       const ind = evalData.indicators;
-
-      // VWAP
       document.getElementById('val-vwap-central').textContent = ind.vwap.central;
       document.getElementById('val-vwap-up2').textContent = ind.vwap.upper2;
       document.getElementById('val-vwap-down2').textContent = ind.vwap.lower2;
 
-      // Médias
       document.getElementById('val-ema-values').textContent = `${ind.movingAverages.ema9} / ${ind.movingAverages.ema21}`;
       document.getElementById('val-ema-spread').textContent = `${ind.movingAverages.spread} pts`;
       document.getElementById('val-ema-trend').textContent = ind.movingAverages.trend;
 
-      // Frasson ATR
       document.getElementById('val-frasson-atr').textContent = `${ind.frassonATR.atr} pts`;
       document.getElementById('val-frasson-up').textContent = ind.frassonATR.upper;
       document.getElementById('val-frasson-down').textContent = ind.frassonATR.lower;
 
-      // RSI
       document.getElementById('val-rsi').textContent = `${ind.rsi9}`;
       const badgeRsi = document.getElementById('badge-rsi');
       if (ind.rsi9 > 80) {
@@ -290,12 +298,10 @@ function renderState(state) {
         badgeRsi.style.color = '#94a3b8';
       }
 
-      // Ravi & Delta
       document.getElementById('val-delta').textContent = `${ind.cumulativeDelta > 0 ? '+' : ''}${ind.cumulativeDelta}`;
       document.getElementById('val-ravi').textContent = `${ind.ravi.toFixed(3)}`;
       document.getElementById('val-delta-direction').textContent = ind.cumulativeDelta > 0 ? 'Comprador' : 'Vendedor';
 
-      // Agressão
       document.getElementById('val-aggression').textContent = `${ind.aggressionRatio}% Compra`;
       document.getElementById('badge-aggression').textContent = `${ind.aggressionRatio}% / ${(100 - ind.aggressionRatio).toFixed(1)}%`;
       const biasEl = document.getElementById('val-aggression-bias');
@@ -315,21 +321,44 @@ function renderState(state) {
   // 4. Histórico de Trades
   renderTradesTable(risk.recentTrades || []);
 
-  // 5. Radar Macroeconômico
+  // 5. Radar Macroeconômico e Abas Dedicadas
   if (state.macroReport) {
     const macro = state.macroReport;
-    const sentEl = document.getElementById('txt-macro-sentiment');
-    sentEl.textContent = `${macro.sentimentLabel} (${macro.sentimentScore > 0 ? '+' : ''}${macro.sentimentScore})`;
-    sentEl.style.color = macro.sentimentScore > 0 ? '#10b981' : macro.sentimentScore < 0 ? '#ef4444' : '#f1f5f9';
 
-    renderEvents(macro.upcomingEvents || []);
-    renderNews(macro.latestNews || []);
+    // Badges rápidos na navbar e overview
+    const pillWin = document.getElementById('pill-bias-win');
+    pillWin.textContent = `WIN: ${macro.winBias > 0 ? '+' : ''}${macro.winBias}`;
+    pillWin.className = `tab-bias-pill ${macro.winBias > 10 ? 'positive' : macro.winBias < -10 ? 'negative' : ''}`;
+
+    const pillWdo = document.getElementById('pill-bias-wdo');
+    pillWdo.textContent = `WDO: ${macro.wdoBias > 0 ? '+' : ''}${macro.wdoBias}`;
+    pillWdo.className = `tab-bias-pill ${macro.wdoBias > 10 ? 'positive' : macro.wdoBias < -10 ? 'negative' : ''}`;
+
+    if (macro.officialData) {
+      document.getElementById('quick-selic').textContent = macro.officialData.bcbSelic;
+      document.getElementById('quick-ptax').textContent = macro.officialData.bcbPtax;
+      document.getElementById('quick-dxy').textContent = macro.officialData.dxyIndex;
+      document.getElementById('quick-us10y').textContent = macro.officialData.us10yYield;
+    }
+
+    const currentBias = state.ativo === 'WIN' ? macro.winBias : macro.wdoBias;
+    const sentEl = document.getElementById('txt-macro-sentiment');
+    sentEl.textContent = `${state.ativo}: ${currentBias > 15 ? 'APETITE A RISCO' : currentBias < -15 ? 'AVERSÃO A RISCO' : 'NEUTRO'} (${currentBias > 0 ? '+' : ''}${currentBias})`;
+    sentEl.style.color = currentBias > 0 ? '#10b981' : currentBias < 0 ? '#ef4444' : '#f1f5f9';
+
+    // Renders especializados
+    renderWinNews(macro.latestNews || []);
+    renderWdoNews(macro.latestNews || []);
+    renderCalendarTable(macro.upcomingEvents || []);
+    renderChecklist(macro.preMarketChecklist || []);
   }
 
   // 6. Logs de Auditoria
   if (state.auditLogs) {
     renderAuditLogs(state.auditLogs);
   }
+
+  lucide.createIcons();
 }
 
 function renderTradesTable(trades) {
@@ -357,36 +386,82 @@ function renderTradesTable(trades) {
   }).join('');
 }
 
-function renderEvents(events) {
-  const container = document.getElementById('events-list');
-  container.innerHTML = events.map(ev => {
-    const impactClass = ev.impact.toLowerCase();
-    const timeStr = new Date(ev.scheduledTime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    return `
-      <div class="event-item ${impactClass}">
-        <div class="event-header">
-          <span>${ev.country} • ${ev.title}</span>
-          <span style="color: ${ev.impact === 'HIGH' ? '#ef4444' : '#f59e0b'}; font-weight:700;">${timeStr}</span>
-        </div>
-        <div class="event-meta">
-          <span>Fonte: ${ev.source}</span>
-          <span>Prev: ${ev.forecast || '--'} | Ant: ${ev.previous || '--'}</span>
-        </div>
+function renderWinNews(news) {
+  const container = document.getElementById('win-news-grid');
+  const winNews = news.filter(n => n.targetAsset === 'WIN' || n.targetAsset === 'BOTH');
+  container.innerHTML = winNews.map(n => `
+    <div class="news-card">
+      <div class="news-card-top">
+        <span class="news-source-badge">${n.source}</span>
+        <span class="news-time">${new Date(n.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
+      <div class="news-headline">${n.headline}</div>
+      <div class="news-desc">${n.summary || ''}</div>
+    </div>
+  `).join('');
+}
+
+function renderWdoNews(news) {
+  const container = document.getElementById('wdo-news-grid');
+  const wdoNews = news.filter(n => n.targetAsset === 'WDO' || n.targetAsset === 'BOTH');
+  container.innerHTML = wdoNews.map(n => `
+    <div class="news-card">
+      <div class="news-card-top">
+        <span class="news-source-badge">${n.source}</span>
+        <span class="news-time">${new Date(n.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+      <div class="news-headline">${n.headline}</div>
+      <div class="news-desc">${n.summary || ''}</div>
+    </div>
+  `).join('');
+}
+
+function renderCalendarTable(events) {
+  const tbody = document.getElementById('calendar-table-body');
+  tbody.innerHTML = events.map(ev => {
+    const timeStr = new Date(ev.scheduledTime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const dirClass = (ev.surpriseDirection || 'PENDING').toLowerCase();
+    return `
+      <tr>
+        <td class="time-col">${timeStr}</td>
+        <td><strong>${ev.country}</strong></td>
+        <td>${ev.title}</td>
+        <td><span class="news-source-badge">${ev.target}</span></td>
+        <td>${ev.forecast !== null ? `${ev.forecast}${ev.unit || ''}` : '--'}</td>
+        <td>${ev.previous !== null ? `${ev.previous}${ev.unit || ''}` : '--'}</td>
+        <td style="font-weight:700; color:#fff;">${ev.actual !== null ? `${ev.actual}${ev.unit || ''}` : '<span style="color:#64748b;">Aguardando</span>'}</td>
+        <td><span class="surprise-badge ${dirClass}">${ev.surprise || 'Em aberto'}</span></td>
+      </tr>
     `;
   }).join('');
 }
 
-function renderNews(news) {
-  const container = document.getElementById('news-list');
-  container.innerHTML = news.map(n => {
-    return `
-      <div class="news-item">
-        <div class="news-title">${n.headline}</div>
-        <div class="news-source">${n.source} • ${new Date(n.time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
+function renderChecklist(checklist) {
+  const container = document.getElementById('checklist-container');
+  const doneCount = checklist.filter(s => s.done).length;
+  document.getElementById('pill-routine-count').textContent = `${doneCount}/${checklist.length}`;
+
+  container.innerHTML = checklist.map(step => `
+    <div class="checklist-item ${step.done ? 'checked' : ''}" onclick="toggleChecklist('${step.id}')">
+      <div class="chk-box">
+        ${step.done ? '<i data-lucide="check" style="width:12px;height:12px;"></i>' : ''}
       </div>
-    `;
-  }).join('');
+      <div class="chk-text">${step.text}</div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+async function toggleChecklist(stepId) {
+  try {
+    await fetch('/api/macro/checklist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stepId })
+    });
+  } catch (err) {
+    console.error('Erro ao alternar checklist:', err);
+  }
 }
 
 function renderAuditLogs(logs) {
