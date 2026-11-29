@@ -13,6 +13,7 @@ const engine = require('./core/engine');
 const win32Bridge = require('./core/win32-bridge');
 const macroRadar = require('./core/macro-radar');
 const riskManager = require('./core/risk-manager');
+const statisticalEngine = require('./core/statistical-engine');
 
 const app = express();
 const server = http.createServer(app);
@@ -144,6 +145,19 @@ app.post('/api/macro/checklist', (req, res) => {
 app.get('/api/macro/summary', (req, res) => {
   const ativo = req.query.ativo || engine.ativo;
   res.json(macroRadar.getAssetSummary(ativo));
+});
+
+// --- ESTATÍSTICAS E AUDITORIA DE SINAIS ---
+app.get('/api/statistics/report', (req, res) => {
+  res.json(statisticalEngine.getComprehensiveReport());
+});
+
+app.get('/api/statistics/signals', (req, res) => {
+  res.json(statisticalEngine.signalsAudit.slice(-100));
+});
+
+app.get('/api/statistics/trades', (req, res) => {
+  res.json(statisticalEngine.tradesHistory.slice(-100));
 });
 
 // --- WEBSOCKET BROADCAST ---

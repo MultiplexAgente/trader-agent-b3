@@ -14,6 +14,7 @@
 const EventEmitter = require('events');
 const win32Bridge = require('./win32-bridge');
 const technicalMatrix = require('./technical-matrix');
+const statisticalEngine = require('./statistical-engine');
 const macroRadar = require('./macro-radar');
 const riskManager = require('./risk-manager');
 
@@ -228,13 +229,13 @@ class TradingEngine extends EventEmitter {
       return; // Já posicionado, monitorando condução
     }
 
-    // 4. Avaliação da Matriz Técnica de Indicadores (> 65% de confluência obrigatória)
+    // 4. Avaliação Multi-Timeframe Rigorosa (15m, 5m, 2m) com Filtro >= 85%
     const macroBias = this.ativo === 'WIN' ? (macroReport.winBias || 0) : (macroReport.wdoBias || 0);
 
-    const evaluation = technicalMatrix.evaluate({
+    const evaluation = statisticalEngine.evaluateMarketCondition({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
-      candles: this.simulatedCandles,
+      base1mCandles: this.simulatedCandles,
       cumulativeDelta: this.cumulativeDelta,
       aggressionRatio: this.aggressionRatio,
       macroBias
@@ -242,9 +243,9 @@ class TradingEngine extends EventEmitter {
 
     this.lastEvaluation = evaluation;
 
-    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade > 85% (Filtro institucional de alta precisão)
+    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade >= 85% (Filtro institucional comprovado)
     if (evaluation.decision === 'BUY_MARKET') {
-      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO (ALT + C)! Confluência: ${evaluation.probability}% (> 85%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO (ALT + C)! Probabilidade Comprovada: ${evaluation.probability}% (>= 85%). Confluências: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
       
       // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + C
       await win32Bridge.buyMarket(this.contracts, this.ativo);
@@ -255,11 +256,11 @@ class TradingEngine extends EventEmitter {
         ativo: this.ativo,
         entryPrice: this.currentPrice,
         contracts: this.contracts,
-        vwapTarget: evaluation.indicators.vwap.upper2
+        vwapTarget: evaluation.riskPlan.takeProfit
       });
 
     } else if (evaluation.decision === 'SELL_MARKET') {
-      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO (ALT + V)! Confluência: ${evaluation.probability}% (> 85%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO (ALT + V)! Probabilidade Comprovada: ${evaluation.probability}% (>= 85%). Confluências: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
       
       // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + V
       await win32Bridge.sellMarket(this.contracts, this.ativo);
@@ -270,14 +271,14 @@ class TradingEngine extends EventEmitter {
         ativo: this.ativo,
         entryPrice: this.currentPrice,
         contracts: this.contracts,
-        vwapTarget: evaluation.indicators.vwap.lower2
+        vwapTarget: evaluation.riskPlan.takeProfit
       });
 
     } else {
-      // AGUARDAR: Probabilidade <= 65%
+      // AGUARDAR: Probabilidade < 85%
       this.emit('waiting_observation', {
         probability: evaluation.probability,
-        reason: 'Confluência insuficiente (<= 65%). Agente em modo observação.'
+        reason: 'Confluência multi-timeframe insuficiente (< 85%). Agente em modo observação.'
       });
     }
 
