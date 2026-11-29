@@ -1,4 +1,4 @@
-﻿# Scan-Windows: Detecção profunda de todas as janelas do Toro Trader / ProfitChart
+# Scan-Windows: Detecção profunda de todas as janelas do Toro Trader / ProfitChart
 Add-Type @"
 using System;
 using System.Text;

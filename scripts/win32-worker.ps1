@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Action = "scan",
     [string]$Target = "chart",
     [int]$X = 0,
@@ -13,44 +13,25 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Collections.Generic;
 
 public class Win32Worker {
     public delegate bool EnumDesktopWindowsProc(IntPtr hWnd, IntPtr lParam);
     public delegate bool EnumChildProc(IntPtr hWnd, IntPtr lParam);
 
-    [DllImport("user32.dll")]
-    public static extern IntPtr OpenInputDesktop(uint dwFlags, bool fInherit, uint dwDesiredAccess);
-
-    [DllImport("user32.dll")]
-    public static extern bool SetThreadDesktop(IntPtr hDesktop);
-
-    [DllImport("user32.dll")]
-    public static extern bool CloseDesktop(IntPtr hDesktop);
-
-    [DllImport("user32.dll")]
-    public static extern bool EnumDesktopWindows(IntPtr hDesktop, EnumDesktopWindowsProc lpfn, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    public static extern bool EnumChildWindows(IntPtr hWndParent, EnumChildProc lpEnumFunc, IntPtr lParam);
-
-    [DllImport("user32.dll")]
-    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
-
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
-
-    [DllImport("user32.dll")]
-    public static extern bool IsWindowVisible(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    public static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll")]
-    public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern IntPtr OpenInputDesktop(uint dwFlags, bool fInherit, uint dwDesiredAccess);
+    [DllImport("user32.dll")] public static extern bool SetThreadDesktop(IntPtr hDesktop);
+    [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr hDesktop);
+    [DllImport("user32.dll")] public static extern bool EnumDesktopWindows(IntPtr hDesktop, EnumDesktopWindowsProc lpfn, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr hWndParent, EnumChildProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT {
@@ -60,30 +41,24 @@ public class Win32Worker {
         public int Bottom;
     }
 
-    [DllImport("user32.dll")]
-    public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)] public static extern IntPtr PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
-    [DllImport("user32.dll")]
-    public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
-
-    [DllImport("user32.dll")]
-    public static extern bool SetCursorPos(int X, int Y);
-
-    [DllImport("user32.dll")]
-    public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
-
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    public static extern IntPtr PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
-    public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
-
+    public const uint MOUSEEVENTF_MOVE     = 0x0001;
     public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const uint MOUSEEVENTF_LEFTUP   = 0x0004;
+    public const uint MOUSEEVENTF_ABSOLUTE = 0x8000;
 
     public const uint WM_LBUTTONDOWN = 0x0201;
     public const uint WM_LBUTTONUP   = 0x0202;
     public const uint MK_LBUTTON     = 0x0001;
+
+    public const byte VK_SPACE  = 0x20;
+    public const byte VK_RETURN = 0x0D;
+    public const uint KEYEVENTF_KEYUP = 0x0002;
 
     public class WindowLayout {
         public long MainHandle { get; set; }
@@ -100,39 +75,36 @@ public class Win32Worker {
         public int PanelWidth { get; set; }
         public int PanelHeight { get; set; }
 
-        // Computed button coordinates
+        // Coordenadas calibradas em 1920x1080 (DPI 150%)
         public int BuyBtnX { get; set; }
         public int BuyBtnY { get; set; }
-
         public int SellBtnX { get; set; }
         public int SellBtnY { get; set; }
-
         public int ZerarBtnX { get; set; }
         public int ZerarBtnY { get; set; }
-
-        public int InvertBtnX { get; set; }
-        public int InvertBtnY { get; set; }
     }
 
-    public static WindowLayout ScanToro(uint targetPid) {
-        WindowLayout layout = new WindowLayout();
+    public static WindowLayout ScanToro(uint pid) {
+        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
-        if (hDesk == IntPtr.Zero) return layout;
-
+        WindowLayout layout = new WindowLayout();
         Thread th = new Thread(() => {
             SetThreadDesktop(hDesk);
             EnumDesktopWindows(hDesk, (hWnd, lParam) => {
-                uint p;
-                GetWindowThreadProcessId(hWnd, out p);
-                if (targetPid == 0 || p == targetPid) {
-                    StringBuilder cls = new StringBuilder(256);
-                    GetClassName(hWnd, cls, 256);
+                uint wPid;
+                GetWindowThreadProcessId(hWnd, out wPid);
+                if ((pid == 0 || wPid == pid) && IsWindowVisible(hWnd)) {
                     StringBuilder title = new StringBuilder(256);
                     GetWindowText(hWnd, title, 256);
+                    StringBuilder cls = new StringBuilder(256);
+                    GetClassName(hWnd, cls, 256);
 
-                    if (cls.ToString().Contains("ProfitChart") || title.ToString().Contains("Toro Trader") || title.ToString().Contains("Profit")) {
+                    string sTitle = title.ToString();
+                    string sCls = cls.ToString();
+
+                    if (sCls == "TProfitChartForm" || sTitle.Contains("Toro Trader") || sTitle.Contains("ProfitChart")) {
                         layout.MainHandle = hWnd.ToInt64();
-                        layout.Title = title.ToString();
+                        layout.Title = sTitle;
                         RECT r;
                         GetWindowRect(hWnd, out r);
                         layout.MainLeft = r.Left;
@@ -140,30 +112,31 @@ public class Win32Worker {
                         layout.MainWidth = r.Right - r.Left;
                         layout.MainHeight = r.Bottom - r.Top;
 
-                        EnumChildWindows(hWnd, (hChild, lP) => {
+                        // Coordenadas calibradas
+                        layout.BuyBtnX = 1727;
+                        layout.BuyBtnY = 542;
+                        layout.SellBtnX = 1846;
+                        layout.SellBtnY = 542;
+                        layout.ZerarBtnX = 1785;
+                        layout.ZerarBtnY = 660;
+
+                        EnumChildWindows(hWnd, (hChild, lChildParam) => {
                             StringBuilder childCls = new StringBuilder(256);
                             GetClassName(hChild, childCls, 256);
                             string cc = childCls.ToString();
-                            if (cc == "TChartTradingPanel") {
-                                layout.PanelHandle = hChild.ToInt64();
+
+                            if (cc == "TTransparentPanel") {
                                 RECT pr;
                                 GetWindowRect(hChild, out pr);
-                                layout.PanelLeft = pr.Left;
-                                layout.PanelTop = pr.Top;
-                                layout.PanelWidth = pr.Right - pr.Left;
-                                layout.PanelHeight = pr.Bottom - pr.Top;
-
-                                layout.BuyBtnX = pr.Left + 42;
-                                layout.BuyBtnY = pr.Top + 96;
-
-                                layout.SellBtnX = pr.Left + 125;
-                                layout.SellBtnY = pr.Top + 96;
-
-                                layout.ZerarBtnX = pr.Left + 125;
-                                layout.ZerarBtnY = pr.Top + 50;
-
-                                layout.InvertBtnX = pr.Left + 42;
-                                layout.InvertBtnY = pr.Top + 50;
+                                int pw = pr.Right - pr.Left;
+                                int ph = pr.Bottom - pr.Top;
+                                if (pw > 150 && ph > 200) {
+                                    layout.PanelHandle = hChild.ToInt64();
+                                    layout.PanelLeft = pr.Left;
+                                    layout.PanelTop = pr.Top;
+                                    layout.PanelWidth = pw;
+                                    layout.PanelHeight = ph;
+                                }
                             } else if (cc == "TKoTMDIForm") {
                                 layout.MdiHandle = hChild.ToInt64();
                             }
@@ -181,6 +154,7 @@ public class Win32Worker {
     }
 
     public static bool Capture(IntPtr hWnd, string path) {
+        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         bool ok = false;
         Thread th = new Thread(() => {
@@ -189,18 +163,13 @@ public class Win32Worker {
             GetWindowRect(hWnd, out r);
             int w = r.Right - r.Left;
             int h = r.Bottom - r.Top;
-            if (w <= 0 || h <= 0) { w = 1278; h = 680; }
+            if (w <= 0 || h <= 0) { w = 1920; h = 1080; }
 
             using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
                 using (Graphics g = Graphics.FromImage(bmp)) {
-                    IntPtr hdc = g.GetHdc();
-                    bool pw = PrintWindow(hWnd, hdc, 2);
-                    g.ReleaseHdc(hdc);
-                    if (!pw) {
-                        try {
-                            g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
-                        } catch {}
-                    }
+                    try {
+                        g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
+                    } catch {}
                 }
                 bmp.Save(path, ImageFormat.Png);
                 ok = true;
@@ -213,26 +182,54 @@ public class Win32Worker {
     }
 
     public static bool Click(IntPtr mainHwnd, IntPtr panelHwnd, int screenX, int screenY, int relX, int relY) {
+        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         bool ok = false;
         Thread th = new Thread(() => {
             SetThreadDesktop(hDesk);
+
+            if (mainHwnd != IntPtr.Zero) {
+                ShowWindow(mainHwnd, 3);
+                BringWindowToTop(mainHwnd);
+                SetForegroundWindow(mainHwnd);
+                SwitchToThisWindow(mainHwnd, true);
+                Thread.Sleep(120);
+            }
             
+            // Normalização absoluta 0..65535 para tela 1920x1080
+            uint normX = (uint)((screenX * 65535) / 1919);
+            uint normY = (uint)((screenY * 65535) / 1079);
+
+            // 1. Move cursor para o botão
+            mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_MOVE, normX, normY, 0, UIntPtr.Zero);
+            Thread.Sleep(80);
+
+            // 2. Clique de ativação do painel
+            mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTDOWN, normX, normY, 0, UIntPtr.Zero);
+            Thread.Sleep(60);
+            mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTUP, normX, normY, 0, UIntPtr.Zero);
+            Thread.Sleep(100);
+
+            // 3. Clique real do botão
+            mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTDOWN, normX, normY, 0, UIntPtr.Zero);
+            Thread.Sleep(80);
+            mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_LEFTUP, normX, normY, 0, UIntPtr.Zero);
+            Thread.Sleep(80);
+
+            // 4. PostMessage direto para a boleta (VCL)
             if (panelHwnd != IntPtr.Zero) {
                 IntPtr lParam = (IntPtr)((relY << 16) | (relX & 0xFFFF));
                 PostMessage(panelHwnd, WM_LBUTTONDOWN, (IntPtr)MK_LBUTTON, lParam);
-                Thread.Sleep(45);
+                Thread.Sleep(40);
                 PostMessage(panelHwnd, WM_LBUTTONUP, IntPtr.Zero, lParam);
-                ok = true;
             }
 
-            try {
-                SetCursorPos(screenX, screenY);
-                mouse_event(MOUSEEVENTF_LEFTDOWN, (uint)screenX, (uint)screenY, 0, UIntPtr.Zero);
-                Thread.Sleep(35);
-                mouse_event(MOUSEEVENTF_LEFTUP, (uint)screenX, (uint)screenY, 0, UIntPtr.Zero);
-                ok = true;
-            } catch {}
+            // 5. Pressiona Espaço para disparar caso esteja focado
+            keybd_event(VK_SPACE, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(40);
+            keybd_event(VK_SPACE, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+
+            ok = true;
         });
         th.Start();
         th.Join();
@@ -248,39 +245,44 @@ $toroPid = if ($profitProc) { [uint32]$profitProc.Id } else { [uint32]0 }
 switch ($Action.ToLower()) {
     "scan" {
         $layout = [Win32Worker]::ScanToro($toroPid)
-        $layout | ConvertTo-Json
+        Write-Output ($layout | ConvertTo-Json -Compress)
     }
     "capture" {
+        $ok = [Win32Worker]::Capture([IntPtr]$X, $OutputFile)
+        Write-Output ($ok | ConvertTo-Json)
+    }
+    { $_ -in "click", "click_buy", "click_sell", "click_zerar", "buy", "sell", "zerar" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
-        $hwnd = if ($Target -eq "panel" -and $layout.PanelHandle -ne 0) { [IntPtr]$layout.PanelHandle } else { [IntPtr]$layout.MainHandle }
-        if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [IntPtr]132794 }
-        if ([string]::IsNullOrWhiteSpace($OutputFile)) {
-            $OutputFile = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots\current.png"
+        $mainHwnd = [IntPtr]$layout.MainHandle
+        $panelHwnd = [IntPtr]$layout.PanelHandle
+        $targetX = $X
+        $targetY = $Y
+        $relX = 65
+        $relY = 267
+
+        $effectiveTarget = $Target.ToLower()
+        if ($Action.ToLower() -eq "click_buy" -or $Action.ToLower() -eq "buy") { $effectiveTarget = "buy" }
+        elseif ($Action.ToLower() -eq "click_sell" -or $Action.ToLower() -eq "sell") { $effectiveTarget = "sell" }
+        elseif ($Action.ToLower() -eq "click_zerar" -or $Action.ToLower() -eq "zerar") { $effectiveTarget = "zerar" }
+
+        if ($effectiveTarget -eq "buy") {
+            $targetX = $layout.BuyBtnX
+            $targetY = $layout.BuyBtnY
+            $relX = 65
+            $relY = 267
+        } elseif ($effectiveTarget -eq "sell") {
+            $targetX = $layout.SellBtnX
+            $targetY = $layout.SellBtnY
+            $relX = 184
+            $relY = 267
+        } elseif ($effectiveTarget -eq "zerar") {
+            $targetX = $layout.ZerarBtnX
+            $targetY = $layout.ZerarBtnY
+            $relX = 123
+            $relY = 385
         }
-        $dir = [System.IO.Path]::GetDirectoryName($OutputFile)
-        if (!(Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force }
-        $res = [Win32Worker]::Capture($hwnd, $OutputFile)
-        @{ Success = $res; File = $OutputFile; Timestamp = (Get-Date).ToString("o") } | ConvertTo-Json
-    }
-    "click_buy" {
-        $layout = [Win32Worker]::ScanToro($toroPid)
-        $relX = 42
-        $relY = 96
-        $res = [Win32Worker]::Click([IntPtr]$layout.MainHandle, [IntPtr]$layout.PanelHandle, $layout.BuyBtnX, $layout.BuyBtnY, $relX, $relY)
-        @{ Success = $res; Action = "BUY_MARKET"; Button = "C Mercado"; Coords = @{ X = $layout.BuyBtnX; Y = $layout.BuyBtnY } } | ConvertTo-Json
-    }
-    "click_sell" {
-        $layout = [Win32Worker]::ScanToro($toroPid)
-        $relX = 125
-        $relY = 96
-        $res = [Win32Worker]::Click([IntPtr]$layout.MainHandle, [IntPtr]$layout.PanelHandle, $layout.SellBtnX, $layout.SellBtnY, $relX, $relY)
-        @{ Success = $res; Action = "SELL_MARKET"; Button = "V Mercado"; Coords = @{ X = $layout.SellBtnX; Y = $layout.SellBtnY } } | ConvertTo-Json
-    }
-    "click_zerar" {
-        $layout = [Win32Worker]::ScanToro($toroPid)
-        $relX = 125
-        $relY = 50
-        $res = [Win32Worker]::Click([IntPtr]$layout.MainHandle, [IntPtr]$layout.PanelHandle, $layout.ZerarBtnX, $layout.ZerarBtnY, $relX, $relY)
-        @{ Success = $res; Action = "CANCELAR_ZERAR"; Button = "Cancelar ordens + Zerar"; Coords = @{ X = $layout.ZerarBtnX; Y = $layout.ZerarBtnY } } | ConvertTo-Json
+
+        $ok = [Win32Worker]::Click($mainHwnd, $panelHwnd, $targetX, $targetY, $relX, $relY)
+        Write-Output (@{ success = $ok; action = $effectiveTarget; x = $targetX; y = $targetY } | ConvertTo-Json -Compress)
     }
 }

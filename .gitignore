@@ -6,3 +6,6 @@ screenshots/
 cache/
 .DS_Store
 Thumbs.db
+
+# Screenshots temporários
+*.png

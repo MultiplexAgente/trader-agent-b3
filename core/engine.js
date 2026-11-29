@@ -242,9 +242,9 @@ class TradingEngine extends EventEmitter {
 
     this.lastEvaluation = evaluation;
 
-    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade > 65%
+    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade > 55% (calibrada pelo operador)
     if (evaluation.decision === 'BUY_MARKET') {
-      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO! Confluência: ${evaluation.probability}% (> 65%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO! Confluência: ${evaluation.probability}% (> 55%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
       
       // Disparo real Win32 silencioso no botão 'C Mercado'
       await win32Bridge.buyMarket(this.contracts, this.ativo);
@@ -259,7 +259,7 @@ class TradingEngine extends EventEmitter {
       });
 
     } else if (evaluation.decision === 'SELL_MARKET') {
-      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO! Confluência: ${evaluation.probability}% (> 65%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO! Confluência: ${evaluation.probability}% (> 55%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
       
       // Disparo real Win32 silencioso no botão 'V Mercado'
       await win32Bridge.sellMarket(this.contracts, this.ativo);
