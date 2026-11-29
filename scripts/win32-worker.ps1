@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Action = "scan",
     [string]$Target = "chart",
     [int]$X = 0,
