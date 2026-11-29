@@ -1,0 +1,186 @@
+{
+  "winStats": {
+    "totalSignals": 5964,
+    "executedTrades": 0,
+    "rejectedSignals": 5964,
+    "message": "NENHUMA OPERAÇÃO ATINGIU O FILTRO DE 85% EM DADOS REAIS."
+  },
+  "wdoStats": {
+    "totalSignals": 5624,
+    "executedTrades": 0,
+    "rejectedSignals": 5624,
+    "message": "NENHUMA OPERAÇÃO ATINGIU O FILTRO DE 85% EM DADOS REAIS."
+  },
+  "winTrainTable": {
+    "BUY": {
+      "0": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "1": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "2": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "3": {
+        "total": 3793,
+        "wins": 1370,
+        "rate": 36.1
+      },
+      "4": {
+        "total": 3248,
+        "wins": 1113,
+        "rate": 34.3
+      },
+      "5": {
+        "total": 1569,
+        "wins": 553,
+        "rate": 35.2
+      },
+      "6": {
+        "total": 471,
+        "wins": 164,
+        "rate": 34.8
+      },
+      "7": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      }
+    },
+    "SELL": {
+      "0": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "1": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "2": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "3": {
+        "total": 3519,
+        "wins": 1307,
+        "rate": 37.1
+      },
+      "4": {
+        "total": 3256,
+        "wins": 1131,
+        "rate": 34.7
+      },
+      "5": {
+        "total": 1636,
+        "wins": 571,
+        "rate": 34.9
+      },
+      "6": {
+        "total": 649,
+        "wins": 174,
+        "rate": 26.8
+      },
+      "7": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      }
+    }
+  },
+  "wdoTrainTable": {
+    "BUY": {
+      "0": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "1": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "2": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "3": {
+        "total": 3431,
+        "wins": 937,
+        "rate": 27.3
+      },
+      "4": {
+        "total": 2618,
+        "wins": 690,
+        "rate": 26.4
+      },
+      "5": {
+        "total": 1372,
+        "wins": 312,
+        "rate": 22.7
+      },
+      "6": {
+        "total": 610,
+        "wins": 187,
+        "rate": 30.7
+      },
+      "7": {
+        "total": 19,
+        "wins": 12,
+        "rate": 63.2
+      }
+    },
+    "SELL": {
+      "0": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "1": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "2": {
+        "total": 0,
+        "wins": 0,
+        "rate": 0
+      },
+      "3": {
+        "total": 3470,
+        "wins": 1438,
+        "rate": 41.4
+      },
+      "4": {
+        "total": 3006,
+        "wins": 1296,
+        "rate": 43.1
+      },
+      "5": {
+        "total": 1296,
+        "wins": 402,
+        "rate": 31
+      },
+      "6": {
+        "total": 570,
+        "wins": 204,
+        "rate": 35.8
+      },
+      "7": {
+        "total": 22,
+        "wins": 3,
+        "rate": 13.6
+      }
+    }
+  }
+}

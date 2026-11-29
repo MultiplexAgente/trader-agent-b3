@@ -1,0 +1,26 @@
+{
+  "winAudit": {
+    "totalCandles": 21105,
+    "tradingDays": 38,
+    "startDate": "2026-10-02T12:41:00.000Z",
+    "endDate": "2026-11-27T18:24:00.000Z",
+    "chronoErrors": 0,
+    "duplicates": 0,
+    "priceInconsistencies": 0,
+    "volumeInconsistencies": 17339,
+    "overnightGapsCount": 37,
+    "intradayGapsCount": 82
+  },
+  "wdoAudit": {
+    "totalCandles": 19682,
+    "tradingDays": 43,
+    "startDate": "2026-09-21T09:03:00.000Z",
+    "endDate": "2026-11-23T11:03:00.000Z",
+    "chronoErrors": 0,
+    "duplicates": 0,
+    "priceInconsistencies": 0,
+    "volumeInconsistencies": 11372,
+    "overnightGapsCount": 42,
+    "intradayGapsCount": 524
+  }
+}
