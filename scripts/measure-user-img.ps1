@@ -1,4 +1,4 @@
-﻿Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing
 $path = "C:/Users/antho/.gemini/antigravity/brain/b8b98196-f2a1-4b24-971d-7ade9016ee07/.user_uploaded/media_1795991506210_3063dfc8.jpg"
 $bmp = [System.Drawing.Bitmap]::FromFile($path)
 Write-Output "Image Size: $($bmp.Width) x $($bmp.Height)"

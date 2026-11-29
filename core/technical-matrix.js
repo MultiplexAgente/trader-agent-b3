@@ -22,7 +22,7 @@
 class TechnicalMatrix {
   constructor() {
     this.history = [];
-    this.minConfluenceThreshold = 55.0; // Calibrado para > 55% conforme solicitação expressa do operador
+    this.minConfluenceThreshold = 85.0; // Filtro estrito de probabilidade superior a 85% conforme diretriz operacional
   }
 
   /**

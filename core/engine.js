@@ -242,11 +242,11 @@ class TradingEngine extends EventEmitter {
 
     this.lastEvaluation = evaluation;
 
-    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade > 55% (calibrada pelo operador)
+    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade > 85% (Filtro institucional de alta precisão)
     if (evaluation.decision === 'BUY_MARKET') {
-      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO! Confluência: ${evaluation.probability}% (> 55%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO (ALT + C)! Confluência: ${evaluation.probability}% (> 85%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
       
-      // Disparo real Win32 silencioso no botão 'C Mercado'
+      // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + C
       await win32Bridge.buyMarket(this.contracts, this.ativo);
       
       // Abre a gestão dinâmica de posição
@@ -259,9 +259,9 @@ class TradingEngine extends EventEmitter {
       });
 
     } else if (evaluation.decision === 'SELL_MARKET') {
-      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO! Confluência: ${evaluation.probability}% (> 55%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
+      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO (ALT + V)! Confluência: ${evaluation.probability}% (> 85%). Motivos: ${evaluation.confluences.join(' | ')}`, 'SUCCESS');
       
-      // Disparo real Win32 silencioso no botão 'V Mercado'
+      // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + V
       await win32Bridge.sellMarket(this.contracts, this.ativo);
       
       // Abre a gestão dinâmica de posição
