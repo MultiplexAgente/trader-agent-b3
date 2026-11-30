@@ -218,7 +218,7 @@ public class Win32Worker {
                 keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
                 ok = true;
             } else if (command == "zerar") {
-                // ALT + Z e clique no botão Cancelar ordens + Zerar
+                // ALT + Z (Zerar ordens comprovado)
                 keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
                 Thread.Sleep(50);
                 keybd_event(VK_Z, 0, 0, UIntPtr.Zero);
@@ -226,13 +226,6 @@ public class Win32Worker {
                 keybd_event(VK_Z, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
                 Thread.Sleep(40);
                 keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-                Thread.Sleep(100);
-
-                SetPhysicalCursorPos(1785, 660);
-                Thread.Sleep(60);
-                mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
-                Thread.Sleep(80);
-                mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
                 ok = true;
             }
         });
@@ -256,7 +249,22 @@ switch ($Action.ToLower()) {
         $ok = [Win32Worker]::Capture([IntPtr]$X, $OutputFile)
         Write-Output ($ok | ConvertTo-Json)
     }
-    { $_ -in "click", "click_buy", "click_sell", "click_zerar", "buy", "sell", "zerar" } {
-        Write-Output (@{ success = $false; error = "MOTOR PAUSADO: Disparos físicos e cliques desativados pelo usuário." } | ConvertTo-Json -Compress)
+    { $_ -in "click_buy", "buy" } {
+        $layout = [Win32Worker]::ScanToro($toroPid)
+        $mainHwnd = [IntPtr]$layout.MainHandle
+        $ok = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "buy")
+        Write-Output (@{ success = $ok; action = "buy"; method = "KEYBOARD_NATIVE" } | ConvertTo-Json -Compress)
+    }
+    { $_ -in "click_sell", "sell" } {
+        $layout = [Win32Worker]::ScanToro($toroPid)
+        $mainHwnd = [IntPtr]$layout.MainHandle
+        $ok = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "sell")
+        Write-Output (@{ success = $ok; action = "sell"; method = "KEYBOARD_NATIVE" } | ConvertTo-Json -Compress)
+    }
+    { $_ -in "click_zerar", "zerar" } {
+        $layout = [Win32Worker]::ScanToro($toroPid)
+        $mainHwnd = [IntPtr]$layout.MainHandle
+        $ok = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "zerar")
+        Write-Output (@{ success = $ok; action = "zerar"; method = "KEYBOARD_NATIVE" } | ConvertTo-Json -Compress)
     }
 }
