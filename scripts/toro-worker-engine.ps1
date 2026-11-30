@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet("Status", "BuyMarket", "SellMarket", "Zerar", "Capture")]
     [string]$Action = "Status",
     [string]$ImagePath = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots\engine_snapshot.png"

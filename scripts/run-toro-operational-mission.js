@@ -41,7 +41,7 @@ class ToroOperationalMission {
   constructor() {
     this.state = 'AGUARDANDO_SINAL';
     this.cyclesCount = 0;
-    this.totalCyclesTarget = 30; // 30 ciclos contínuos (~4 a 5 minutos reais)
+    this.totalCyclesTarget = 200; // Execução contínua prolongada no Replay 5X
     this.activeTrade = null;
     this.decisionsLog = [];
     this.tradesLog = [];
@@ -330,6 +330,7 @@ class ToroOperationalMission {
                 closedSuccessfully: true
               };
               this.tradesLog.push(closedTrade);
+              this.persistReports();
               console.log(`    [ZERAGEM CONFIRMADA NA PLATAFORMA] Posição Zerada (Qtd: 0) | Res. do Dia na Boleta: ${postPos.dailyPnl || 'Consolidado'}\n`);
               this.activeTrade = null;
               this.state = 'AGUARDANDO_NOVO_SINAL';
