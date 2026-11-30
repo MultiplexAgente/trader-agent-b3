@@ -88,9 +88,13 @@ class StrategyManager extends EventEmitter {
       platformClock = null
     } = marketFeed;
 
-    const hasLiveScreenIndicators = !!(platformIndicators && (platformIndicators.vwap > 0 || platformIndicators.atrUpper > 0 || platformIndicators.ema9 > 0));
-    if ((!base1mCandles || base1mCandles.length < 90) && !hasLiveScreenIndicators) {
-      return { triggered: false, reason: 'Candles insuficientes (mínimo 90 barras).' };
+    // Probabilidade calibrada (walk-forward) só vale para o sinal medido: VAH/VAL do perfil de volume real
+    // com candles de 1 minuto. Sem 90 candles reais acumulados NÃO há sinal (nada de bandas proxy).
+    if (!base1mCandles || base1mCandles.length < 90) {
+      return {
+        triggered: false,
+        reason: `Aquecimento do feed ao vivo: ${base1mCandles ? base1mCandles.length : 0}/90 candles reais de 1 minuto. Sem perfil de volume válido não há sinal calibrado.`
+      };
     }
 
     // REGRA ESTRITA: Se já houver QUALQUER posição aberta, bloqueia 100% novos sinais
@@ -149,21 +153,7 @@ class StrategyManager extends EventEmitter {
       rsiVal = m5.rsi ? m5.rsi.rsi : 50;
       raviVal = m5.ravi ? m5.ravi.ravi : 0;
     } else {
-      // Warmup ao vivo (< 90 barras acumuladas): utiliza indicadores reais exibidos pelo ProfitChart/Toro na tela
-      const pi = platformIndicators;
-      const bandSpan = (pi.atrUpper > 0 && pi.atrLower > 0 && pi.atrUpper > pi.atrLower) ? (pi.atrUpper - pi.atrLower) : 0;
-      atr = Math.max(ativo === 'WIN' ? 40 : 3.0, bandSpan > 0 ? Math.round(bandSpan / 3) : (ativo === 'WIN' ? 150 : 5));
-      vwap = pi.vwap > 0 ? pi.vwap : currentPrice;
-      poc = vwap;
-      // Área de valor de referência ancorada na VWAP de sessão + desvio da banda ATR do Profit
-      vah = pi.atrUpper > 0 ? Math.round((vwap + pi.atrUpper) / 2) : (vwap + atr * 0.5);
-      val = pi.atrLower > 0 ? Math.round((vwap + pi.atrLower) / 2) : (vwap - atr * 0.5);
-      ema9 = pi.ema9 > 0 ? pi.ema9 : currentPrice;
-      ema21 = pi.ema21 > 0 ? pi.ema21 : vwap;
-      candleDelta = typeof liveCumDelta === 'number' ? liveCumDelta : (Number(pi.cumulativeDeltaNumeric) || 0);
-      aggressionRatio = typeof liveAggression === 'number' ? liveAggression : 50.0;
-      rsiVal = pi.rsi > 0 ? pi.rsi : 50;
-      raviVal = typeof pi.ravi === 'number' ? pi.ravi : 0;
+      return { triggered: false, reason: 'Candles insuficientes (mínimo 90 barras reais).' };
     }
 
     // Snapshot individual dos 6 indicadores no instante da avaliação (Dimensão 1)
@@ -203,9 +193,16 @@ class StrategyManager extends EventEmitter {
       const strat = this.strategies.STRAT_WIN_BREAKOUT_VAH_VAL;
       const upperExhausted = (platformIndicators && platformIndicators.atrUpper > 0 && currentPrice >= platformIndicators.atrUpper) || rsiVal >= 75;
       const lowerExhausted = (platformIndicators && platformIndicators.atrLower > 0 && currentPrice <= platformIndicators.atrLower) || rsiVal <= 25;
+      // Melhor preço: só entra perto da borda rompida. Passou de 35% do ATR além do VAH/VAL = perseguição de preço.
+      const maxChasePts = Math.max(40, Math.round(atr * 0.35));
+      const buyChasing = currentPrice - vah > maxChasePts;
+      const sellChasing = val - currentPrice > maxChasePts;
+      // Alinhamento com o preço justo do dia: compra só acima da VWAP, venda só abaixo da VWAP
+      const buyAligned = currentPrice > vwap && ema9 >= ema21;
+      const sellAligned = currentPrice < vwap && ema9 <= ema21;
 
-      // Compra: Rompimento acima do VAH, agressão >= 62%, candle delta positivo, sem exaustão no topo da banda ATR/RSI
-      if (currentPrice > vah && aggressionRatio >= 62.0 && candleDelta > 0 && !upperExhausted) {
+      // Compra: Rompimento acima do VAH, agressão >= 62%, candle delta positivo, sem exaustão e sem perseguir preço
+      if (currentPrice > vah && aggressionRatio >= 62.0 && candleDelta > 0 && !upperExhausted && !buyChasing && buyAligned) {
         triggeredSignal = {
           strategyId: strat.id,
           strategyName: strat.name,
@@ -222,7 +219,7 @@ class StrategyManager extends EventEmitter {
         };
       }
       // Venda: Rompimento abaixo do VAL, agressão vendedora >= 62% (ratio <= 38%), candle delta negativo, sem exaustão no fundo
-      else if (currentPrice < val && aggressionRatio <= 38.0 && candleDelta < 0 && !lowerExhausted) {
+      else if (currentPrice < val && aggressionRatio <= 38.0 && candleDelta < 0 && !lowerExhausted && !sellChasing && sellAligned) {
         triggeredSignal = {
           strategyId: strat.id,
           strategyName: strat.name,

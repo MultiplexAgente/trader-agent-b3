@@ -378,8 +378,19 @@ $rsiMatch  = [regex]::Match($rawText, "(?s)(?:IFR|RSI|'FR)[^\n]*\s+([0-9]{1,3},[
 $deltaMatch = [regex]::Match($rawText, "(?s)Cumulative\s+Delta\s+(-?[0-9\.]+,[0-9]{2})")
 $volFinMatch = [regex]::Match($rawText, "(?s)Volume\s+Fin\w*\s+[^\d-]*([0-9\.]+[\.,][0-9]{2})")
 
+function Parse-FinVol([string]$s) {
+    # Volume financeiro: grupos de milhar + 2 casas decimais finais, com ',' ou '.' (o OCR troca os separadores)
+    if ([string]::IsNullOrWhiteSpace($s)) { return 0.0 }
+    $d = ($s -replace '[^0-9\.,]', '')
+    if ($d -match '^(.*?)[\.,]([0-9]{2})$') { $d = $Matches[1] }
+    $d = $d -replace '[\.,]', ''
+    $v = 0.0
+    if ([double]::TryParse($d, [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$v)) { return $v }
+    return 0.0
+}
+
 $deltaNumeric = if ($deltaMatch.Success) { Parse-BrPoints $deltaMatch.Groups[1].Value } else { 0.0 }
-$volFinNumeric = if ($volFinMatch.Success) { Parse-BrPoints $volFinMatch.Groups[1].Value } else { 0.0 }
+$volFinNumeric = if ($volFinMatch.Success) { Parse-FinVol $volFinMatch.Groups[1].Value } else { 0.0 }
 
 # Estado de posicao no recorte dedicado da boleta 2x + grafico ('Comprado 1' / 'Vendido 1' / '1 C' / 'Medio > 0')
 $openPosDetected = $false

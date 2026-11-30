@@ -45,6 +45,7 @@ class LiveMarketFeed extends EventEmitter {
     this.now = options.now || (() => Date.now());
     this.maxAgeMs = options.maxAgeMs || 12000;
     this.maxJumpPct = options.maxJumpPct || 2.5; // salto > 2,5% entre leituras = erro de OCR
+    this.maxDeltaJump = options.maxDeltaJump || 6000; // contratos de delta acumulado entre duas leituras (~5s)
     this.maxCandles = options.maxCandles || 600;
     this.reset();
   }
@@ -54,6 +55,9 @@ class LiveMarketFeed extends EventEmitter {
     this.lastPrice = { WIN: null, WDO: null };
     this.lastValidAt = { WIN: null, WDO: null };
     this.lastDelta = { WIN: 0, WDO: 0 };
+    this.lastCandleDelta = { WIN: 0, WDO: 0 };
+    this.lastFinVol = { WIN: 0, WDO: 0 };
+    this.deltaRejects = { WIN: 0, WDO: 0 };
     this.hasInitializedDelta = { WIN: false, WDO: false };
     this.lastAggressionRatio = { WIN: 50.0, WDO: 50.0 };
     this.lastSnapshot = null;
@@ -84,52 +88,56 @@ class LiveMarketFeed extends EventEmitter {
     return { valid: true, asset, price: c.close, candle: c, marketData: md };
   }
 
+  /**
+   * Agrega leituras ao vivo em candles de 1 minuto.
+   * - Volume e delta do candle = VARIAÇÃO dentro do minuto (nunca o acumulado do dia).
+   * - Delta acumulado lido por OCR passa por filtro de plausibilidade (salto absurdo = erro de leitura).
+   * - Primeiro tick após conectar apenas ancora os acumulados: fluxo anterior à conexão é desconhecido.
+   */
   ingestTick(asset, price, ts, candleData = {}, marketData = {}) {
     const minuteStart = Math.floor(ts / 60000) * 60000;
     const list = this.candles[asset];
     const last = list[list.length - 1];
-    const finVol = Number(marketData.financialVolume) > 0 ? Number(marketData.financialVolume) : 0;
-    const cumDelta = Number.isFinite(Number(marketData.cumulativeDeltaNumeric))
-      ? Number(marketData.cumulativeDeltaNumeric)
-      : this.lastDelta[asset];
+    const pointValue = asset === 'WIN' ? 0.2 : 10;
 
-    if (!this.hasInitializedDelta[asset]) {
-      // Primeiro tick após conexão: ancora o delta acumulado do dia sem gerar spike artificial de agressão
-      this.hasInitializedDelta[asset] = true;
-      this.lastDelta[asset] = cumDelta;
-      this.lastAggressionRatio[asset] = 50.0;
-    } else {
-      const deltaStep = cumDelta - (this.lastDelta[asset] || 0);
-      if (deltaStep !== 0) {
-        const scaled = 50 + Math.tanh(deltaStep / 1500) * 35;
-        this.lastAggressionRatio[asset] = Math.round(scaled * 10) / 10;
+    // ---- Delta acumulado (contratos) com filtro de plausibilidade ----
+    const rawDelta = Number(marketData.cumulativeDeltaNumeric);
+    const deltaReadable = Number.isFinite(rawDelta) && (marketData.cumulativeDelta !== '' && marketData.cumulativeDelta !== undefined);
+    let cumDelta = this.lastDelta[asset];
+    if (deltaReadable) {
+      if (!this.hasInitializedDelta[asset]) {
+        this.hasInitializedDelta[asset] = true;
+        cumDelta = rawDelta;
+        this.deltaRejects[asset] = 0;
+      } else if (Math.abs(rawDelta - this.lastDelta[asset]) <= this.maxDeltaJump) {
+        cumDelta = rawDelta;
+        this.deltaRejects[asset] = 0;
       } else {
-        // Decaimento suave em direção ao neutro quando não há nova agressão líquida
-        this.lastAggressionRatio[asset] = Math.round((this.lastAggressionRatio[asset] * 0.8 + 50.0 * 0.2) * 10) / 10;
+        this.deltaRejects[asset] = (this.deltaRejects[asset] || 0) + 1;
+        if (this.deltaRejects[asset] >= 3) {
+          // Três leituras consistentes no novo patamar: reancora sem gerar fluxo artificial
+          cumDelta = rawDelta;
+          this.deltaRejects[asset] = 0;
+          if (last) last.openCumDelta = cumDelta;
+        }
       }
-      this.lastDelta[asset] = cumDelta;
     }
+    this.lastDelta[asset] = cumDelta;
 
-    const aggr = this.lastAggressionRatio[asset];
+    // ---- Volume financeiro acumulado (R$) com filtro de monotonicidade ----
+    const rawFin = Number(marketData.financialVolume);
+    let cumFin = this.lastFinVol[asset] || 0;
+    if (rawFin > 0) {
+      if (!cumFin || (rawFin >= cumFin && rawFin <= cumFin * 1.05)) cumFin = rawFin;
+    }
+    this.lastFinVol[asset] = cumFin;
 
-    if (last && last.minuteStart === minuteStart) {
-      last.high = Math.max(last.high, price);
-      last.low = Math.min(last.low, price);
-      last.close = price;
-      if (finVol > 0) {
-        last.volume = finVol;
-        last.buyerVolume = Math.round(finVol * (aggr / 100));
-        last.sellerVolume = Math.max(0, finVol - last.buyerVolume);
-        last.volumeAvailable = true;
-      }
-      last.cumDelta = cumDelta;
-      last.ticks++;
-    } else {
+    const startNew = !(last && last.minuteStart === minuteStart);
+    if (startNew) {
       if (last) last.isClosed = true;
       const openPx = last ? price : (candleData.open > 0 ? candleData.open : price);
       const highPx = last ? price : (candleData.high > 0 ? Math.max(candleData.high, price) : price);
       const lowPx  = last ? price : (candleData.low > 0 ? Math.min(candleData.low, price) : price);
-      const buyerVol = finVol > 0 ? Math.round(finVol * (aggr / 100)) : 0;
       list.push({
         minuteStart,
         time: new Date(minuteStart).toISOString(),
@@ -138,17 +146,40 @@ class LiveMarketFeed extends EventEmitter {
         high: highPx,
         low: lowPx,
         close: price,
-        volume: finVol,
-        buyerVolume: buyerVol,
-        sellerVolume: Math.max(0, finVol - buyerVol),
-        volumeAvailable: finVol > 0,
+        volume: 0,
+        buyerVolume: 0,
+        sellerVolume: 0,
+        volumeAvailable: false,
+        openCumDelta: cumDelta,
+        openFinVol: cumFin,
         cumDelta,
         ticks: 1,
         isClosed: false,
         source: 'LIVE_FEED_TORO_OCR'
       });
       if (list.length > this.maxCandles) list.shift();
+    } else {
+      last.high = Math.max(last.high, price);
+      last.low = Math.min(last.low, price);
+      last.close = price;
+      last.cumDelta = cumDelta;
+      last.ticks++;
     }
+
+    const cur = list[list.length - 1];
+    const candleDelta = cumDelta - (cur.openCumDelta || 0);
+    const finStep = Math.max(0, cumFin - (cur.openFinVol || 0));
+    const contractsFromFin = price > 0 ? Math.round(finStep / (price * pointValue)) : 0;
+    const volContracts = Math.max(Math.abs(candleDelta), contractsFromFin);
+    cur.volume = volContracts;
+    cur.buyerVolume = Math.max(0, Math.round((volContracts + candleDelta) / 2));
+    cur.sellerVolume = Math.max(0, Math.round((volContracts - candleDelta) / 2));
+    cur.volumeAvailable = volContracts > 0;
+    cur.candleDelta = candleDelta;
+
+    const tot = cur.buyerVolume + cur.sellerVolume;
+    this.lastAggressionRatio[asset] = tot > 0 ? Math.round((cur.buyerVolume / tot) * 1000) / 10 : 50.0;
+    this.lastCandleDelta[asset] = candleDelta;
   }
 
   async poll() {

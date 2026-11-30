@@ -236,6 +236,22 @@ class TradingEngine extends EventEmitter {
     }
   }
 
+  /**
+   * A plataforma zerou a posição (OCO do Profit). O preço visto na detecção chega segundos depois do fill real.
+   * O prejuízo é fixo no stop do usuário e o ganho é limitado ao gain (salvo extensão manual do usuário).
+   * Portanto o resultado registrado é limitado a [-stop, +gain]; nunca pior que o stop contratado.
+   */
+  resolvePlatformExitPrice(pos, perceivedPrice) {
+    if (!pos || !(perceivedPrice > 0)) return perceivedPrice;
+    const stopPts = this.userStopConfig.defaultLossPts;
+    const gainPts = this.userStopConfig.defaultGainPts;
+    const dir = pos.side === 'BUY' ? 1 : -1;
+    let pts = (perceivedPrice - pos.entryPrice) * dir;
+    if (pts < -stopPts) pts = -stopPts;
+    if (pts > gainPts && !pos.targetExtendedByUser) pts = gainPts;
+    return pos.entryPrice + pts * dir;
+  }
+
   throttledLog(category, message, severity) {
     this.throttle = this.throttle || {};
     const now = Date.now();
@@ -305,8 +321,10 @@ class TradingEngine extends EventEmitter {
             this.flatPlatformCount = (this.flatPlatformCount || 0) + 1;
             if (this.flatPlatformCount >= 4) {
               this.flatPlatformCount = 0;
-              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) confirmada por 4 leituras consecutivas da boleta em ${res.price}.`, 'SUCCESS');
-              riskManager.closePosition(res.price, 'Encerrado no Profit/Toro', true);
+              const pos = riskManager.currentPosition;
+              const exitPx = this.resolvePlatformExitPrice(pos, res.price);
+              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) confirmada pela boleta. Preço percebido ${res.price}; saída registrada em ${exitPx} (stop ${this.userStopConfig.defaultLossPts} pts / gain ${this.userStopConfig.defaultGainPts} pts do usuário).`, 'SUCCESS');
+              riskManager.closePosition(exitPx, 'Encerrado no Profit/Toro', true);
             }
           }
         }

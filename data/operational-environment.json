@@ -2,7 +2,7 @@
   "selectedEnvironment": "SIMULATION",
   "engineMode": "SIMULATION",
   "approvedContracts": 1,
-  "updatedAt": "2026-11-30T13:01:49.658Z",
+  "updatedAt": "2026-11-30T18:57:38.612Z",
   "updatedBy": "USUARIO",
   "history": [
     {
@@ -100,6 +100,36 @@
       "from": 1,
       "to": 1,
       "at": "2026-11-30T13:01:49.658Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-11-30T13:02:55.508Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-11-30T18:57:38.606Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "REAL",
+      "at": "2026-11-30T18:57:38.610Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "REAL",
+      "to": "SIMULATION",
+      "at": "2026-11-30T18:57:38.611Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-11-30T18:57:38.612Z"
     }
   ]
 }

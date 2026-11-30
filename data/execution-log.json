@@ -76,5 +76,122 @@
       "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
       "validatedAt": "2026-11-30T12:45:19.495Z"
     }
+  },
+  {
+    "id": "exec-1796044507228-3",
+    "at": "2026-11-30T13:15:07.228Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "contracts": 1,
+    "referencePrice": 177895,
+    "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+    "dataSource": "LIVE_FEED",
+    "selectedEnvironment": "SIMULATION",
+    "dispatched": true,
+    "status": "ENVIADA_NAO_CONFIRMADA",
+    "executionConfirmed": false,
+    "confirmationEvidence": "Nenhum marcador de posição identificado na leitura pós-ordem.",
+    "platformResult": {
+      "type": "SELL_MARKET",
+      "ativo": "WIN",
+      "qty": 1,
+      "timestamp": "2026-11-30T13:15:09.195Z",
+      "result": {
+        "method": "KEYBOARD_NATIVE",
+        "success": true,
+        "action": "sell"
+      }
+    },
+    "environmentValidation": {
+      "selectedEnvironment": "SIMULATION",
+      "detectedEnvironment": "SIMULATION",
+      "confidence": "ALTA",
+      "status": "CONFIRMADO",
+      "canExecute": true,
+      "evidence": [
+        "Marcador de simulador encontrado na tela (/\\bSim\\s*[0-9]+\\b/)."
+      ],
+      "platformReplay": false,
+      "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
+      "validatedAt": "2026-11-30T13:15:07.229Z"
+    }
+  },
+  {
+    "id": "exec-1796045383895-4",
+    "at": "2026-11-30T13:29:43.895Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "contracts": 1,
+    "referencePrice": 177960,
+    "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+    "dataSource": "LIVE_FEED",
+    "selectedEnvironment": "SIMULATION",
+    "dispatched": true,
+    "status": "ENVIADA_NAO_CONFIRMADA",
+    "executionConfirmed": false,
+    "confirmationEvidence": "Nenhum marcador de posição identificado na leitura pós-ordem.",
+    "platformResult": {
+      "type": "SELL_MARKET",
+      "ativo": "WIN",
+      "qty": 1,
+      "timestamp": "2026-11-30T13:29:45.722Z",
+      "result": {
+        "method": "KEYBOARD_NATIVE",
+        "success": true,
+        "action": "sell"
+      }
+    },
+    "environmentValidation": {
+      "selectedEnvironment": "SIMULATION",
+      "detectedEnvironment": "SIMULATION",
+      "confidence": "ALTA",
+      "status": "CONFIRMADO",
+      "canExecute": true,
+      "evidence": [
+        "Marcador de simulador encontrado na tela (/\\bSim\\s*[0-9]+\\b/)."
+      ],
+      "platformReplay": false,
+      "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
+      "validatedAt": "2026-11-30T13:29:43.895Z"
+    }
+  },
+  {
+    "id": "exec-1796049079013-5",
+    "at": "2026-11-30T14:31:19.013Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "contracts": 1,
+    "referencePrice": 177995,
+    "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+    "dataSource": "LIVE_FEED",
+    "selectedEnvironment": "SIMULATION",
+    "dispatched": true,
+    "status": "EXECUCAO_CONFIRMADA",
+    "executionConfirmed": true,
+    "confirmationEvidence": "Marcador de posição lido na tela: /\\bQtd\\.?\\s*:?\\s*[+-]?\\s*[1-9]\\d*\\b/i",
+    "platformResult": {
+      "type": "SELL_MARKET",
+      "ativo": "WIN",
+      "qty": 1,
+      "timestamp": "2026-11-30T14:31:21.085Z",
+      "result": {
+        "method": "KEYBOARD_NATIVE",
+        "success": true,
+        "action": "sell"
+      }
+    },
+    "environmentValidation": {
+      "selectedEnvironment": "SIMULATION",
+      "detectedEnvironment": "SIMULATION",
+      "confidence": "ALTA",
+      "status": "CONFIRMADO",
+      "canExecute": true,
+      "evidence": [
+        "Marcador de simulador encontrado na tela (/\\bSim\\s*[0-9]+\\b/)."
+      ],
+      "platformReplay": false,
+      "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
+      "validatedAt": "2026-11-30T14:31:19.013Z"
+    }
   }
 ]

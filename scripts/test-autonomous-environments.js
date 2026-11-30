@@ -275,7 +275,7 @@ async function runTest(name, fn) {
   });
 
   // 9. Prova ponta a ponta no cold-start ao vivo (1ª barra!): DecisionEngine + StrategyManager aprovam e disparam ordem real
-  await runTest('Cold-start ao vivo (1 candle): DecisionEngine + StrategyManager aprovam setup calibrado e disparam ordem', async () => {
+  await runTest('Cold-start ao vivo (1 candle): NÃO dispara entrada (sem perfil de volume não há sinal calibrado)', async () => {
     safetyWatchdog.resetDailyMetrics();
     riskManager.currentPosition = null;
     riskManager.lastTradeTime = 0;
@@ -328,9 +328,48 @@ async function runTest(name, fn) {
       platformClock: '09:35'
     });
 
-    assert.strictEqual(strat.triggered, true, `Strategy deveria disparar, mas retornou: ${strat.reason}`);
-    assert.strictEqual(hyp.isApproved, true, `Hipótese deveria aprovar, mas bloqueou: ${hyp.reasons.join(' | ')}`);
-    assert.strictEqual(hyp.decision, 'BUY_MARKET');
+    assert.strictEqual(strat.triggered, false, 'Com 1 candle ao vivo NÃO pode haver sinal (perfil de volume inexistente)');
+    assert.ok(/Aquecimento|insuficientes/i.test(strat.reason || ''), `Motivo inesperado: ${strat.reason}`);
+    assert.strictEqual(hyp.isApproved, false, 'Hipótese não pode ser aprovada em aquecimento do feed');
+    assert.notStrictEqual(hyp.decision, 'BUY_MARKET');
+  });
+
+  // 10. Delta e volume por candle = variação do minuto, nunca o acumulado do dia
+  await runTest('Feed ao vivo: delta/volume do candle são variação do minuto (não o acumulado do dia)', async () => {
+    let t = 1700000000000;
+    const mk = (price, cumDelta, finVol) => ({ success: true, latencyMs: 300, platformState: { asset: 'WINZ26' },
+      marketData: { candle: { open: price, high: price + 20, low: price - 20, close: price }, cumulativeDelta: String(cumDelta), cumulativeDeltaNumeric: cumDelta, financialVolume: finVol } });
+    const q = [mk(178000, -58000, 8.0e9), mk(178000, -57800, 8.0e9 + 3.5e7), mk(177980, -57300, 8.0e9 + 9.0e7)];
+    const feed = new LiveMarketFeed({ extractor: async () => q.shift(), now: () => t });
+    await feed.poll(); t += 5000; await feed.poll(); t += 5000; await feed.poll();
+    const c = feed.getCandles('WIN')[0];
+    assert.strictEqual(c.candleDelta, 700, `candleDelta deveria ser +700 (variação), veio ${c.candleDelta}`);
+    assert.ok(c.volume < 5000, `volume do candle deveria ser de contratos do minuto, veio ${c.volume}`);
+    assert.ok(c.buyerVolume > c.sellerVolume, 'Fluxo comprador (+700) deve gerar buyer > seller');
+    assert.ok(feed.lastAggressionRatio.WIN > 50, 'Agressão deve refletir o candle (compradora)');
+  });
+
+  // 11. Salto absurdo de delta (erro de OCR) é rejeitado
+  await runTest('Feed ao vivo: salto absurdo de Cumulative Delta (erro de OCR) não gera agressão artificial', async () => {
+    let t = 1700000000000;
+    const mk = (cumDelta) => ({ success: true, latencyMs: 300, platformState: { asset: 'WINZ26' },
+      marketData: { candle: { open: 178000, high: 178020, low: 177980, close: 178000 }, cumulativeDelta: String(cumDelta), cumulativeDeltaNumeric: cumDelta, financialVolume: 0 } });
+    const q = [mk(12000), mk(12100), mk(-58850), mk(12150)];
+    const feed = new LiveMarketFeed({ extractor: async () => q.shift(), now: () => t });
+    for (let i = 0; i < 4; i++) { await feed.poll(); t += 5000; }
+    const c = feed.getCandles('WIN')[0];
+    assert.strictEqual(c.candleDelta, 150, `Leitura -58850 deveria ser descartada; candleDelta=${c.candleDelta}`);
+  });
+
+  // 12. Resultado registrado quando a plataforma zera: limitado ao stop/gain do usuário (200 pts)
+  await runTest('Saída zerada pelo Profit é registrada no máximo no stop (-200) e no gain (+200) do usuário', () => {
+    const buy = { side: 'BUY', entryPrice: 178000, targetExtendedByUser: false };
+    const sell = { side: 'SELL', entryPrice: 177960, targetExtendedByUser: false };
+    assert.strictEqual(engine.resolvePlatformExitPrice(sell, 178256), 178160, 'Venda: -296 percebido deve virar -200');
+    assert.strictEqual(engine.resolvePlatformExitPrice(buy, 177700), 177800, 'Compra: -300 percebido deve virar -200');
+    assert.strictEqual(engine.resolvePlatformExitPrice(buy, 178350), 178200, 'Compra: +350 percebido sem extensão vira +200');
+    assert.strictEqual(engine.resolvePlatformExitPrice(buy, 177900), 177900, 'Perda dentro do stop permanece');
+    assert.strictEqual(engine.resolvePlatformExitPrice({ ...buy, targetExtendedByUser: true }, 178350), 178350, 'Gain estendido pelo usuário não é cortado');
   });
 
   try { fs.unlinkSync(tmpConfig); } catch { /* ok */ }
