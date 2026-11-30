@@ -135,10 +135,15 @@ class Win32Bridge {
   }
 
   /**
-   * ZERAR / PROTEÇÃO:
-   * Dispara estritamente no botão 'Cancelar ordens + Zerar'
+   * ZERAR / ENCERRAMENTO MANUAL DO USUÁRIO:
+   * Dispara estritamente por ordem direta e manual do usuário.
+   * O AGENTE NÃO TEM PERMISSÃO DE EXECUTAR ESTA AÇÃO AUTOMATICAMENTE.
    */
-  async closePositionAndCancelOrders(reason = 'Proteção / Take Profit') {
+  async closePositionAndCancelOrders(reason = 'Encerramento Manual do Usuário', isManualUser = true) {
+    if (!isManualUser) {
+      console.warn('[BLOQUEIO DE SEGURANÇA] O robô tentou zerar/encerrar a posição, mas NÃO POSSUI PERMISSÃO. Encerramento exclusivo do usuário.');
+      return { blocked: true, reason: 'Agente sem permissão de encerramento' };
+    }
     const res = await this.runWorker('click_zerar');
     this.lastAction = {
       type: 'CLOSE_AND_CANCEL',

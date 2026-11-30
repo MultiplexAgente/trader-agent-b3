@@ -5,10 +5,14 @@ Agente autônomo de alta precisão para operações em **Mini-Índice (WIN)** e 
 ---
 
 ## 1. Regras Operacionais e Confluência
+- **Autorização Exclusiva de Abertura**:
+  - O agente possui autorização **apenas para abrir operações** (comprar ou vender a mercado).
+  - O agente **NÃO TEM PERMISSÃO DE ENCERRAR OU ZERAR OPERAÇÕES**.
+  - O momento e a decisão de encerramento pertencem 100% ao usuário.
 - **Ordens Estritamente a Mercado**:
   - Compra: Disparada exclusivamente no botão `C Mercado` da boleta lateral (`TChartTradingPanel`).
   - Venda: Disparada exclusivamente no botão `V Mercado` da boleta lateral.
-  - Zeragem e Proteção: Disparada no botão `Cancelar ordens + Zerar`.
+  - Zeragem e Proteção: Exclusiva do usuário pelo botão manual `Cancelar ordens + Zerar`.
   - Zero ordens pregadas limitadas no livro soltas no gráfico.
 - **Filtro Mínimo de Confluência (> 65%)**:
   - Compras ou vendas são acionadas **apenas se a probabilidade calculada for superior a 65%**.
@@ -28,10 +32,9 @@ Agente autônomo de alta precisão para operações em **Mini-Índice (WIN)** e 
 
 ---
 
-## 3. Gestão Dinâmica de Posição
-- **Breakeven Automático**: Ao abrir lucro de +20 a +50 pontos no WIN (ou +1 a +3 pts no WDO), o Stop Loss é automaticamente ajustado para o preço de entrada (0 a 0).
-- **Trailing Stop / Esticar Alvo**: Com o fluxo institucional favorável confirmado, o alvo é esticado na direção da VWAP Band.
-- **Zerar Imediato**: Se houver reversão abrupta do fluxo institucional com agressão contrária violenta (> 68% contra), o robô executa cancelamento e zeragem imediatos.
+## 3. Gestão e Monitoramento de Posição
+- **Controle Manual Exclusivo do Usuário**: O agente não encerra, não estopa e não zera nenhuma operação aberta. Toda saída é realizada pelo operador humano.
+- **Telemetria Contínua**: O painel exibe pontos auferidos, PnL não realizado, máxima e mínima atingidas durante a operação.
 
 ---
 
