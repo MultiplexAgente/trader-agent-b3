@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet("Status", "BuyMarket", "SellMarket", "Zerar", "Capture")]
     [string]$Action = "Status",
     [string]$ImagePath = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots\engine_snapshot.png"
@@ -192,33 +192,15 @@ if ($hWnd -eq [IntPtr]::Zero) {
 
 switch ($Action) {
     "BuyMarket" {
-        [ToroNativeBridge]::FocusToro($hWnd)
-        Start-Sleep -Milliseconds 200
-        [ToroNativeBridge]::NeutralizeFocus()
-        Start-Sleep -Milliseconds 150
-        [ToroNativeBridge]::SendHotkey([ToroNativeBridge]::VK_C)
-        Start-Sleep -Milliseconds 1200
-        @{ success = $true; action = "BuyMarket"; hotkey = "ALT+C" } | ConvertTo-Json
+        @{ success = $false; error = "PAUSADO: Disparos de compra desativados." } | ConvertTo-Json
     }
 
     "SellMarket" {
-        [ToroNativeBridge]::FocusToro($hWnd)
-        Start-Sleep -Milliseconds 200
-        [ToroNativeBridge]::NeutralizeFocus()
-        Start-Sleep -Milliseconds 150
-        [ToroNativeBridge]::SendHotkey([ToroNativeBridge]::VK_V)
-        Start-Sleep -Milliseconds 1200
-        @{ success = $true; action = "SellMarket"; hotkey = "ALT+V" } | ConvertTo-Json
+        @{ success = $false; error = "PAUSADO: Disparos de venda desativados." } | ConvertTo-Json
     }
 
     "Zerar" {
-        [ToroNativeBridge]::FocusToro($hWnd)
-        Start-Sleep -Milliseconds 200
-        [ToroNativeBridge]::NeutralizeFocus()
-        Start-Sleep -Milliseconds 150
-        [ToroNativeBridge]::SendHotkey([ToroNativeBridge]::VK_Z)
-        Start-Sleep -Milliseconds 1200
-        @{ success = $true; action = "Zerar"; hotkey = "ALT+Z" } | ConvertTo-Json
+        @{ success = $false; error = "PAUSADO: Zeragem desativada pelo operador." } | ConvertTo-Json
     }
 
     "Capture" {

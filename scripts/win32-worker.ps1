@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Action = "scan",
     [string]$Target = "chart",
     [int]$X = 0,
@@ -257,14 +257,6 @@ switch ($Action.ToLower()) {
         Write-Output ($ok | ConvertTo-Json)
     }
     { $_ -in "click", "click_buy", "click_sell", "click_zerar", "buy", "sell", "zerar" } {
-        $layout = [Win32Worker]::ScanToro($toroPid)
-        $mainHwnd = [IntPtr]$layout.MainHandle
-
-        $cmd = "buy"
-        if ($Action.ToLower() -eq "click_sell" -or $Action.ToLower() -eq "sell" -or $Target.ToLower() -eq "sell") { $cmd = "sell" }
-        elseif ($Action.ToLower() -eq "click_zerar" -or $Action.ToLower() -eq "zerar" -or $Target.ToLower() -eq "zerar") { $cmd = "zerar" }
-
-        $ok = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, $cmd)
-        Write-Output (@{ success = $ok; action = $cmd; method = "KEYBOARD_NATIVE" } | ConvertTo-Json -Compress)
+        Write-Output (@{ success = $false; error = "MOTOR PAUSADO: Disparos físicos e cliques desativados pelo usuário." } | ConvertTo-Json -Compress)
     }
 }

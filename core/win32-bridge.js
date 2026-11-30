@@ -16,7 +16,7 @@ class Win32Bridge {
     this.layout = null;
     this.isConnected = false;
     this.lastScanTime = null;
-    this.emergencyHalt = false;
+    this.emergencyHalt = true; // PAUSADO DEFINITIVAMENTE POR PADRÃO
     this.lastAction = null;
   }
 
