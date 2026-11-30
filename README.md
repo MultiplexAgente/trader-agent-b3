@@ -5,8 +5,12 @@ Agente autônomo de alta precisão para operações em **Mini-Índice (WIN)** e 
 ---
 
 ## 1. Regras Operacionais e Confluência
+- **Regra de Posição Única (Anti-Sobreposição)**:
+  - O agente **SEMPRE** verifica se já existe uma posição aberta antes de qualquer análise ou tomada de decisão.
+  - **SE HOUVER POSIÇÃO ABERTA, É TERMINANTEMENTE PROIBIDO ABRIR UMA NOVA**.
+  - O robô só pode avaliar novas entradas após a posição atual ter sido 100% encerrada manualmente pelo usuário.
 - **Autorização Exclusiva de Abertura**:
-  - O agente possui autorização **apenas para abrir operações** (comprar ou vender a mercado).
+  - O agente possui autorização **apenas para abrir operações** (quando acionado e sem posição ativa).
   - O agente **NÃO TEM PERMISSÃO DE ENCERRAR OU ZERAR OPERAÇÕES**.
   - O momento e a decisão de encerramento pertencem 100% ao usuário.
 - **Ordens Estritamente a Mercado**:

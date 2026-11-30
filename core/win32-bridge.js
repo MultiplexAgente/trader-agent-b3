@@ -104,6 +104,10 @@ class Win32Bridge {
     if (this.emergencyHalt) {
       throw new Error('SISTEMA EM ESTADO DE EMERGÊNCIA (HALT). Ordens bloqueadas.');
     }
+    const riskManager = require('./risk-manager');
+    if (riskManager.currentPosition) {
+      throw new Error('REGRA DE SEGURANÇA: Já existe posição aberta! É proibido abrir nova compra.');
+    }
     const res = await this.runWorker('click_buy');
     this.lastAction = {
       type: 'BUY_MARKET',
@@ -122,6 +126,10 @@ class Win32Bridge {
   async sellMarket(qty = 1, ativo = 'WIN') {
     if (this.emergencyHalt) {
       throw new Error('SISTEMA EM ESTADO DE EMERGÊNCIA (HALT). Ordens bloqueadas.');
+    }
+    const riskManager = require('./risk-manager');
+    if (riskManager.currentPosition) {
+      throw new Error('REGRA DE SEGURANÇA: Já existe posição aberta! É proibido abrir nova venda.');
     }
     const res = await this.runWorker('click_sell');
     this.lastAction = {
