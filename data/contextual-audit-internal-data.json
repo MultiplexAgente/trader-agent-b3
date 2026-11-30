@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-30T00:16:12.924Z",
+  "timestamp": "2026-11-30T00:39:44.778Z",
   "timestampsAudit": {
     "WIN": {
       "totalCandles": 21105,
@@ -7,6 +7,8 @@
       "firstDay": "2026-10-02",
       "lastDay": "2026-11-27",
       "outsideRegularHours": 0,
+      "missingOffset": 0,
+      "artificialZulu": 0,
       "sampleStartTimes": [
         "2026-10-02: 12:41 - 18:24 (343 bars)",
         "2026-10-05: 09:04 - 18:24 (546 bars)",
@@ -27,7 +29,9 @@
       "totalDays": 43,
       "firstDay": "2026-09-21",
       "lastDay": "2026-11-23",
-      "outsideRegularHours": 138,
+      "outsideRegularHours": 0,
+      "missingOffset": 0,
+      "artificialZulu": 0,
       "sampleStartTimes": [
         "2026-09-21: 09:03 - 18:20 (44 bars)",
         "2026-09-22: 09:01 - 18:08 (29 bars)",

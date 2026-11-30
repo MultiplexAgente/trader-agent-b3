@@ -67,6 +67,13 @@ app.post('/api/mode', (req, res) => {
   res.json({ success: true, mode: engine.mode });
 });
 
+app.post('/api/replay-speed', (req, res) => {
+  const { speed } = req.body;
+  const result = engine.setReplaySpeed(speed);
+  broadcastTelemetry();
+  res.json({ success: true, ...result });
+});
+
 app.post('/api/contracts', (req, res) => {
   const { contracts } = req.body;
   engine.setContracts(contracts);

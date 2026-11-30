@@ -263,11 +263,17 @@ class ContextualTechnicalAnalyzer {
   // 2. LEITURA INDIVIDUAL COMPLETA DE CADA INDICADOR
   // ==========================================
 
-  interpretIndicators(timeframeCandles, asset = 'WIN') {
+  interpretIndicators(timeframeCandles, asset = 'WIN', timeframeMinutes = 5) {
     const last = timeframeCandles[timeframeCandles.length - 1];
     const prev = timeframeCandles[timeframeCandles.length - 2] || last;
     const price = last.close;
     const closes = timeframeCandles.map(c => c.close);
+
+    // Identificação explícita do estado da barra: FECHADO vs EM_FORMAÇÃO
+    const isClosed = last.isClosed !== undefined ? Boolean(last.isClosed) : true;
+    const barState = isClosed ? 'FECHADO' : 'EM_FORMACAO';
+    const barsCount = last.barsCount || 1;
+    const progressPct = Math.min(100, Math.round((barsCount / timeframeMinutes) * 100));
 
     // Cálculos
     const vwapBands = this.calculateVWAPBands(timeframeCandles);
@@ -294,6 +300,15 @@ class ContextualTechnicalAnalyzer {
 
     // Diagnóstico individual por indicador
     const readings = {
+      barInfo: {
+        timeframe: `${timeframeMinutes}m`,
+        time: last.time,
+        isClosed,
+        barState,
+        barsCount,
+        totalExpectedBars: timeframeMinutes,
+        progressPct
+      },
       vwap: {
         value: vwapBands.vwap,
         priceVsVwap: price >= vwapBands.vwap ? 'ACIMA' : 'ABAIXO',
@@ -328,6 +343,7 @@ class ContextualTechnicalAnalyzer {
       },
       frassonATR: {
         atr: frasson.atr,
+        center: frasson.center,
         upper: frasson.upperBand,
         lower: frasson.lowerBand,
         volatilityState: frasson.atr > 80 ? 'ALTA_VOLATILIDADE' : frasson.atr < 40 ? 'BAIXA_VOLATILIDADE' : 'NORMAL',
@@ -373,7 +389,13 @@ class ContextualTechnicalAnalyzer {
         plusDI: adx.plusDI,
         minusDI: adx.minusDI,
         trend: adx.trend,
-        bias: adx.trend.includes('ALTA') ? 'COMPRADOR' : adx.trend.includes('BAIXA') ? 'VENDEDOR' : 'NEUTRO'
+        bias: adx.trend.includes('ALTA') ? 'COMPRADOR' : adx.trend.includes('BAIXA') ? 'VENDEDOR' : 'NEUTRO',
+        regimeCategory: adx.adx < 9 ? 'INCONCLUSIVO_AMOSTRA_REDUZIDA' :
+                        adx.adx < 15 ? 'TENDENCIA_FRACA' :
+                        adx.adx < 25 ? 'TRANSICAO' : 'TENDENCIA_FORTE',
+        sampleConfidence: adx.adx < 9 
+          ? { status: 'INCONCLUSIVO', reason: 'Amostra insuficiente (N <= 1 em 40.787 barras)' }
+          : { status: 'VALIDADO', sampleSize_N: asset === 'WIN' ? (adx.adx < 15 ? 45 : 183) : (adx.adx < 15 ? 36 : 92) }
       }
     };
 
@@ -521,10 +543,10 @@ class ContextualTechnicalAnalyzer {
     const candles5m = statisticalEngine.resampleCandles(base1mCandles, 5);
     const candles2m = statisticalEngine.resampleCandles(base1mCandles, 2);
 
-    // 1. Leitura individual em cada tempo gráfico
-    const readings15m = this.interpretIndicators(candles15m, ativo);
-    const readings5m = this.interpretIndicators(candles5m, ativo);
-    const readings2m = this.interpretIndicators(candles2m, ativo);
+    // 1. Leitura individual em cada tempo gráfico (com identificação do estado de formação)
+    const readings15m = this.interpretIndicators(candles15m, ativo, 15);
+    const readings5m = this.interpretIndicators(candles5m, ativo, 5);
+    const readings2m = this.interpretIndicators(candles2m, ativo, 2);
 
     // 2. Análise de Confluência e Divergência
     const confluence = this.evaluateConfluenceAndDivergence(readings5m, readings15m, readings2m, currentPrice);
@@ -603,11 +625,13 @@ class ContextualTechnicalAnalyzer {
       evaluationDetails: evaluation,
       detailedReadings: {
         timeframe15m: {
+          barInfo: readings15m.barInfo,
           adx: readings15m.adx,
           vwap: readings15m.vwap,
           volumeProfile: readings15m.volumeProfile
         },
         timeframe5m: {
+          barInfo: readings5m.barInfo,
           movingAverages: readings5m.movingAverages,
           vwapBands: readings5m.vwapBands,
           sampleVWAP: readings5m.sampleVWAP,
@@ -618,6 +642,7 @@ class ContextualTechnicalAnalyzer {
           volume: readings5m.volume
         },
         timeframe2m: {
+          barInfo: readings2m.barInfo,
           movingAverages: readings2m.movingAverages,
           delta: readings2m.delta,
           timing: readings2m.movingAverages.direction

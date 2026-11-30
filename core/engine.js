@@ -28,19 +28,49 @@ class TradingEngine extends EventEmitter {
     this.mode = 'REPLAY'; // 'LIVE', 'REPLAY', 'SIMULATION'
     this.isRunning = false;
     this.isProcessingCycle = false;
-    this.cycleIntervalMs = 2500; // Ciclo seguro a cada 2.5s (sem sobrecarregar o Win32)
+    this.replaySpeed = 1; // 1X, 2X, 3X, 5X, 10X
+    this.baseCycleIntervalMs = 2500; // 2.5s base em 1X
+    this.cycleIntervalMs = 2500; // Ciclo adaptativo dinâmico
     this.timerHandle = null;
     this.contracts = 1;
     this.auditLogs = [];
     this.lastEvaluation = null;
 
-    // Preço e candles simulados/alimentados em tempo real caso Toro Replay esteja rodando
-    this.currentPrice = 128450;
-    this.simulatedCandles = this.generateInitialCandles();
-    this.cumulativeDelta = 650;
-    this.aggressionRatio = 64.0;
+    // Inicialização ancorada em dados 100% reais da B3 (sem candles sintéticos Math.random)
+    this.simulatedCandles = this.loadRealInitialCandles(this.ativo);
+    const lastReal = this.simulatedCandles[this.simulatedCandles.length - 1];
+    this.currentPrice = lastReal ? lastReal.close : 128450;
+    this.cumulativeDelta = lastReal ? (lastReal.cumDelta || 0) : 0;
+    this.aggressionRatio = 53.4;
 
     this.setupRiskListeners();
+  }
+
+  loadRealInitialCandles(ativo = 'WIN') {
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      const filename = ativo === 'WIN' ? 'candles-1m-win-real.json' : 'candles-1m-wdo-real.json';
+      const filePath = path.join(__dirname, '..', 'data', filename);
+      if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const allCandles = JSON.parse(raw);
+        if (allCandles && allCandles.length > 0) {
+          return allCandles.slice(-150); // Últimas 150 barras reais para contexto
+        }
+      }
+    } catch (err) {
+      this.log('HISTORICO_ERRO', `Falha ao carregar histórico real: ${err.message}`, 'WARNING');
+    }
+    return this.generateInitialCandles();
+  }
+
+  setReplaySpeed(speed = 1) {
+    const s = Math.max(1, Math.min(10, parseInt(speed, 10) || 1));
+    this.replaySpeed = s;
+    this.cycleIntervalMs = Math.max(250, Math.round(this.baseCycleIntervalMs / s));
+    this.log('VELOCIDADE_REPLAY', `Velocidade do Replay ajustada para ${s}X (Ciclo operacional: ${this.cycleIntervalMs}ms).`, 'INFO');
+    return { speed: this.replaySpeed, cycleIntervalMs: this.cycleIntervalMs };
   }
 
   setupRiskListeners() {
@@ -279,8 +309,11 @@ class TradingEngine extends EventEmitter {
   setAsset(ativo) {
     if (ativo === 'WIN' || ativo === 'WDO') {
       this.ativo = ativo;
-      this.currentPrice = ativo === 'WIN' ? 128450 : 5820.5;
-      this.log('ATIVO_ALTERADO', `Ativo operacional alterado para ${ativo}.`, 'INFO');
+      this.simulatedCandles = this.loadRealInitialCandles(ativo);
+      const lastCandle = this.simulatedCandles[this.simulatedCandles.length - 1];
+      this.currentPrice = lastCandle ? lastCandle.close : (ativo === 'WIN' ? 128450 : 5820.5);
+      this.cumulativeDelta = lastCandle ? (lastCandle.cumDelta || 0) : 0;
+      this.log('ATIVO_ALTERADO', `Ativo operacional alterado para ${ativo} com histórico 100% real B3.`, 'INFO');
     }
   }
 
@@ -298,6 +331,8 @@ class TradingEngine extends EventEmitter {
       ativo: this.ativo,
       mode: this.mode,
       isRunning: this.isRunning,
+      replaySpeed: this.replaySpeed,
+      cycleIntervalMs: this.cycleIntervalMs,
       currentPrice: this.currentPrice,
       contracts: this.contracts,
       win32Status: win32Bridge.getStatus(),

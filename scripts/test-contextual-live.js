@@ -30,10 +30,10 @@ function runOperationalTest(asset) {
   const candles5m  = statisticalEngine.resampleCandles(recentSlice, 5);
   const candles2m  = statisticalEngine.resampleCandles(recentSlice, 2);
 
-  // Leitura individual completa em cada timeframe
-  const readings15m = contextualAnalyzer.interpretIndicators(candles15m, asset);
-  const readings5m  = contextualAnalyzer.interpretIndicators(candles5m, asset);
-  const readings2m  = contextualAnalyzer.interpretIndicators(candles2m, asset);
+  // Leitura individual completa em cada timeframe (incluindo estado de formação)
+  const readings15m = contextualAnalyzer.interpretIndicators(candles15m, asset, 15);
+  const readings5m  = contextualAnalyzer.interpretIndicators(candles5m, asset, 5);
+  const readings2m  = contextualAnalyzer.interpretIndicators(candles2m, asset, 2);
 
   // Análise de Confluência e Divergência
   const confluence = contextualAnalyzer.evaluateConfluenceAndDivergence(readings5m, readings15m, readings2m, currentPrice);

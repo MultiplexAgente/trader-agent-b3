@@ -89,9 +89,10 @@ class StrategyManager extends EventEmitter {
     }
 
     const lastCandle = base1mCandles[base1mCandles.length - 1];
-    const d = new Date(lastCandle.time);
-    const hour = d.getUTCHours() - 3; // Horário de Brasília
-    const minute = d.getUTCMinutes();
+    // Extração direta do horário local de Brasília preservando precisão
+    const timePart = lastCandle.time && lastCandle.time.includes('T') ? lastCandle.time.split('T')[1].slice(0, 5) : '09:00';
+    const hour = parseInt(timePart.slice(0, 2), 10);
+    const minute = parseInt(timePart.slice(3, 5), 10);
 
     // Extrai métricas via contextual analyzer
     const technicalReport = contextualAnalyzer.analyzeFullContext({
@@ -103,6 +104,15 @@ class StrategyManager extends EventEmitter {
     const m5 = technicalReport.detailedReadings.timeframe5m;
     const m15 = technicalReport.detailedReadings.timeframe15m;
     const m2 = technicalReport.detailedReadings.timeframe2m;
+
+    // Verificação estrita de candle fechado: impede repainting e decisões antecipadas
+    const isTriggerClosed = m2.barInfo ? m2.barInfo.isClosed : true;
+    if (!isTriggerClosed) {
+      return {
+        triggered: false,
+        reason: `Aguardando fechamento do candle de confirmação (2M em formação: ${m2.barInfo.barsCount}/2 barras). Decisão antecipada prevenida.`
+      };
+    }
 
     const atr = Math.max(ativo === 'WIN' ? 40 : 3.0, m5.frassonATR ? m5.frassonATR.atr : 50);
     const vwap = m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice;

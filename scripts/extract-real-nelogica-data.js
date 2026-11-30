@@ -51,8 +51,20 @@ function parseMinFile(filePath, assetName) {
       continue; // Pula registros inválidos ou corrompidos
     }
 
-    const epochMs = Math.round((rawDate - 25569) * 86400 * 1000);
-    const date = new Date(epochMs);
+    const epochMsLocal = Math.round((rawDate - 25569) * 86400 * 1000);
+    const dLocal = new Date(epochMsLocal);
+    const yyyy = dLocal.getUTCFullYear();
+    const mm = String(dLocal.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dLocal.getUTCDate()).padStart(2, '0');
+    const hh = String(dLocal.getUTCHours()).padStart(2, '0');
+    const min = String(dLocal.getUTCMinutes()).padStart(2, '0');
+    const ss = String(dLocal.getUTCSeconds()).padStart(2, '0');
+
+    // Horário original de Brasília (UTC-3) preservado sem sufixo UTC artificial
+    const timeWithOffset = `${yyyy}-${mm}-${dd}T${hh}:${min}:${ss}-03:00`;
+    // Timestamp UTC verdadeiro (+3 horas em relação a Brasília)
+    const epochMsUtc = epochMsLocal + (3 * 3600 * 1000);
+    const utcIso = new Date(epochMsUtc).toISOString();
 
     const open = buf.readDoubleLE(offset + 16);
     const high = buf.readDoubleLE(offset + 24);
@@ -68,19 +80,22 @@ function parseMinFile(filePath, assetName) {
     // Filtros de sanidade básica do dado real da bolsa
     if (high < low || open <= 0 || close <= 0) continue;
 
-    if (epochMs === prevTimestamp) {
+    if (epochMsUtc === prevTimestamp) {
       duplicates++;
       continue;
     }
-    if (epochMs < prevTimestamp) {
+    if (epochMsUtc < prevTimestamp) {
       outOfOrder++;
     }
 
-    prevTimestamp = epochMs;
+    prevTimestamp = epochMsUtc;
 
     candles.push({
-      time: date.toISOString(),
-      timestamp: epochMs,
+      time: timeWithOffset,
+      localTime: timeWithOffset,
+      utcTime: utcIso,
+      timestamp: epochMsUtc,
+      localTimestamp: epochMsLocal,
       open,
       high,
       low,

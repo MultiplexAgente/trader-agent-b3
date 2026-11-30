@@ -44,6 +44,8 @@ console.log('======================================================\n');
 console.log('>>> 1. AUDITORIA DOS TIMESTAMPS');
 function auditTimestamps(candles, name) {
   let outsideHours = 0;
+  let missingOffset = 0;
+  let artificialZulu = 0;
   const dayMap = {};
   candles.forEach(c => {
     const d = c.time.split('T')[0];
@@ -51,10 +53,13 @@ function auditTimestamps(candles, name) {
     const h = parseInt(t.slice(0, 2), 10);
     const m = parseInt(t.slice(3, 5), 10);
     const totalMin = h * 60 + m;
-    // Sessão regular B3: 09:00 (540 min) até 18:25 (1105 min)
-    if (totalMin < 540 || totalMin > 1105) {
+    // Sessão regular e closing call B3: 09:00 (540 min) até 18:30 (1110 min)
+    if (totalMin < 540 || totalMin > 1110) {
       outsideHours++;
     }
+    if (!c.time.endsWith('-03:00')) missingOffset++;
+    if (c.time.endsWith('Z')) artificialZulu++;
+
     if (!dayMap[d]) dayMap[d] = { first: t, last: t, count: 0 };
     dayMap[d].last = t;
     dayMap[d].count++;
@@ -66,6 +71,8 @@ function auditTimestamps(candles, name) {
     firstDay: days[0],
     lastDay: days[days.length - 1],
     outsideRegularHours: outsideHours,
+    missingOffset,
+    artificialZulu,
     sampleStartTimes: days.slice(0, 5).map(d => `${d}: ${dayMap[d].first} - ${dayMap[d].last} (${dayMap[d].count} bars)`),
     sampleEndTimes: days.slice(-5).map(d => `${d}: ${dayMap[d].first} - ${dayMap[d].last} (${dayMap[d].count} bars)`)
   };

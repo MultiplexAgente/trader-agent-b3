@@ -89,7 +89,7 @@ console.log('-> Invariância temporal comprovada: Dados futuros não alteram ind
 // 2. TESTE DE INTEGRIDADE DE RESAMPLING E BARRAS EM FORMAÇÃO
 console.log('2. Testando integridade de agregação temporal e flag isClosed...');
 // Pega os candles da janela 14:30:00 até 14:44:00 (bucket natural de 15m)
-const fullBucketCandles = winCandles.filter(c => c.time >= '2026-10-02T14:30:00.000Z' && c.time < '2026-10-02T14:45:00.000Z');
+const fullBucketCandles = winCandles.filter(c => c.time >= '2026-10-02T14:30:00-03:00' && c.time < '2026-10-02T14:45:00-03:00');
 
 // 1. Testa barra em formação (primeiros 10 minutos de 15)
 const partial10Candles = fullBucketCandles.slice(0, 10);
