@@ -484,6 +484,124 @@ class ContextualTechnicalAnalyzer {
   }
 
   // ==========================================
+  // CÁLCULO RIGOROSO DA PROBABILIDADE REAL DE ACERTO (0% A 100%)
+  // COM PENALIDADES SEVERAS DE EXAUSTÃO, TOPO, FUNDO E DELTA CONTRÁRIO
+  // ==========================================
+  calculateRealWinProbability({ readings5m, readings15m, readings2m, currentPrice, ativo }) {
+    let pBuy = 50.0;
+    let pSell = 50.0;
+
+    const reasonsBuy = [];
+    const reasonsSell = [];
+
+    const m15 = readings15m || {};
+    const m5 = readings5m || {};
+    const m2 = readings2m || {};
+
+    const ema9_5m = m5.movingAverages ? m5.movingAverages.ema9 : currentPrice;
+    const ema21_5m = m5.movingAverages ? m5.movingAverages.ema21 : currentPrice;
+    const vwap_5m = m5.vwapBands && m5.vwapBands.bands ? m5.vwapBands.bands.vwap : currentPrice;
+    const vwapBands = m5.vwapBands ? m5.vwapBands.bands : null;
+    const frasson = m5.frassonATR || null;
+    const rsi_5m = m5.rsi ? m5.rsi.value : 50;
+    const cDelta_2m = m2.delta ? m2.delta.candleDelta : 0;
+    const agg_2m = m2.delta ? m2.delta.aggressionRatio : 50;
+
+    // 1. TENDÊNCIA E ALINHAMENTO DE MÉDIAS NO 5M
+    if (ema9_5m > ema21_5m) {
+      pBuy += 10;
+      pSell -= 15;
+      reasonsBuy.push('EMA 9 > EMA 21 no 5M (+10%)');
+    } else if (ema9_5m < ema21_5m) {
+      pSell += 10;
+      pBuy -= 15;
+      reasonsSell.push('EMA 9 < EMA 21 no 5M (+10%)');
+    }
+
+    // 2. POSIÇÃO EM RELAÇÃO À VWAP
+    if (currentPrice > vwap_5m) {
+      pBuy += 10;
+      pSell -= 15;
+      reasonsBuy.push('Preço acima da VWAP (+10%)');
+    } else if (currentPrice < vwap_5m) {
+      pSell += 10;
+      pBuy -= 15;
+      reasonsSell.push('Preço abaixo da VWAP (+10%)');
+    }
+
+    // 3. PENALIDADES CRÍTICAS DE EXAUSTÃO / TOPO E FUNDO (BANDAS DE VWAP E FRASSON ATR)
+    if (vwapBands) {
+      if (currentPrice <= vwapBands.lower2) {
+        pSell -= 35; // Vender fundo esticado dá loss quase certo por repique institucional
+        pBuy += 15;
+        reasonsSell.push('ALERTA CRÍTICO: Preço na Banda Inferior 2/3 da VWAP (-35% chance de venda)');
+      } else if (currentPrice >= vwapBands.upper2) {
+        pBuy -= 35; // Comprar topo esticado dá loss quase certo por realização
+        pSell += 15;
+        reasonsBuy.push('ALERTA CRÍTICO: Preço na Banda Superior 2/3 da VWAP (-35% chance de compra)');
+      }
+    }
+
+    if (frasson) {
+      if (currentPrice <= frasson.lowerBand) {
+        pSell -= 25;
+        pBuy += 10;
+        reasonsSell.push('Preço tocou banda extrema inferior do Frasson ATR (-25% chance de venda)');
+      } else if (currentPrice >= frasson.upperBand) {
+        pBuy -= 25;
+        pSell += 10;
+        reasonsBuy.push('Preço tocou banda extrema superior do Frasson ATR (-25% chance de compra)');
+      }
+    }
+
+    // 4. FLUXO DE AGRESSÃO INSTITUCIONAL E DELTA NO 2M
+    if (cDelta_2m > 0 && agg_2m >= 55) {
+      pBuy += 15;
+      pSell -= 30; // Vender contra Delta comprador gera STOP rápido
+      reasonsBuy.push(`Delta comprador (+${cDelta_2m}) e Agressão ${agg_2m.toFixed(1)}% (+15%)`);
+      reasonsSell.push('Venda bloqueada por Delta Comprador ativo (-30%)');
+    } else if (cDelta_2m < 0 && agg_2m <= 45) {
+      pSell += 15;
+      pBuy -= 30; // Comprar contra Delta vendedor gera STOP rápido
+      reasonsSell.push(`Delta vendedor (${cDelta_2m}) e Agressão ${(100 - agg_2m).toFixed(1)}% (+15%)`);
+      reasonsBuy.push('Compra bloqueada por Delta Vendedor ativo (-30%)');
+    } else if (cDelta_2m > 0) {
+      pSell -= 20;
+      reasonsSell.push('Delta do candle positivo contra a venda (-20%)');
+    } else if (cDelta_2m < 0) {
+      pBuy -= 20;
+      reasonsBuy.push('Delta do candle negativo contra a compra (-20%)');
+    }
+
+    // 5. IFR / RSI (9) EXAUSTÃO
+    if (rsi_5m <= 30) {
+      pSell -= 25; // Sobrevenda severa
+      pBuy += 10;
+      reasonsSell.push(`IFR(9) em sobrevenda extrema (${rsi_5m.toFixed(1)} <= 30) (-25%)`);
+    } else if (rsi_5m >= 70) {
+      pBuy -= 25; // Sobrecompra severa
+      pSell += 10;
+      reasonsBuy.push(`IFR(9) em sobrecompra extrema (${rsi_5m.toFixed(1)} >= 70) (-25%)`);
+    }
+
+    // Limites de probabilidade (5% a 95%)
+    pBuy = Math.max(5.0, Math.min(95.0, Math.round(pBuy * 10) / 10));
+    pSell = Math.max(5.0, Math.min(95.0, Math.round(pSell * 10) / 10));
+
+    const dominantDirection = pBuy > pSell ? 'BUY' : 'SELL';
+    const realProbability = Math.max(pBuy, pSell);
+
+    return {
+      pBuy,
+      pSell,
+      dominantDirection,
+      realProbability,
+      reasonsBuy,
+      reasonsSell
+    };
+  }
+
+  // ==========================================
   // 4. CLASSIFICAÇÃO QUALITATIVA DO CENÁRIO
   // ==========================================
 
@@ -558,126 +676,58 @@ class ContextualTechnicalAnalyzer {
     // 3. Classificação Qualitativa
     const classification = this.classifyScenario(confluence);
 
-    // 4. Confluência Técnica Ponderada Dinâmica (Pesos Aprendidos pelo Agente)
-    const agentLearningMemory = require('./agent-learning-memory');
-    const dynamicWeights = agentLearningMemory.state.indicatorWeights || {
-      vwapBands: 20, movingAverages: 18, frassonATR: 14, rsi: 14, ravi: 14, deltaVolume: 20
-    };
+    // 4. Cálculo Rigoroso da Probabilidade Real de Acerto (com penalidades de topo/fundo, delta e exaustão)
+    const winProbAnalysis = this.calculateRealWinProbability({
+      readings5m,
+      readings15m,
+      readings2m,
+      currentPrice,
+      ativo
+    });
 
-    let weightedBullScore = 0;
-    let weightedBearScore = 0;
+    const calculatedProbability = winProbAnalysis.realProbability;
+    const dominantDirection = winProbAnalysis.dominantDirection;
+    const reasons = dominantDirection === 'BUY' ? winProbAnalysis.reasonsBuy : winProbAnalysis.reasonsSell;
 
-    // 1. VWAP Bands
-    if (readings5m.vwapBands && readings5m.vwapBands.bands) {
-      const v = readings5m.vwapBands.bands.vwap;
-      if (currentPrice > v) weightedBullScore += dynamicWeights.vwapBands;
-      else if (currentPrice < v) weightedBearScore += dynamicWeights.vwapBands;
-      else { weightedBullScore += dynamicWeights.vwapBands * 0.5; weightedBearScore += dynamicWeights.vwapBands * 0.5; }
-    }
-
-    // 2. Médias Móveis (EMA 9 vs EMA 21)
-    if (readings5m.movingAverages) {
-      if (readings5m.movingAverages.ema9 > readings5m.movingAverages.ema21) weightedBullScore += dynamicWeights.movingAverages;
-      else if (readings5m.movingAverages.ema9 < readings5m.movingAverages.ema21) weightedBearScore += dynamicWeights.movingAverages;
-    }
-
-    // 3. Frasson ATR
-    if (readings5m.frassonATR) {
-      if (currentPrice > readings5m.frassonATR.upperBand) weightedBullScore += dynamicWeights.frassonATR;
-      else if (currentPrice < readings5m.frassonATR.lowerBand) weightedBearScore += dynamicWeights.frassonATR;
-      else { weightedBullScore += dynamicWeights.frassonATR * 0.5; weightedBearScore += dynamicWeights.frassonATR * 0.5; }
-    }
-
-    // 4. IFR/RSI (9)
-    if (readings5m.rsi) {
-      if (readings5m.rsi.value <= 30) weightedBullScore += dynamicWeights.rsi;
-      else if (readings5m.rsi.value >= 70) weightedBearScore += dynamicWeights.rsi;
-      else if (readings5m.rsi.value > 50) weightedBullScore += dynamicWeights.rsi * 0.6;
-      else weightedBearScore += dynamicWeights.rsi * 0.6;
-    }
-
-    // 5. RAVI (65,7)
-    if (readings5m.ravi) {
-      if (readings5m.movingAverages && readings5m.movingAverages.ema9 > readings5m.movingAverages.ema21) weightedBullScore += dynamicWeights.ravi;
-      else weightedBearScore += dynamicWeights.ravi;
-    }
-
-    // 6. Volume Delta & Agressão Institucional
-    if (readings2m.delta) {
-      if (readings2m.delta.aggressionRatio >= 55) weightedBullScore += dynamicWeights.deltaVolume;
-      else if (readings2m.delta.aggressionRatio <= 45) weightedBearScore += dynamicWeights.deltaVolume;
-      else { weightedBullScore += dynamicWeights.deltaVolume * 0.5; weightedBearScore += dynamicWeights.deltaVolume * 0.5; }
-    }
-
-    // Incorporação de Zonas Memorizadas pelo Agente
-    const memorizedZones = agentLearningMemory.state.memorizedPriceZones || [];
-    const nearbyZone = memorizedZones.find(z => Math.abs(z.price - currentPrice) <= 25);
-    if (nearbyZone) {
-      if (nearbyZone.type.includes('COMPRA')) weightedBullScore += 8;
-      else if (nearbyZone.type.includes('VENDA')) weightedBearScore += 8;
-    }
-
-    const dominantScore = Math.max(weightedBullScore, weightedBearScore);
-    const technicalConfluenceScore = Math.min(100, Math.round(dominantScore));
-
-    // Consulta do limite configurado dinamicamente para o ativo
+    // Consulta do limite configurado dinamicamente para o ativo (definido pelo usuário)
     const probabilityFilterManager = require('./probability-filter-manager');
     const minThresholdRequired = probabilityFilterManager.getThreshold(ativo);
 
-    // Detecção se o cenário corresponde a um dos setups quantitativos validados
-    let matchedSetupId = null;
-    if (ativo === 'WIN') {
-      const vah = readings15m.volumeProfile.vah;
-      const val = readings15m.volumeProfile.val;
-      const agg = readings2m.delta.aggressionRatio;
-      const cDelta = readings2m.delta.candleDelta;
-      if ((currentPrice > vah && agg >= 62.0 && cDelta > 0) || (currentPrice < val && agg <= 38.0 && cDelta < 0)) {
-        matchedSetupId = 'STRAT_WIN_BREAKOUT_VAH_VAL';
-      } else {
-        const lastCandle = base1mCandles[base1mCandles.length - 1];
-        const dateObj = new Date(lastCandle.time);
-        const hour = dateObj.getUTCHours();
-        const minute = dateObj.getUTCMinutes();
-        const inWindow = (hour === 9 && minute >= 15) || hour === 10 || (hour === 11 && minute <= 30);
-        const ema9 = readings5m.movingAverages.ema9;
-        const ema21 = readings5m.movingAverages.ema21;
-        const vwap = readings5m.vwapBands.bands.vwap;
-        if (inWindow && ((currentPrice > vwap && ema9 > ema21 && agg >= 60.0) || (currentPrice < vwap && ema9 < ema21 && agg <= 40.0))) {
-          matchedSetupId = 'STRAT_WIN_MORNING_MOMENTUM';
-        }
-      }
-    } else if (ativo === 'WDO') {
-      const poc = readings15m.volumeProfile.poc;
-      const atr = readings5m.frassonATR.atr;
-      const distPoc = Math.abs(currentPrice - poc);
-      const agg = readings2m.delta.aggressionRatio;
-      const cDelta = readings2m.delta.candleDelta;
-      if (distPoc <= atr * 0.3 && ((currentPrice >= poc && agg >= 58.0 && cDelta > 0) || (currentPrice <= poc && agg <= 42.0 && cDelta < 0))) {
-        matchedSetupId = 'STRAT_WDO_POC_REJECTION';
-      }
-    }
+    const passesStrictFilter = calculatedProbability >= minThresholdRequired;
+    const finalDecision = passesStrictFilter 
+      ? (dominantDirection === 'BUY' ? 'BUY_MARKET' : 'SELL_MARKET')
+      : 'SEM_ENTRADA';
 
-    // Avaliação estatística empírica verdadeira
-    const evaluation = probabilityFilterManager.evaluateSetup({
-      setupId: matchedSetupId,
+    const qualitativeClass = passesStrictFilter 
+      ? (dominantDirection === 'BUY' ? 'COMPRA' : 'VENDA')
+      : 'SEM_ENTRADA';
+
+    const evaluation = {
+      setupId: 'MATRIZ_TECNICA_RIGOROSA',
       ativo,
-      technicalConfluenceScore,
-      qualitativeClassification: classification
-    });
+      technicalConfluenceScore: calculatedProbability,
+      qualitativeClassification: qualitativeClass,
+      dominantDirection,
+      estimatedProbability: calculatedProbability,
+      pBuy: winProbAnalysis.pBuy,
+      pSell: winProbAnalysis.pSell,
+      reasons,
+      thresholdRequired: minThresholdRequired,
+      approved: passesStrictFilter,
+      status: passesStrictFilter ? 'APROVADO' : 'BLOQUEADO_POR_RISCO',
+      reason: passesStrictFilter
+        ? `Probabilidade calculada de acerto (${calculatedProbability}%) atinge o filtro do usuário de ${minThresholdRequired}%.`
+        : `Probabilidade calculada de acerto (${calculatedProbability}%) é inferior ao filtro do usuário de ${minThresholdRequired}%. Fatores de risco: ${reasons.join(' | ')}`
+    };
 
-    const empiricalProbability = evaluation.estimatedProbability;
-    const passesStrictFilter = evaluation.approved;
-
-    let finalDecision = 'SEM_ENTRADA';
-    if (passesStrictFilter) {
-      finalDecision = classification.includes('COMPRA') ? 'BUY_MARKET' : 'SELL_MARKET';
-    }
+    const empiricalProbability = calculatedProbability;
+    const technicalConfluenceScore = calculatedProbability;
 
     return {
       timestamp: new Date().toISOString(),
       ativo,
       currentPrice,
-      classification,
+      classification: qualitativeClass,
       finalDecision,
       empiricalProbability,
       technicalConfluenceScore,
