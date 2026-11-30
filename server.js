@@ -53,6 +53,8 @@ app.post('/api/emergency', async (req, res) => {
 
 app.post('/api/resume-emergency', (req, res) => {
   const result = win32Bridge.resumeFromEmergency();
+  require('./core/safety-watchdog').resetCircuitBreaker('Retomada via /api/resume-emergency');
+  broadcastTelemetry();
   res.json(result);
 });
 

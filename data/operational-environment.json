@@ -2,7 +2,7 @@
   "selectedEnvironment": "SIMULATION",
   "engineMode": "SIMULATION",
   "approvedContracts": 1,
-  "updatedAt": "2026-11-30T12:12:28.063Z",
+  "updatedAt": "2026-11-30T12:13:40.960Z",
   "updatedBy": "USUARIO",
   "history": [
     {
@@ -58,6 +58,12 @@
       "from": 1,
       "to": 1,
       "at": "2026-11-30T12:12:28.063Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-11-30T12:13:40.960Z"
     }
   ]
 }

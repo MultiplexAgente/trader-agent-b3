@@ -57,6 +57,7 @@ class LiveMarketFeed extends EventEmitter {
     this.lastAggressionRatio = { WIN: 50.0, WDO: 50.0 };
     this.lastSnapshot = null;
     this.lastValidSnapshot = null;
+    this.cachedIndicators = {};
     this.lastError = null;
     this.lastLatencyMs = 0;
     this.consecutiveFailures = 0;
@@ -203,6 +204,15 @@ class LiveMarketFeed extends EventEmitter {
     const s = this.lastValidSnapshot;
     if (!s || !s.marketData) return null;
     const { candle, ...ind } = s.marketData;
+    const now = this.now();
+    this.cachedIndicators = this.cachedIndicators || {};
+    for (const k of ['vwap', 'ema9', 'ema21', 'atrUpper', 'atrLower', 'rsi', 'ravi', 'financialVolume']) {
+      if (typeof ind[k] === 'number' && ind[k] !== 0) {
+        this.cachedIndicators[k] = { v: ind[k], ts: now };
+      } else if (this.cachedIndicators[k] && (now - this.cachedIndicators[k].ts) <= 15000) {
+        ind[k] = this.cachedIndicators[k].v;
+      }
+    }
     return { ...ind, provisional: true, source: 'PLATAFORMA_OCR' };
   }
 

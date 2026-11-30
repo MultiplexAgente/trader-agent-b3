@@ -223,19 +223,24 @@ $replayDate = if ($dateMatch.Success) { $dateMatch.Groups[1].Value } else { "" }
 $clockMatch = [regex]::Match($rawText, "\b([0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)\b")
 $replayClock = if ($clockMatch.Success) { $clockMatch.Groups[1].Value } else { "" }
 
-# Extracao da linha OHLC do cabecalho do grafico (tolerante a 'Abri71.120' e acentos)
-$ohlcLine = ($lines | Where-Object { $_ -match "Abr" -and $_ -match "Fch" } | Select-Object -First 1)
-$openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0
+# Extracao da linha OHLC do cabecalho do grafico (funciona mesmo quando Abr ou Fch piscam na mudanca de tick)
+$ohlcLine = ($lines | Where-Object { $_ -match "Fch\s*[0-9iIl|]" -or ($_ -match "M.{1,2}x\s*[0-9]" -and $_ -match "M.{1,3}n\s*[0-9]") } | Select-Object -First 1)
+$openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0; $vwapHeaderVal = 0.0
 if ($ohlcLine) {
     $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
     $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
     $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
     $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-    $mFch = [regex]::Match($normOhlc, "Fch\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mAfterMin = [regex]::Match($normOhlc, "M.{1,3}n\s*[0-9iIl|]{2,3}[\.,][0-9]{3}\s+[^\d]*([0-9]{2,3}\.[0-9]{3})")
+    $mA   = [regex]::Match($normOhlc, "\bA\s+([0-9]{2,3}\.[0-9]{3})")
     if ($mAbr.Success) { $openVal  = Parse-BrPoints $mAbr.Groups[1].Value }
     if ($mMax.Success) { $highVal  = Parse-BrPoints $mMax.Groups[1].Value }
     if ($mMin.Success) { $lowVal   = Parse-BrPoints $mMin.Groups[1].Value }
     if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
+    elseif ($mAfterMin.Success) { $closeVal = Parse-BrPoints $mAfterMin.Groups[1].Value }
+    if ($mA.Success)   { $vwapHeaderVal = Parse-BrPoints $mA.Groups[1].Value }
+    if ($openVal -eq 0 -and $closeVal -gt 0) { $openVal = $closeVal }
 }
 
 $candle = @{
@@ -246,30 +251,30 @@ $candle = @{
 }
 
 # Indicadores multilinhas na tela do Toro
-$vwapSessionMatch = [regex]::Match($rawText, "(?s)VWAP\s*S\b[^\d]{0,20}([0-9]{2,3}\.[0-9]{3}|[0-9]{4}\.[0-9]{1,2})")
-$vwapFallbackMatch = [regex]::Match($rawText, "(?s)VWAP[^\n]*?\s+([0-9]{2,3}\.[0-9]{3})")
-$vwapVal = if ($vwapSessionMatch.Success) { Parse-BrPoints $vwapSessionMatch.Groups[1].Value } elseif ($vwapFallbackMatch.Success) { Parse-BrPoints $vwapFallbackMatch.Groups[1].Value } else { 0.0 }
+$vwapSessionMatch = [regex]::Match($rawText, "(?s)(?:VWAP\s*S\b|Samp[1lI]eVWAP)[^\d]{0,30}([0-9]{2,3}\.[0-9]{3}|[0-9]{4}\.[0-9]{1,2})")
+$vwapVal = if ($vwapHeaderVal -gt 0) { $vwapHeaderVal } elseif ($vwapSessionMatch.Success) { Parse-BrPoints $vwapSessionMatch.Groups[1].Value } else { 0.0 }
 
 # EMA 9 e EMA 21: no Toro aparecem logo acima/abaixo de 'Media Movel A [9]' / 'Media Movel A [21]'
 $ema9Val = 0.0; $ema21Val = 0.0
 for ($idx = 0; $idx -lt $lines.Count; $idx++) {
-    if ($lines[$idx] -match "M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[9") {
-        $mSame = [regex]::Match($lines[$idx], "\]\s*([0-9]{2,3}\.[0-9]{3})")
+    if ($lines[$idx] -match "M.{1,3}dia\s+M.{1,3}vel\s+A\s*\[9") {
+        $mSame = [regex]::Match($lines[$idx], "\][^\d]*([0-9]{2,3}\.[0-9]{3})")
         if ($mSame.Success) { $ema9Val = Parse-BrPoints $mSame.Groups[1].Value }
-        elseif ($idx + 1 -lt $lines.Count -and $lines[$idx + 1] -match "^([0-9]{2,3}\.[0-9]{3})$") { $ema9Val = Parse-BrPoints $Matches[1] }
+        elseif ($idx + 1 -lt $lines.Count -and $lines[$idx + 1] -match "^\s*([0-9]{2,3}\.[0-9]{3})\s*$") { $ema9Val = Parse-BrPoints $Matches[1] }
     }
-    if ($lines[$idx] -match "M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[21") {
-        if ($ema9Val -eq 0 -and $idx -gt 0 -and $lines[$idx - 1] -match "^([0-9]{2,3}\.[0-9]{3})$") {
+    if ($lines[$idx] -match "M.{1,3}dia\s+M.{1,3}vel\s+A\s*\[21") {
+        if ($ema9Val -eq 0 -and $idx -gt 0 -and $lines[$idx - 1] -match "^\s*([0-9]{2,3}\.[0-9]{3})\s*$") {
             $ema9Val = Parse-BrPoints $Matches[1]
         }
         $mSame21 = [regex]::Match($lines[$idx], "\][^\d]*([0-9]{2,3}\.[0-9]{3})")
         if ($mSame21.Success) { $ema21Val = Parse-BrPoints $mSame21.Groups[1].Value }
+        elseif ($idx + 1 -lt $lines.Count -and $lines[$idx + 1] -match "^\s*([0-9]{2,3}\.[0-9]{3})\s*$") { $ema21Val = Parse-BrPoints $Matches[1] }
     }
 }
 
 # Frasson ATR (dois valores lado a lado: banda superior e inferior)
 $atrUpper = 0.0; $atrLower = 0.0
-$atrMatch = [regex]::Match($rawText, "(?s)(?:Frasson\s*ATR|M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[21[^\n]*\n)\s*([0-9]{2,3}\.[0-9]{3})\s+([0-9]{2,3}\.[0-9]{3})")
+$atrMatch = [regex]::Match($rawText, "(?s)(?:AT\s*R|M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[21[^\n]*\n(?:[0-9]{2,3}\.[0-9]{3}\n)?)\s*([0-9]{2,3}\.[0-9]{3})\s+([0-9]{2,3}\.[0-9]{3})")
 if ($atrMatch.Success) {
     $v1 = Parse-BrPoints $atrMatch.Groups[1].Value
     $v2 = Parse-BrPoints $atrMatch.Groups[2].Value
@@ -285,15 +290,19 @@ $volFinMatch = [regex]::Match($rawText, "(?s)Volume\s+Fin\w*\s+[^\d-]*([0-9\.]+[
 $deltaNumeric = if ($deltaMatch.Success) { Parse-BrPoints $deltaMatch.Groups[1].Value } else { 0.0 }
 $volFinNumeric = if ($volFinMatch.Success) { Parse-BrPoints $volFinMatch.Groups[1].Value } else { 0.0 }
 
-# Estado de posicao na boleta lateral (Médio / Res. Aberto / Qtd posicao)
+# Estado de posicao na boleta lateral: no Profit/Toro zerado exibe Medio 0,00; posicionado exibe preco medio > 0 ou etiqueta 'Qtd 1 C' / 'Qtd 1 V'
 $openPosDetected = $false
 $openPosSide = $null
 $openPosQty = 0
-$posExplicitMatch = [regex]::Match($rawText, "\b([1-9][0-9]*)\s*([CV])\b")
-if ($posExplicitMatch.Success) {
+$posBoxMatch = [regex]::Match($rawText, "(?s)Resultado.*?\bQtd\s+([1-9][0-9]?)\s*([CV])\b")
+$medioPosMatch = [regex]::Match($rawText, "(?s)Res\.\s*do\s*Dia.*?\bM.{1,2}dio\s+([1-9][0-9]{1,2}\.[0-9]{3}|[1-9][0-9]{3},[0-9]{1,2})")
+if ($posBoxMatch.Success) {
     $openPosDetected = $true
-    $openPosQty = [int]$posExplicitMatch.Groups[1].Value
-    $openPosSide = if ($posExplicitMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
+    $openPosQty = [int]$posBoxMatch.Groups[1].Value
+    $openPosSide = if ($posBoxMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
+} elseif ($medioPosMatch.Success) {
+    $openPosDetected = $true
+    $openPosQty = 1
 }
 
 $sw.Stop()
