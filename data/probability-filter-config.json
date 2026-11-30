@@ -1,7 +1,7 @@
 {
-  "generalThreshold": 85,
-  "winThreshold": 85,
-  "wdoThreshold": 85,
+  "generalThreshold": 55,
+  "winThreshold": 55,
+  "wdoThreshold": 55,
   "useAssetSpecific": false,
-  "lastUpdated": "2026-11-30T05:01:28.978Z"
+  "lastUpdated": "2026-11-30T12:02:43.558Z"
 }

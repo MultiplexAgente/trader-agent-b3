@@ -30,12 +30,16 @@ const agentLearningMemory = require('./agent-learning-memory');
 const decisionEngine = require('./decision-engine');
 const capacityScaler = require('./capacity-scaler');
 const safetyWatchdog = require('./safety-watchdog');
+const environmentManager = require('./environment-manager');
+const liveMarketFeed = require('./live-market-feed');
+const executionRouter = require('./execution-router');
 
 class TradingEngine extends EventEmitter {
   constructor() {
     super();
     this.ativo = 'WIN'; // 'WIN' ou 'WDO'
-    this.mode = 'REPLAY'; // 'LIVE', 'REPLAY', 'SIMULATION'
+    this.mode = environmentManager.getEngineMode() || 'SIMULATION'; // 'LIVE', 'REPLAY', 'SIMULATION'
+    this.dataSource = this.mode === 'REPLAY' ? 'HISTORICAL_REPLAY' : 'LIVE_FEED';
     this.isRunning = false;
     this.isProcessingCycle = false;
     this.replaySpeed = 1; // 1X, 2X, 3X, 5X, 10X
@@ -43,11 +47,14 @@ class TradingEngine extends EventEmitter {
     this.cycleIntervalMs = 2500;
     this.timerHandle = null;
 
-    // Lote operacional controlado (estritamente 1 contrato durante desenvolvimento e simulação)
-    this.contracts = capacityScaler.currentContracts || 1;
+    // Lote definido pelo usuário (persistido em environmentManager, padrão 1 contrato)
+    this.contracts = environmentManager.getApprovedContracts() || capacityScaler.currentContracts || 1;
     this.auditLogs = [];
     this.lastEvaluation = null;
     this.lastHypothesis = null;
+    this.lastExecution = null;
+    this.lastEnvironmentValidation = null;
+    this.livePlatformIndicators = null;
 
     // Regra estrita de Stop Loss: Controle exclusivo do usuário diretamente no Profit
     this.userStopConfig = {
@@ -57,16 +64,23 @@ class TradingEngine extends EventEmitter {
       agentMayModifyStop: false
     };
 
-    // Carregamento integral da série histórica REAL da B3
+    // Carregamento integral da série histórica REAL da B3 (usado exclusivamente no modo REPLAY)
     this.fullRealCandles = this.loadAllRealCandles(this.ativo);
     this.replayCursor = Math.min(150, Math.max(30, Math.floor(this.fullRealCandles.length * 0.1)));
 
-    // Janela deslizante de candles reais para contexto imediato
-    this.simulatedCandles = this.fullRealCandles.slice(0, this.replayCursor);
-    const lastReal = this.simulatedCandles[this.simulatedCandles.length - 1];
-    this.currentPrice = lastReal ? lastReal.close : 128450;
-    this.cumulativeDelta = lastReal ? (lastReal.cumDelta || 0) : 0;
-    this.aggressionRatio = lastReal && lastReal.volume > 0 ? (lastReal.buyerVolume / lastReal.volume) * 100 : 53.4;
+    if (this.mode === 'REPLAY') {
+      this.simulatedCandles = this.fullRealCandles.slice(0, this.replayCursor);
+      const lastReal = this.simulatedCandles[this.simulatedCandles.length - 1];
+      this.currentPrice = lastReal ? lastReal.close : 128450;
+      this.cumulativeDelta = lastReal ? (lastReal.cumDelta || 0) : 0;
+      this.aggressionRatio = lastReal && lastReal.volume > 0 ? (lastReal.buyerVolume / lastReal.volume) * 100 : 50.0;
+    } else {
+      // Modos SIMULATION e LIVE: zero candles históricos como cotação atual
+      this.simulatedCandles = [];
+      this.currentPrice = 0;
+      this.cumulativeDelta = 0;
+      this.aggressionRatio = 50.0;
+    }
 
     this.setupRiskListeners();
     this.setupWatchdogListeners();
@@ -222,32 +236,102 @@ class TradingEngine extends EventEmitter {
     }
   }
 
+  throttledLog(category, message, severity) {
+    this.throttle = this.throttle || {};
+    const now = Date.now();
+    if (!this.throttle[category] || now - this.throttle[category] > 30000) {
+      this.throttle[category] = now;
+      this.log(category, message, severity);
+    }
+  }
+
   /**
-   * Executa a análise de 1 tick/frame de mercado 100% ancorado em dados reais
+   * Aquisição de mercado separada do destino de ordens:
+   * - SIMULATION / LIVE -> feed ao vivo validado da plataforma Toro (nunca candles históricos).
+   * - REPLAY            -> série histórica da B3 (execução virtual isolada, zero envio ao Toro).
+   */
+  async acquireMarketData() {
+    if (this.isLiveData()) {
+      this.dataSource = 'LIVE_FEED';
+      const res = await liveMarketFeed.poll();
+      const snap = liveMarketFeed.lastSnapshot;
+
+      this.lastEnvironmentValidation = environmentManager.validate(snap);
+      const envStatus = this.lastEnvironmentValidation.status;
+      if (envStatus !== this.lastEnvStatusLogged) {
+        const sev = envStatus === 'CONFIRMADO' ? 'SUCCESS' : 'WARNING';
+        this.log('VALIDACAO_AMBIENTE', `${this.lastEnvironmentValidation.message} Evidência: ${this.lastEnvironmentValidation.evidence.join(' ')}`, sev);
+        this.lastEnvStatusLogged = envStatus;
+      }
+
+      if (!res.valid) {
+        if (liveMarketFeed.consecutiveFailures >= 3) {
+          this.throttledLog('RECONEXAO_WIN32', `Tentando reconectar janela do Toro após ${liveMarketFeed.consecutiveFailures} falhas de leitura...`, 'WARNING');
+          try { await win32Bridge.scan(); } catch { /* tentativa silenciosa */ }
+        }
+        this.throttledLog('FEED_AO_VIVO_INVALIDO', `Leitura ao vivo indisponível: ${res.reason}`, 'WARNING');
+        this.emit('waiting_observation', { reason: `FEED AO VIVO INDISPONÍVEL: ${res.reason}` });
+        return false;
+      }
+
+      if (res.latencyMs > 5000) {
+        this.throttledLog('LATENCIA_ALTA', `Latência elevada na captura do Toro: ${res.latencyMs}ms.`, 'WARNING');
+      }
+
+      if (res.asset !== this.ativo) {
+        this.throttledLog('ATIVO_DIVERGENTE', `Gráfico da plataforma exibe ${res.asset}, mas o ativo configurado é ${this.ativo}. Ajuste o ativo ou o gráfico.`, 'WARNING');
+        this.emit('waiting_observation', { reason: `ATIVO DIVERGENTE: Tela em ${res.asset} vs Agente em ${this.ativo}.` });
+        return false;
+      }
+
+      // Reconciliação de posição entre memória interna e boleta da plataforma Toro
+      const platState = (snap && snap.platformState) || {};
+      if (riskManager.currentPosition && strategyManager.activePositions[this.ativo] && strategyManager.activePositions[this.ativo].platformConfirmed && !platState.hasOpenPosition) {
+        this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada diretamente no Profit/Toro (Stop/Gain ou manual) a ${res.price}.`, 'INFO');
+        riskManager.closePosition(res.price, 'Encerrado no Profit/Toro', true);
+      } else if (!riskManager.currentPosition && platState.hasOpenPosition) {
+        safetyWatchdog.reconcilePosition(null, platState);
+      }
+
+      this.currentPrice = res.price;
+      this.cumulativeDelta = res.cumulativeDelta || 0;
+      this.aggressionRatio = res.aggressionRatio || 50.0;
+      this.simulatedCandles = liveMarketFeed.getCandles(this.ativo);
+      this.livePlatformIndicators = liveMarketFeed.getPlatformIndicators();
+      return true;
+    }
+
+    // Modo REPLAY: série histórica isolada de qualquer envio à plataforma
+    this.dataSource = 'HISTORICAL_REPLAY';
+    if (this.fullRealCandles.length === 0) return false;
+    this.replayCursor++;
+    if (this.replayCursor >= this.fullRealCandles.length) {
+      this.replayCursor = 150;
+    }
+    const nextRealCandle = this.fullRealCandles[this.replayCursor];
+    if (!nextRealCandle) return false;
+    this.currentPrice = nextRealCandle.close;
+    this.cumulativeDelta = nextRealCandle.cumDelta || 0;
+    this.aggressionRatio = nextRealCandle.volume > 0
+      ? Math.max(10, Math.min(90, (nextRealCandle.buyerVolume / nextRealCandle.volume) * 100))
+      : 50.0;
+    this.simulatedCandles.push(nextRealCandle);
+    if (this.simulatedCandles.length > 200) {
+      this.simulatedCandles.shift();
+    }
+    return true;
+  }
+
+  /**
+   * Executa a análise de 1 ciclo de mercado (LIVE/SIMULATION: feed atual | REPLAY: histórico isolado)
    */
   async executeTick() {
     safetyWatchdog.heartbeat();
 
-    // 1. Avanço determinístico e cronológico na série histórica REAL da B3 (sem Math.random)
-    if (this.fullRealCandles.length > 0) {
-      this.replayCursor++;
-      if (this.replayCursor >= this.fullRealCandles.length) {
-        this.replayCursor = 150; // Reinicia o replay mantendo o contexto histórico
-      }
-
-      const nextRealCandle = this.fullRealCandles[this.replayCursor];
-      if (nextRealCandle) {
-        this.currentPrice = nextRealCandle.close;
-        this.cumulativeDelta = nextRealCandle.cumDelta || 0;
-        this.aggressionRatio = nextRealCandle.volume > 0
-          ? Math.max(10, Math.min(90, (nextRealCandle.buyerVolume / nextRealCandle.volume) * 100))
-          : 50.0;
-
-        this.simulatedCandles.push(nextRealCandle);
-        if (this.simulatedCandles.length > 200) {
-          this.simulatedCandles.shift();
-        }
-      }
+    const hasMarketData = await this.acquireMarketData();
+    if (!hasMarketData) {
+      this.emit('tick_processed', this.getState());
+      return;
     }
 
     // 2. Verificação do Circuit Breaker e Watchdog de Segurança
@@ -326,22 +410,28 @@ class TradingEngine extends EventEmitter {
 
     // 9. Tomada de Decisão: Apenas dispara se a hipótese foi APROVADA e calibrada >= 55%
     if (strategyResult.triggered && hypothesis.isApproved) {
-      const sig = strategyResult.signal;
-      const orderKey = `${this.ativo}_${sig.side}_${Math.floor(this.currentPrice / 50)}`;
-
-      // Validação de Idempotência
-      const idemp = safetyWatchdog.checkIdempotency(orderKey);
-      if (!idemp.allowed) {
-        this.log('BLOQUEIO_IDEMPOTENCIA', idemp.reason, 'WARNING');
-        return;
-      }
-
+      const sig = { ...strategyResult.signal, ativo: this.ativo, price: this.currentPrice };
       const stratName = sig.strategyName;
-      const sideText = sig.side === 'BUY' ? 'COMPRA (ALT + C)' : 'VENDA (ALT + V)';
-      this.log('SETUP_DISPARADO', `[${stratName}] Hipótese aprovada (${hypothesis.calibratedProbability}% OOS): ${sideText} em ${this.currentPrice}.`, 'SUCCESS');
+      const sideText = sig.side === 'BUY' ? 'COMPRA' : 'VENDA';
+      const destino = this.dataSource === 'LIVE_FEED'
+        ? `ambiente ${environmentManager.getSelectedEnvironment()}`
+        : 'execução VIRTUAL (replay histórico isolado)';
+      this.log('SETUP_DISPARADO', `[${stratName}] Hipótese aprovada (${hypothesis.calibratedProbability}% OOS): ${sideText} em ${this.currentPrice} -> ${destino}.`, 'SUCCESS');
 
-      // Execução estritamente em 1 contrato via atalhos nativos
-      await strategyManager.executeSignal(sig, this.contracts);
+      // Fonte de dados e destino independentes: o roteador decide se pode enviar à plataforma
+      const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
+        dataSource: this.dataSource,
+        router: executionRouter
+      });
+      this.lastExecution = result.execution || null;
+      if (result.blocked) {
+        this.log('ORDEM_NAO_ENVIADA', `${result.reason}`, 'WARNING');
+      } else if (result.execution && !result.execution.virtual) {
+        const ex = result.execution;
+        this.log(ex.executionConfirmed ? 'EXECUCAO_CONFIRMADA' : 'EXECUCAO_NAO_CONFIRMADA',
+          `${sideText} ${ex.contracts}c ${this.ativo} enviada em ${ex.selectedEnvironment}. ${ex.confirmationEvidence}`,
+          ex.executionConfirmed ? 'SUCCESS' : 'WARNING');
+      }
 
     } else {
       if (!hypothesis.isApproved && hypothesis.direction !== 'SEM_ENTRADA') {
@@ -376,34 +466,83 @@ class TradingEngine extends EventEmitter {
       this.ativo = ativo;
       this.fullRealCandles = this.loadAllRealCandles(ativo);
       this.replayCursor = Math.min(150, Math.max(30, Math.floor(this.fullRealCandles.length * 0.1)));
-      this.simulatedCandles = this.fullRealCandles.slice(0, this.replayCursor);
-      const lastCandle = this.simulatedCandles[this.simulatedCandles.length - 1];
-      this.currentPrice = lastCandle ? lastCandle.close : (ativo === 'WIN' ? 128450 : 5820.5);
-      this.cumulativeDelta = lastCandle ? (lastCandle.cumDelta || 0) : 0;
-      this.log('ATIVO_ALTERADO', `Ativo operacional alterado para ${ativo} com histórico 100% real B3.`, 'INFO');
+      if (this.mode === 'REPLAY') {
+        this.simulatedCandles = this.fullRealCandles.slice(0, this.replayCursor);
+        const lastCandle = this.simulatedCandles[this.simulatedCandles.length - 1];
+        this.currentPrice = lastCandle ? lastCandle.close : (ativo === 'WIN' ? 128450 : 5820.5);
+        this.cumulativeDelta = lastCandle ? (lastCandle.cumDelta || 0) : 0;
+      } else {
+        this.simulatedCandles = liveMarketFeed.getCandles(ativo);
+        this.currentPrice = liveMarketFeed.lastPrice[ativo] || 0;
+        this.cumulativeDelta = liveMarketFeed.lastDelta[ativo] || 0;
+      }
+      this.log('ATIVO_ALTERADO', `Ativo operacional alterado para ${ativo} (fonte: ${this.isLiveData() ? 'LIVE_FEED' : 'HISTORICAL_REPLAY'}).`, 'INFO');
     }
   }
 
-  setMode(mode) {
-    this.mode = mode;
-    this.log('MODO_ALTERADO', `Modo alterado para ${mode}.`, 'INFO');
+  /**
+   * Seletor existente do sistema (/api/mode):
+   *  - REPLAY      -> dados históricos, execução VIRTUAL isolada (nenhuma ordem na plataforma)
+   *  - SIMULATION  -> feed ao vivo + ordens na conta de SIMULAÇÃO da Toro
+   *  - LIVE        -> feed ao vivo + ordens na conta REAL da Toro
+   * A escolha é exclusiva do usuário e persistida; o sistema nunca a altera sozinho.
+   */
+  setMode(mode, source = 'USUARIO') {
+    const m = String(mode || '').toUpperCase();
+    if (!['REPLAY', 'SIMULATION', 'LIVE'].includes(m)) {
+      this.log('MODO_INVALIDO', `Modo desconhecido: ${mode}.`, 'WARNING');
+      return { success: false };
+    }
+    this.mode = m;
+    this.dataSource = m === 'REPLAY' ? 'HISTORICAL_REPLAY' : 'LIVE_FEED';
+    if (m !== 'REPLAY') {
+      environmentManager.setEnvironment(m === 'LIVE' ? 'REAL' : 'SIMULATION', source);
+      liveMarketFeed.reset();
+      this.simulatedCandles = [];
+      this.currentPrice = 0;
+      this.lastEnvStatusLogged = null;
+    } else {
+      this.simulatedCandles = this.fullRealCandles.slice(Math.max(0, this.replayCursor - 200), this.replayCursor);
+      const lastBar = this.simulatedCandles[this.simulatedCandles.length - 1];
+      if (lastBar) this.currentPrice = lastBar.close;
+    }
+    environmentManager.setEngineMode(m, source);
+    const desc = m === 'REPLAY'
+      ? 'Replay histórico com execução virtual isolada.'
+      : `Feed ao vivo + execução automática na conta ${environmentManager.getSelectedEnvironment()} da plataforma.`;
+    this.log('MODO_ALTERADO', `Modo alterado para ${m}: ${desc}`, 'INFO');
+    return { success: true, mode: m };
+  }
+
+  isLiveData() {
+    return this.mode === 'LIVE' || this.mode === 'SIMULATION';
   }
 
   setContracts(qty) {
-    // Escala controlada pelo capacityScaler: durante desenvolvimento, teto estrito de 1 contrato
-    const validatedQty = Math.max(1, parseInt(qty, 10) || 1);
-    if (validatedQty > capacityScaler.currentContracts) {
-      this.log('ESCALA_BLOQUEADA', `Aumento de lote para ${validatedQty} contratos rejeitado. O agente requer cumprimento prévio dos critérios de escalabilidade (amostra N>=100, PF>=1.5, Brier<=0.20).`, 'WARNING');
-      this.contracts = capacityScaler.currentContracts;
+    // Quantidade definida exclusivamente pelo usuário (1 a 100). Nunca aumenta automaticamente.
+    const res = environmentManager.setApprovedContracts(qty, 'USUARIO');
+    this.contracts = environmentManager.getApprovedContracts();
+    const elig = capacityScaler.evaluateScaleEligibility(agentLearningMemory.getDashboardData());
+    if (this.contracts > 1 && !elig.eligibleForScaleUp) {
+      this.log('ESCALA_SEM_EVIDENCIA', `Lote definido pelo usuário em ${this.contracts} contratos. Atenção: critérios de escala ainda não cumpridos (${elig.rejectionReasons.join('; ')}).`, 'WARNING');
     } else {
-      this.contracts = validatedQty;
+      this.log('LOTE_DEFINIDO', `Lote definido pelo usuário: ${this.contracts} contrato(s).`, 'INFO');
     }
+    const impact = capacityScaler.estimateMarketImpact(this.contracts, this.ativo);
+    this.log('IMPACTO_ESTIMADO', `Slippage estimado para ${this.contracts}c em ${this.ativo}: ${impact.expectedSlippagePts} pts (custo total estimado R$ ${impact.totalExecutionCostBRL}).`, 'INFO');
+    return res;
   }
 
   getState() {
     return {
       ativo: this.ativo,
       mode: this.mode,
+      dataSource: this.dataSource,
+      selectedEnvironment: environmentManager.getSelectedEnvironment(),
+      environmentState: environmentManager.getState(),
+      liveFeedStatus: liveMarketFeed.getStatus(),
+      livePlatformIndicators: this.livePlatformIndicators,
+      lastExecution: this.lastExecution,
       isRunning: this.isRunning,
       replaySpeed: this.replaySpeed,
       cycleIntervalMs: this.cycleIntervalMs,

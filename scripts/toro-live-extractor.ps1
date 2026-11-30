@@ -15,6 +15,7 @@ public class ToroScreenReader {
     [DllImport("user32.dll")] public static extern bool SetThreadDesktop(IntPtr hDesktop);
     [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr hDesktop);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
@@ -26,32 +27,41 @@ public class ToroScreenReader {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left, Top, Right, Bottom; }
 
-    public static IntPtr FindToroWindow(out uint pid, out string titleStr, out string clsStr) {
+    public static IntPtr FindToroWindow(out uint pid, out string titleStr, out string clsStr, out int winW, out int winH, out bool minimized) {
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         IntPtr foundHwnd = IntPtr.Zero;
         uint foundPid = 0;
         string tStr = "";
         string cStr = "";
         long bestArea = 0;
+        int bw = 0, bh = 0;
+        bool isMin = false;
 
         Thread th = new Thread(() => {
-            SetThreadDesktop(hDesk);
+            if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
             EnumWindows((hWnd, lParam) => {
+                if (!IsWindowVisible(hWnd)) return true;
                 var title = new StringBuilder(256);
                 GetWindowText(hWnd, title, 256);
                 var cls = new StringBuilder(256);
                 GetClassName(hWnd, cls, 256);
-                if (IsWindowVisible(hWnd) && (title.ToString().Contains("Toro") || cls.ToString().Contains("Profit"))) {
-                    // Seleciona a MAIOR janela visivel do Toro (grafico principal), ignorando splash/toolbars pequenas
+                string ts = title.ToString();
+                string cs = cls.ToString();
+                if (ts.Contains("Toro") || cs.Contains("Profit")) {
                     RECT wr;
                     GetWindowRect(hWnd, out wr);
-                    long area = (long)(wr.Right - wr.Left) * (long)(wr.Bottom - wr.Top);
+                    int w = Math.Max(0, wr.Right - wr.Left);
+                    int h = Math.Max(0, wr.Bottom - wr.Top);
+                    long area = (long)w * (long)h;
                     if (area > bestArea) {
                         bestArea = area;
                         foundHwnd = hWnd;
                         GetWindowThreadProcessId(hWnd, out foundPid);
-                        tStr = title.ToString();
-                        cStr = cls.ToString();
+                        tStr = ts;
+                        cStr = cs;
+                        bw = w;
+                        bh = h;
+                        isMin = IsIconic(hWnd);
                     }
                 }
                 return true;
@@ -59,11 +69,14 @@ public class ToroScreenReader {
         });
         th.Start();
         th.Join();
-        CloseDesktop(hDesk);
+        if (hDesk != IntPtr.Zero) CloseDesktop(hDesk);
 
         pid = foundPid;
         titleStr = tStr;
         clsStr = cStr;
+        winW = bw;
+        winH = bh;
+        minimized = isMin;
         return foundHwnd;
     }
 
@@ -71,12 +84,12 @@ public class ToroScreenReader {
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         bool ok = false;
         Thread th = new Thread(() => {
-            SetThreadDesktop(hDesk);
+            if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
             RECT r;
             GetWindowRect(hWnd, out r);
             int w = r.Right - r.Left;
             int h = r.Bottom - r.Top;
-            if (w <= 0 || h <= 0) return;
+            if (w < 400 || h < 300) return;
 
             using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
                 using (Graphics g = Graphics.FromImage(bmp)) {
@@ -90,7 +103,7 @@ public class ToroScreenReader {
         });
         th.Start();
         th.Join();
-        CloseDesktop(hDesk);
+        if (hDesk != IntPtr.Zero) CloseDesktop(hDesk);
         return ok;
     }
 }
@@ -101,13 +114,25 @@ $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $targetPid = 0
 $title = ""
 $cls = ""
-$hWnd = [ToroScreenReader]::FindToroWindow([ref]$targetPid, [ref]$title, [ref]$cls)
+$winW = 0
+$winH = 0
+$minimized = $false
+$hWnd = [ToroScreenReader]::FindToroWindow([ref]$targetPid, [ref]$title, [ref]$cls, [ref]$winW, [ref]$winH, [ref]$minimized)
 
 if ($hWnd -eq [IntPtr]::Zero) {
     @{
         success = $false
-        error = "Toro Trader / ProfitChart window not found on active desktop."
+        error = "Janela do Toro Trader / ProfitChart nao encontrada na area de trabalho ativa."
     } | ConvertTo-Json
+    exit 0
+}
+
+if ($minimized -or $winW -lt 400 -or $winH -lt 300) {
+    @{
+        success = $false
+        error = "Janela do Toro Trader minimizada ou reduzida (${winW}x${winH}). Maximize o grafico."
+        process = @{ pid = $targetPid; title = $title; className = $cls; windowHandle = $hWnd.ToInt64(); width = $winW; height = $winH }
+    } | ConvertTo-Json -Depth 3
     exit 0
 }
 
@@ -118,15 +143,14 @@ $snapped = [ToroScreenReader]::Snap($hWnd, $snapPath)
 if (-not $snapped) {
     @{
         success = $false
-        error = "Failed to capture window bitmap."
+        error = "Falha ao capturar bitmap da janela do Toro Trader."
     } | ConvertTo-Json
     exit 0
 }
 
-# OCR
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
-$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { 
-    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' 
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
 })[0]
 
 function Await($WinRtTask, $ResultType) {
@@ -134,6 +158,22 @@ function Await($WinRtTask, $ResultType) {
     $netTask = $asTask.Invoke($null, @($WinRtTask))
     $netTask.Wait(-1) | Out-Null
     $netTask.Result
+}
+
+function Parse-BrPoints([string]$s) {
+    if ([string]::IsNullOrWhiteSpace($s)) { return 0.0 }
+    $clean = ($s -replace '[iIl|]', '1') -replace '[^0-9,\.-]', ''
+    if ($clean -match '^[0-9]{2,3}\.[0-9]{3}$') {
+        return [double]($clean -replace '\.', '')
+    }
+    if ($clean -match ',') {
+        $norm = ($clean -replace '\.', '') -replace ',', '.'
+        $val = 0.0
+        if ([double]::TryParse($norm, [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$val)) { return $val }
+    }
+    $val2 = 0.0
+    if ([double]::TryParse(($clean -replace '\.', ''), [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$val2)) { return $val2 }
+    return 0.0
 }
 
 [Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime] | Out-Null
@@ -144,85 +184,152 @@ $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($snapPath)) (
 $stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
 $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
 $softBmp = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-$ocrResult = Await ($engine.RecognizeAsync($softBmp)) ([Windows.Media.Ocr.OcrResult])
+$ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+$ocrResult = Await ($ocrEngine.RecognizeAsync($softBmp)) ([Windows.Media.Ocr.OcrResult])
 
 $lines = @()
 foreach ($l in $ocrResult.Lines) {
     $lines += $l.Text
 }
-
 $rawText = $lines -join "`n"
 
-# Parsing dos dados da tela
-$assetMatch = [regex]::Match($rawText, "(WIN[A-Z0-9]+|WDO[A-Z0-9]+)")
-$asset = if ($assetMatch.Success) { $assetMatch.Groups[1].Value } else { "WINZ26" }
+# Normaliza OCR de codigos de ativo (ex.: OWlNZ26 -> WINZ26)
+$normalizedForAsset = $rawText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
+$assetMatch = [regex]::Match($normalizedForAsset, "(?:Ativo\s+)?(WIN[A-Z0-9]{2,4}|WDO[A-Z0-9]{2,4}|IND[A-Z0-9]{2,4}|DOL[A-Z0-9]{2,4})")
+$asset = if ($assetMatch.Success) { $assetMatch.Groups[1].Value } else { "" }
 
-$isReplay = $rawText -match "Replay" -or $rawText -match "Executando"
-$is5x = $rawText -match "5x" -or $rawText -match "\(5x\)"
-$isSim = $rawText -match "Sim\s*[0-9]+" -or $rawText -match "Simulador"
+$isReplay = [bool]($rawText -match "\bReplay\b")
+$isPaused = [bool]($rawText -match "\bPausado\b")
+$speedMatch = [regex]::Match($rawText, "(?:\(|x|\b)([1-9]0?)\s*x\b", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+$replaySpeed = if ($speedMatch.Success) { ($speedMatch.Groups[1].Value + "X") } else { "1X" }
+
+$simAccountMatch = [regex]::Match($rawText, "\bSim(?:ulador)?\s*([0-9]{4,})?")
+$isSim = $simAccountMatch.Success -or ($rawText -match "\bConta\s+Simulada\b")
+$accountLabel = if ($simAccountMatch.Success) { $simAccountMatch.Value.Trim() } else { "" }
 
 $dateMatch = [regex]::Match($rawText, "([0-3][0-9]/[0-1][0-9]/20[2-3][0-9])")
 $replayDate = if ($dateMatch.Success) { $dateMatch.Groups[1].Value } else { "" }
 
-$clockMatch = [regex]::Match($rawText, "(?:04/11/2026\s+|10:\d\d|\b)([0-1][0-9]:[0-5][0-9](?::[0-5][0-9])?)")
+$clockMatch = [regex]::Match($rawText, "\b([0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)\b")
 $replayClock = if ($clockMatch.Success) { $clockMatch.Groups[1].Value } else { "" }
 
-# Extração dos dados do candle
-$abrMatch = [regex]::Match($rawText, "Abr\s*([0-9\.]+)")
-$maxMatch = [regex]::Match($rawText, "Máx\s*([0-9\.]+)")
-$minMatch = [regex]::Match($rawText, "(?:Mín|M\s*in)\s*([0-9\.]+)")
-$fchMatch = [regex]::Match($rawText, "Fch\s*([0-9\.]+)")
-
-$candle = @{
-    open = if ($abrMatch.Success) { [double]($abrMatch.Groups[1].Value -replace '\.', '') } else { 0 }
-    high = if ($maxMatch.Success) { [double]($maxMatch.Groups[1].Value -replace '\.', '') } else { 0 }
-    low = if ($minMatch.Success) { [double]($minMatch.Groups[1].Value -replace '\.', '') } else { 0 }
-    close = if ($fchMatch.Success) { [double]($fchMatch.Groups[1].Value -replace '\.', '') } else { 0 }
+# Extracao da linha OHLC do cabecalho do grafico (tolerante a 'Abri71.120' e acentos)
+$ohlcLine = ($lines | Where-Object { $_ -match "Abr" -and $_ -match "Fch" } | Select-Object -First 1)
+$openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0
+if ($ohlcLine) {
+    $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
+    $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mFch = [regex]::Match($normOhlc, "Fch\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    if ($mAbr.Success) { $openVal  = Parse-BrPoints $mAbr.Groups[1].Value }
+    if ($mMax.Success) { $highVal  = Parse-BrPoints $mMax.Groups[1].Value }
+    if ($mMin.Success) { $lowVal   = Parse-BrPoints $mMin.Groups[1].Value }
+    if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
 }
 
-# Indicadores
-$vwapMatch = [regex]::Match($rawText, "(?:VWAP\s*-\s*A\s*partir.*?|VWAP.*?)\s+([0-9]{3}\.[0-9]{3})")
-$ema9Match = [regex]::Match($rawText, "Média Móvel A \[9[1\]]?\s*([0-9]{3}\.[0-9]{3})")
-$ema21Match = [regex]::Match($rawText, "(?:Média Móvel A \[21[1\]]?\s*|168\.[0-9]+\s+)([0-9]{3}\.[0-9]{3})")
-$atrMatch = [regex]::Match($rawText, "(?:Frasson ATR|ATR).*?([0-9]{3}\.[0-9]{3})\s+([0-9]{3}\.[0-9]{3})")
-$rsiMatch = [regex]::Match($rawText, "(?:IFR|RSI|'FR).*?([0-9]+,[0-9]+)")
-$raviMatch = [regex]::Match($rawText, "Ravi.*?([0-9]+,[0-9]+)")
-$deltaMatch = [regex]::Match($rawText, "(?:Cumulative Delta|Delta|-?[0-9]{2},[0-9]{2}k).*?(-?[0-9\.]+,\d{2})")
+$candle = @{
+    open  = $openVal
+    high  = $highVal
+    low   = $lowVal
+    close = $closeVal
+}
+
+# Indicadores multilinhas na tela do Toro
+$vwapSessionMatch = [regex]::Match($rawText, "(?s)VWAP\s*S\b[^\d]{0,20}([0-9]{2,3}\.[0-9]{3}|[0-9]{4}\.[0-9]{1,2})")
+$vwapFallbackMatch = [regex]::Match($rawText, "(?s)VWAP[^\n]*?\s+([0-9]{2,3}\.[0-9]{3})")
+$vwapVal = if ($vwapSessionMatch.Success) { Parse-BrPoints $vwapSessionMatch.Groups[1].Value } elseif ($vwapFallbackMatch.Success) { Parse-BrPoints $vwapFallbackMatch.Groups[1].Value } else { 0.0 }
+
+# EMA 9 e EMA 21: no Toro aparecem logo acima/abaixo de 'Media Movel A [9]' / 'Media Movel A [21]'
+$ema9Val = 0.0; $ema21Val = 0.0
+for ($idx = 0; $idx -lt $lines.Count; $idx++) {
+    if ($lines[$idx] -match "M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[9") {
+        $mSame = [regex]::Match($lines[$idx], "\]\s*([0-9]{2,3}\.[0-9]{3})")
+        if ($mSame.Success) { $ema9Val = Parse-BrPoints $mSame.Groups[1].Value }
+        elseif ($idx + 1 -lt $lines.Count -and $lines[$idx + 1] -match "^([0-9]{2,3}\.[0-9]{3})$") { $ema9Val = Parse-BrPoints $Matches[1] }
+    }
+    if ($lines[$idx] -match "M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[21") {
+        if ($ema9Val -eq 0 -and $idx -gt 0 -and $lines[$idx - 1] -match "^([0-9]{2,3}\.[0-9]{3})$") {
+            $ema9Val = Parse-BrPoints $Matches[1]
+        }
+        $mSame21 = [regex]::Match($lines[$idx], "\][^\d]*([0-9]{2,3}\.[0-9]{3})")
+        if ($mSame21.Success) { $ema21Val = Parse-BrPoints $mSame21.Groups[1].Value }
+    }
+}
+
+# Frasson ATR (dois valores lado a lado: banda superior e inferior)
+$atrUpper = 0.0; $atrLower = 0.0
+$atrMatch = [regex]::Match($rawText, "(?s)(?:Frasson\s*ATR|M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[21[^\n]*\n)\s*([0-9]{2,3}\.[0-9]{3})\s+([0-9]{2,3}\.[0-9]{3})")
+if ($atrMatch.Success) {
+    $v1 = Parse-BrPoints $atrMatch.Groups[1].Value
+    $v2 = Parse-BrPoints $atrMatch.Groups[2].Value
+    $atrUpper = [Math]::Max($v1, $v2)
+    $atrLower = [Math]::Min($v1, $v2)
+}
+
+$raviMatch = [regex]::Match($rawText, "(?s)Ravi[^\n]*\s+(-?[0-9]+,[0-9]+)")
+$rsiMatch  = [regex]::Match($rawText, "(?s)(?:IFR|RSI|'FR)[^\n]*\s+([0-9]{1,3},[0-9]{1,2})")
+$deltaMatch = [regex]::Match($rawText, "(?s)Cumulative\s+Delta\s+(-?[0-9\.]+,[0-9]{2})")
+$volFinMatch = [regex]::Match($rawText, "(?s)Volume\s+Fin\w*\s+[^\d-]*([0-9\.]+[\.,][0-9]{2})")
+
+$deltaNumeric = if ($deltaMatch.Success) { Parse-BrPoints $deltaMatch.Groups[1].Value } else { 0.0 }
+$volFinNumeric = if ($volFinMatch.Success) { Parse-BrPoints $volFinMatch.Groups[1].Value } else { 0.0 }
+
+# Estado de posicao na boleta lateral (Médio / Res. Aberto / Qtd posicao)
+$openPosDetected = $false
+$openPosSide = $null
+$openPosQty = 0
+$posExplicitMatch = [regex]::Match($rawText, "\b([1-9][0-9]*)\s*([CV])\b")
+if ($posExplicitMatch.Success) {
+    $openPosDetected = $true
+    $openPosQty = [int]$posExplicitMatch.Groups[1].Value
+    $openPosSide = if ($posExplicitMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
+}
 
 $sw.Stop()
 
 $result = @{
     success = $true
+    capturedAt = (Get-Date).ToString("o")
     latencyMs = $sw.ElapsedMilliseconds
     process = @{
         pid = $targetPid
         title = $title
         className = $cls
         windowHandle = $hWnd.ToInt64()
+        width = $winW
+        height = $winH
     }
     platformState = @{
         asset = $asset
         isReplay = $isReplay
-        replaySpeed = if ($is5x) { "5X" } else { "1X" }
+        isPaused = $isPaused
+        replaySpeed = $replaySpeed
         replayDate = $replayDate
         replayClock = $replayClock
         accountType = if ($isSim) { "SIMULADOR" } else { "DESCONHECIDA" }
+        accountLabel = $accountLabel
         isRealAccount = (-not $isSim)
         isSimulator = $isSim
+        hasOpenPosition = $openPosDetected
+        openPositionSide = $openPosSide
+        openPositionQty = $openPosQty
     }
     marketData = @{
         candle = $candle
-        vwap = if ($vwapMatch.Success) { [double]($vwapMatch.Groups[1].Value -replace '\.', '') } else { 0 }
-        ema9 = if ($ema9Match.Success) { [double]($ema9Match.Groups[1].Value -replace '\.', '') } else { 0 }
-        ema21 = if ($ema21Match.Success) { [double]($ema21Match.Groups[1].Value -replace '\.', '') } else { 0 }
-        atrUpper = if ($atrMatch.Success) { [double]($atrMatch.Groups[1].Value -replace '\.', '') } else { 0 }
-        atrLower = if ($atrMatch.Success) { [double]($atrMatch.Groups[2].Value -replace '\.', '') } else { 0 }
-        rsi = if ($rsiMatch.Success) { [double]($rsiMatch.Groups[1].Value -replace ',', '.') } else { 0 }
-        ravi = if ($raviMatch.Success) { [double]($raviMatch.Groups[1].Value -replace ',', '.') } else { 0 }
+        vwap = $vwapVal
+        ema9 = $ema9Val
+        ema21 = $ema21Val
+        atrUpper = $atrUpper
+        atrLower = $atrLower
+        rsi = if ($rsiMatch.Success) { [double]($rsiMatch.Groups[1].Value -replace ',', '.') } else { 0.0 }
+        ravi = if ($raviMatch.Success) { [double]($raviMatch.Groups[1].Value -replace ',', '.') } else { 0.0 }
         cumulativeDelta = if ($deltaMatch.Success) { $deltaMatch.Groups[1].Value } else { "" }
+        cumulativeDeltaNumeric = $deltaNumeric
+        financialVolume = $volFinNumeric
     }
     rawLinesCount = $lines.Count
+    rawText = if ($rawText.Length -gt 6000) { $rawText.Substring(0, 6000) } else { $rawText }
 }
 
-$result | ConvertTo-Json -Depth 4
+$result | ConvertTo-Json -Depth 5

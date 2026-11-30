@@ -396,8 +396,14 @@ class StrategyManager extends EventEmitter {
   // DISPARO SEGURO VIA ATALHOS NATIVOS
   // ==========================================
 
-  async executeSignal(signal, contracts = 1) {
-    const fixedContracts = 1; // REGRA OPERACIONAL INALTERÁVEL: Exatamente 1 contrato por operação
+  /**
+   * Executa um sinal aprovado.
+   * - dataSource 'LIVE_FEED': envia ordem à plataforma pelo execution-router no ambiente
+   *   selecionado pelo usuário (SIMULATION ou REAL), usando a quantidade definida pelo usuário.
+   * - dataSource 'HISTORICAL_REPLAY': execução VIRTUAL isolada (zero envio à plataforma).
+   */
+  async executeSignal(signal, contracts = 1, options = {}) {
+    const dataSource = options.dataSource || 'HISTORICAL_REPLAY';
     if (riskManager.currentPosition) {
       console.warn('[BLOQUEIO] Tentativa de disparo com posição já aberta. Abertura rejeitada.');
       return { blocked: true, reason: 'Já existe posição aberta' };
@@ -409,25 +415,36 @@ class StrategyManager extends EventEmitter {
     }
     const { strategyId, ativo, side, price, stopPoints, targetPoints } = signal;
 
-    // Atualiza trava de exposição
+    let execution;
+    let executedContracts = Math.max(1, parseInt(contracts, 10) || 1);
+    if (dataSource === 'LIVE_FEED') {
+      const router = options.router || require('./execution-router');
+      execution = await router.dispatch({ signal, dataSource });
+      if (!execution.dispatched) {
+        return { blocked: true, reason: execution.reason || execution.status, execution };
+      }
+      executedContracts = execution.contracts;
+    } else {
+      execution = {
+        dispatched: false,
+        virtual: true,
+        status: 'EXECUCAO_VIRTUAL_REPLAY',
+        reason: 'Replay histórico: posição virtual isolada para aprendizado, sem envio à plataforma.'
+      };
+    }
+
     this.activePositions[ativo] = {
       strategyId,
       side,
       entryPrice: price,
-      contracts: fixedContracts,
-      entryTime: new Date().toISOString()
+      contracts: executedContracts,
+      entryTime: new Date().toISOString(),
+      virtual: !!execution.virtual,
+      platformConfirmed: !!(execution && execution.executionConfirmed)
     };
 
-    this.strategies[strategyId].stats.trades++;
+    if (this.strategies[strategyId]) this.strategies[strategyId].stats.trades++;
 
-    // Envio nativo pelo teclado ProfitChart (ALT + C ou ALT + V)
-    if (side === 'BUY') {
-      await win32Bridge.buyMarket(fixedContracts, ativo);
-    } else {
-      await win32Bridge.sellMarket(fixedContracts, ativo);
-    }
-
-    // Registra no gerenciador dinâmico de risco com metadados para Aprendizado em 5 Dimensões
     riskManager.openPosition({
       side,
       ativo,
@@ -454,10 +471,13 @@ class StrategyManager extends EventEmitter {
       side,
       entryPrice: price,
       stopPoints,
-      targetPoints
+      targetPoints,
+      contracts: executedContracts,
+      dataSource,
+      execution
     });
 
-    return true;
+    return { executed: true, execution };
   }
 
   // Notificação de encerramento de trade (chamada quando zerado ou atingido stop/alvo)
