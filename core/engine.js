@@ -287,6 +287,7 @@ class TradingEngine extends EventEmitter {
       // Reconciliação contínua de posição entre memória interna e boleta da plataforma Toro
       const platState = (snap && snap.platformState) || {};
       if (riskManager.currentPosition) {
+        this.orphanPlatformCount = 0;
         if (platState.hasOpenPosition) {
           this.flatPlatformCount = 0;
           if (strategyManager.activePositions[this.ativo]) {
@@ -300,11 +301,11 @@ class TradingEngine extends EventEmitter {
           }
         } else {
           const openTs = new Date(riskManager.currentPosition.openTime || 0).getTime();
-          if (Date.now() - openTs > 8000) {
+          if (Date.now() - openTs > 12000) {
             this.flatPlatformCount = (this.flatPlatformCount || 0) + 1;
-            if (this.flatPlatformCount >= 2) {
+            if (this.flatPlatformCount >= 4) {
               this.flatPlatformCount = 0;
-              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) detectada na boleta em ${res.price}.`, 'SUCCESS');
+              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) confirmada por 4 leituras consecutivas da boleta em ${res.price}.`, 'SUCCESS');
               riskManager.closePosition(res.price, 'Encerrado no Profit/Toro', true);
             }
           }
@@ -312,7 +313,12 @@ class TradingEngine extends EventEmitter {
       } else {
         this.flatPlatformCount = 0;
         if (platState.hasOpenPosition) {
-          safetyWatchdog.reconcilePosition(null, platState);
+          this.orphanPlatformCount = (this.orphanPlatformCount || 0) + 1;
+          if (this.orphanPlatformCount >= 3) {
+            safetyWatchdog.reconcilePosition(null, platState);
+          }
+        } else {
+          this.orphanPlatformCount = 0;
         }
       }
 

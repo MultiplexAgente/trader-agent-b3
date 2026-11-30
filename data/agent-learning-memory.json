@@ -1,6 +1,6 @@
 {
   "version": "4.0.0",
-  "lastUpdated": "2026-11-30T12:23:47.848Z",
+  "lastUpdated": "2026-11-30T12:45:58.872Z",
   "cognitiveStatus": "APRENDENDO_ATIVAMENTE",
   "indicatorWeights": {
     "vwapBands": 19,
@@ -11,6 +11,29 @@
     "deltaVolume": 19
   },
   "weightAuditLog": [
+    {
+      "timestamp": "2026-11-30T12:45:58.872Z",
+      "triggerTradeId": "pos-1796042724735",
+      "slice": "N_16",
+      "oldWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "newWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "sampleSizeN": 16,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=16)."
+    },
     {
       "timestamp": "2026-11-30T12:12:29.008Z",
       "triggerTradeId": "ind-test-1796040749007",
@@ -53,19 +76,19 @@
   ],
   "indicatorStats": {
     "vwapBands": {
-      "helpedTrades": 12,
+      "helpedTrades": 13,
       "hurtTrades": 0,
       "neutralTrades": 3,
-      "totalCalls": 15,
+      "totalCalls": 16,
       "currentEfficacy": 100,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "ALTA_EFICACIA"
     },
     "movingAverages": {
-      "helpedTrades": 12,
+      "helpedTrades": 13,
       "hurtTrades": 0,
       "neutralTrades": 3,
-      "totalCalls": 15,
+      "totalCalls": 16,
       "currentEfficacy": 100,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "ALTA_EFICACIA"
@@ -73,8 +96,8 @@
     "frassonATR": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 15,
-      "totalCalls": 15,
+      "neutralTrades": 16,
+      "totalCalls": 16,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -82,26 +105,26 @@
     "rsi": {
       "helpedTrades": 0,
       "hurtTrades": 6,
-      "neutralTrades": 9,
-      "totalCalls": 15,
+      "neutralTrades": 10,
+      "totalCalls": 16,
       "currentEfficacy": 0,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "BAIXA_EFICACIA"
     },
     "ravi": {
-      "helpedTrades": 0,
+      "helpedTrades": 1,
       "hurtTrades": 0,
       "neutralTrades": 15,
-      "totalCalls": 15,
+      "totalCalls": 16,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
     },
     "deltaVolume": {
-      "helpedTrades": 0,
+      "helpedTrades": 1,
       "hurtTrades": 0,
       "neutralTrades": 15,
-      "totalCalls": 15,
+      "totalCalls": 16,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -156,6 +179,14 @@
         "winRate": 100,
         "brierScore": null,
         "status": "AMOSTRA_INSUFICIENTE"
+      },
+      "STRAT_WIN_BREAKOUT_VAH_VAL_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL": {
+        "tradesCount": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "brierScore": null,
+        "status": "AMOSTRA_INSUFICIENTE"
       }
     },
     "WDO": {}
@@ -180,7 +211,7 @@
       "status": "SEM_HISTORICO"
     },
     "CONSOLIDACAO_LATERAL": {
-      "observedTicks": 5755,
+      "observedTicks": 5756,
       "tradesExecuted": 0,
       "wins": 0,
       "losses": 0,
@@ -468,6 +499,77 @@
     }
   ],
   "learningJournal": [
+    {
+      "id": "lesson-1796042758872",
+      "timestamp": "2026-11-30T12:45:58.872Z",
+      "tradeId": "pos-1796042724735",
+      "ativo": "WIN",
+      "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 178675,
+      "exitPrice": 178710,
+      "points": 35,
+      "pnl": 7,
+      "isWin": true,
+      "closeReason": "Encerrado no Profit/Toro",
+      "sliceKey": "STRAT_WIN_BREAKOUT_VAH_VAL_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
+      "sliceN": 1,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "deltaVolume": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        }
+      },
+      "reflection": "Trade vencedor (+35 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages, ravi, deltaVolume]. Divergentes: [Nenhum].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-shadow-1796042719492",
+      "timestamp": "2026-11-30T12:45:19.492Z",
+      "tradeId": "shadow-1796041423291",
+      "type": "FILTRO_SALVOU_STOP",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "SELL",
+      "entryPrice": 178455,
+      "exitPrice": 178655,
+      "points": -200,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 178455 teria sido stop (-200 pts). O filtro protegeu o capital.",
+      "impact": "Proteção validada."
+    },
     {
       "id": "lesson-shadow-1796041427848",
       "timestamp": "2026-11-30T12:23:47.848Z",
@@ -1363,38 +1465,11 @@
       "isWin": true,
       "reflection": "Oportunidade bloqueada em 171850 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
       "impact": "Conservadorismo incrementado."
-    },
-    {
-      "id": "lesson-shadow-1796039971081",
-      "timestamp": "2026-11-30T11:59:31.081Z",
-      "tradeId": "shadow-1796039958433",
-      "type": "FALSO_NEGATIVO_DETECTADO",
-      "regime": "ROMPIMENTO_EXPANSAO",
-      "side": "SELL",
-      "entryPrice": 171810,
-      "exitPrice": 171610,
-      "points": 200,
-      "isWin": true,
-      "reflection": "Oportunidade bloqueada em 171810 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
-      "impact": "Conservadorismo incrementado."
-    },
-    {
-      "id": "lesson-shadow-1796039971078",
-      "timestamp": "2026-11-30T11:59:31.078Z",
-      "tradeId": "shadow-1796039943201",
-      "type": "FALSO_NEGATIVO_DETECTADO",
-      "regime": "ROMPIMENTO_EXPANSAO",
-      "side": "SELL",
-      "entryPrice": 171780,
-      "exitPrice": 171580,
-      "points": 200,
-      "isWin": true,
-      "reflection": "Oportunidade bloqueada em 171780 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
-      "impact": "Conservadorismo incrementado."
     }
   ],
   "shadowTracking": {
-    "activeShadowTrades": [
+    "activeShadowTrades": [],
+    "completedShadowTrades": [
       {
         "id": "shadow-1796041423291",
         "timestamp": "2026-11-30T12:23:43.291Z",
@@ -1407,17 +1482,15 @@
         "stopPrice": 178655,
         "probabilityCalculated": 20,
         "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "ALVO_ATINGIDO_FALSO_NEGATIVO",
-        "candlesMonitored": 1,
+        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
+        "candlesMonitored": 2,
         "maxFavorableExcursion": 245,
-        "maxAdverseExcursion": 70,
+        "maxAdverseExcursion": 220,
         "regimeAtEntry": "CONSOLIDACAO_LATERAL",
         "indicatorSnapshot": {},
-        "resolutionPrice": 178255,
-        "resolvedAt": "2026-11-30T12:23:47.848Z"
-      }
-    ],
-    "completedShadowTrades": [
+        "resolutionPrice": 178655,
+        "resolvedAt": "2026-11-30T12:45:19.492Z"
+      },
       {
         "id": "shadow-1796041423291",
         "timestamp": "2026-11-30T12:23:43.291Z",
@@ -9334,197 +9407,12 @@
         },
         "resolutionPrice": 171995,
         "resolvedAt": "2026-11-30T12:00:29.414Z"
-      },
-      {
-        "id": "shadow-1796039999010",
-        "timestamp": "2026-11-30T11:59:59.010Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 171940,
-        "targetPrice": 171740,
-        "stopPrice": 172140,
-        "probabilityCalculated": 43,
-        "blockedReason": "Evidência estatística insuficiente para o setup [MATRIZ_TECNICA_VENDA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "ALVO_ATINGIDO_FALSO_NEGATIVO",
-        "candlesMonitored": 8,
-        "maxFavorableExcursion": 235,
-        "maxAdverseExcursion": 40,
-        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
-        "indicatorSnapshot": {
-          "timeframe15m": {
-            "barInfo": {
-              "timeframe": "15m",
-              "time": "2026-10-29T15:45:00.000Z",
-              "isClosed": false,
-              "barState": "EM_FORMACAO",
-              "isProvisional": true,
-              "barsCount": 8,
-              "totalExpectedBars": 15,
-              "progressPct": 53
-            },
-            "adx": {
-              "adx": 20,
-              "plusDI": 20,
-              "minusDI": 20,
-              "trend": "NEUTRA",
-              "bias": "NEUTRO",
-              "regimeCategory": "TRANSICAO",
-              "sampleConfidence": {
-                "status": "VALIDADO",
-                "sampleSize_N": 183
-              },
-              "isProvisional": true
-            },
-            "vwap": {
-              "value": 172686,
-              "priceVsVwap": "ABAIXO",
-              "distancePts": 746,
-              "bias": "VENDEDOR",
-              "isProvisional": true,
-              "interpretation": "Preço trabalhando abaixo da VWAP diária (172686), pressão vendedora predominante."
-            },
-            "volumeProfile": {
-              "poc": 172810,
-              "vah": 173630,
-              "val": 172290,
-              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-              "bias": "BEARISH_EXPANSION",
-              "isProvisional": true
-            }
-          },
-          "timeframe5m": {
-            "barInfo": {
-              "timeframe": "5m",
-              "time": "2026-10-29T15:50:00.000Z",
-              "isClosed": false,
-              "barState": "EM_FORMACAO",
-              "isProvisional": true,
-              "barsCount": 3,
-              "totalExpectedBars": 5,
-              "progressPct": 60
-            },
-            "movingAverages": {
-              "ema9": 171868,
-              "ema21": 172106,
-              "direction": "ALTA",
-              "alignment": "BEARISH (MM9 < MM21)",
-              "spread": 238,
-              "crossover": "NONE",
-              "bias": "NEUTRO",
-              "isProvisional": true
-            },
-            "vwapBands": {
-              "bands": {
-                "vwap": 172713,
-                "stdDev": 571,
-                "upper1": 173284,
-                "upper2": 173855,
-                "upper3": 174427,
-                "lower1": 172142,
-                "lower2": 171571,
-                "lower3": 171000
-              },
-              "position": "BANDA_INFERIOR_1",
-              "bias": "NEUTRO",
-              "isProvisional": true
-            },
-            "sampleVWAP": {
-              "value": 172713,
-              "upper": 173284,
-              "lower": 172142,
-              "bias": "VENDEDOR",
-              "isProvisional": true
-            },
-            "rsi": {
-              "value": 47.7,
-              "rsiPrev": 46.5,
-              "direction": "ALTA",
-              "zone": "MOMENTUM_BEARISH",
-              "bias": "VENDEDOR",
-              "isProvisional": true
-            },
-            "ravi": {
-              "value": 0.46,
-              "ravi": 0.46,
-              "regime": "TENDENCIA_CONFIRMADA",
-              "interpretation": "RAVI 0.46% indica deslocamento e momentum real.",
-              "isProvisional": true
-            },
-            "frassonATR": {
-              "atr": 388,
-              "center": 172106,
-              "upper": 172882,
-              "upperBand": 172882,
-              "lower": 171330,
-              "lowerBand": 171330,
-              "volatilityState": "ALTA_VOLATILIDADE",
-              "barrierTouch": "DENTRO_CANAL",
-              "isProvisional": true
-            },
-            "delta": {
-              "candleDelta": 3737594,
-              "cumulativeDelta": 0,
-              "cumDelta": 0,
-              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
-              "aggressionRatio": 50.1,
-              "flowDominance": "FLUXO_EQUILIBRADO",
-              "bias": "NEUTRO",
-              "isProvisional": true
-            },
-            "volume": {
-              "lastVolume": 3141986497,
-              "avg20": 7356226043,
-              "volumeAvg20": 7356226043,
-              "ratioVsAvg": 0.43,
-              "volumeRatio": 0.43,
-              "volumeState": "BAIXO_VOLUME_VAZIO",
-              "isProvisional": true
-            }
-          },
-          "timeframe2m": {
-            "barInfo": {
-              "timeframe": "2m",
-              "time": "2026-10-29T15:52:00.000Z",
-              "isClosed": false,
-              "barState": "EM_FORMACAO",
-              "isProvisional": true,
-              "barsCount": 1,
-              "totalExpectedBars": 2,
-              "progressPct": 50
-            },
-            "movingAverages": {
-              "ema9": 171835,
-              "ema21": 171843,
-              "direction": "ALTA",
-              "alignment": "BEARISH (MM9 < MM21)",
-              "spread": 8,
-              "crossover": "NONE",
-              "bias": "NEUTRO",
-              "isProvisional": true
-            },
-            "delta": {
-              "candleDelta": 265147660,
-              "cumulativeDelta": 0,
-              "cumDelta": 0,
-              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
-              "aggressionRatio": 66.1,
-              "flowDominance": "COMPRADORES_DOMINANTES",
-              "bias": "NEUTRO",
-              "isProvisional": true
-            },
-            "timing": "ALTA"
-          }
-        },
-        "resolutionPrice": 171740,
-        "resolvedAt": "2026-11-30T12:00:19.279Z"
       }
     ],
     "metrics": {
       "totalBlocked": 6202,
       "falseNegatives": 3070,
-      "filtersSavedStop": 3093,
+      "filtersSavedStop": 3094,
       "neutralExpired": 31,
       "excessiveConservatismRate": 49.8,
       "conservatismStatus": "EQUILIBRADO",
@@ -9532,6 +9420,6 @@
     }
   },
   "epistemicConfidence": 60,
-  "totalTradesLearned": 15,
+  "totalTradesLearned": 16,
   "accumulatedInsights": 1
 }

@@ -202,12 +202,13 @@ class SafetyWatchdog extends EventEmitter {
   }
 
   registerTradeOutcome(trade) {
-    this.currentDailyPnl += trade.netPnl;
+    const netPnl = Number(trade.netPnl !== undefined ? trade.netPnl : (trade.closedPnl !== undefined ? trade.closedPnl : trade.pnl)) || 0;
+    this.currentDailyPnl = (Number(this.currentDailyPnl) || 0) + netPnl;
 
     let tripped = false;
     let tripReason = null;
 
-    if (trade.netPnl < 0) {
+    if (netPnl < 0) {
       this.consecutiveLosses++;
       if (this.consecutiveLosses >= this.maxConsecutiveLossesLimit) {
         tripReason = 'MAX_CONSECUTIVE_LOSSES_EXCEEDED';

@@ -201,9 +201,11 @@ class StrategyManager extends EventEmitter {
     // -------------------------------------------------------------
     if (ativo === 'WIN' && this.strategies.STRAT_WIN_BREAKOUT_VAH_VAL.enabled) {
       const strat = this.strategies.STRAT_WIN_BREAKOUT_VAH_VAL;
-      
-      // Compra: Rompimento acima do VAH, agressão >= 62%, candle delta positivo
-      if (currentPrice > vah && aggressionRatio >= 62.0 && candleDelta > 0) {
+      const upperExhausted = (platformIndicators && platformIndicators.atrUpper > 0 && currentPrice >= platformIndicators.atrUpper) || rsiVal >= 75;
+      const lowerExhausted = (platformIndicators && platformIndicators.atrLower > 0 && currentPrice <= platformIndicators.atrLower) || rsiVal <= 25;
+
+      // Compra: Rompimento acima do VAH, agressão >= 62%, candle delta positivo, sem exaustão no topo da banda ATR/RSI
+      if (currentPrice > vah && aggressionRatio >= 62.0 && candleDelta > 0 && !upperExhausted) {
         triggeredSignal = {
           strategyId: strat.id,
           strategyName: strat.name,
@@ -215,12 +217,12 @@ class StrategyManager extends EventEmitter {
           conditionsMet: [
             `Rompimento acima do VAH (${vah})`,
             `Agressão Compradora institucional (${aggressionRatio.toFixed(1)}% >= 62%)`,
-            `Delta por candle positivo (+${candleDelta})`
+            `Delta positivo (+${candleDelta}) com espaço antes da exaustão ATR`
           ]
         };
       }
-      // Venda: Rompimento abaixo do VAL, agressão vendedora >= 62% (ratio <= 38%), candle delta negativo
-      else if (currentPrice < val && aggressionRatio <= 38.0 && candleDelta < 0) {
+      // Venda: Rompimento abaixo do VAL, agressão vendedora >= 62% (ratio <= 38%), candle delta negativo, sem exaustão no fundo
+      else if (currentPrice < val && aggressionRatio <= 38.0 && candleDelta < 0 && !lowerExhausted) {
         triggeredSignal = {
           strategyId: strat.id,
           strategyName: strat.name,

@@ -54,6 +54,7 @@ class LiveMarketFeed extends EventEmitter {
     this.lastPrice = { WIN: null, WDO: null };
     this.lastValidAt = { WIN: null, WDO: null };
     this.lastDelta = { WIN: 0, WDO: 0 };
+    this.hasInitializedDelta = { WIN: false, WDO: false };
     this.lastAggressionRatio = { WIN: 50.0, WDO: 50.0 };
     this.lastSnapshot = null;
     this.lastValidSnapshot = null;
@@ -92,16 +93,22 @@ class LiveMarketFeed extends EventEmitter {
       ? Number(marketData.cumulativeDeltaNumeric)
       : this.lastDelta[asset];
 
-    const deltaStep = cumDelta - (this.lastDelta[asset] || 0);
-    if (deltaStep !== 0) {
-      // Mapeia variação real de delta cumulativo para taxa de agressão (limitada entre 15% e 85%)
-      const scaled = 50 + Math.tanh(deltaStep / 2500) * 35;
-      this.lastAggressionRatio[asset] = Math.round(scaled * 10) / 10;
-    } else if (cumDelta !== 0 && this.stats.valid <= 1) {
-      const scaled = 50 + Math.tanh(cumDelta / 25000) * 25;
-      this.lastAggressionRatio[asset] = Math.round(scaled * 10) / 10;
+    if (!this.hasInitializedDelta[asset]) {
+      // Primeiro tick após conexão: ancora o delta acumulado do dia sem gerar spike artificial de agressão
+      this.hasInitializedDelta[asset] = true;
+      this.lastDelta[asset] = cumDelta;
+      this.lastAggressionRatio[asset] = 50.0;
+    } else {
+      const deltaStep = cumDelta - (this.lastDelta[asset] || 0);
+      if (deltaStep !== 0) {
+        const scaled = 50 + Math.tanh(deltaStep / 1500) * 35;
+        this.lastAggressionRatio[asset] = Math.round(scaled * 10) / 10;
+      } else {
+        // Decaimento suave em direção ao neutro quando não há nova agressão líquida
+        this.lastAggressionRatio[asset] = Math.round((this.lastAggressionRatio[asset] * 0.8 + 50.0 * 0.2) * 10) / 10;
+      }
+      this.lastDelta[asset] = cumDelta;
     }
-    this.lastDelta[asset] = cumDelta;
 
     const aggr = this.lastAggressionRatio[asset];
 

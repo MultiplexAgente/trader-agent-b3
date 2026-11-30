@@ -37,5 +37,44 @@
       "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
       "validatedAt": "2026-11-30T12:23:47.853Z"
     }
+  },
+  {
+    "id": "exec-1796042719495-2",
+    "at": "2026-11-30T12:45:19.495Z",
+    "ativo": "WIN",
+    "side": "BUY",
+    "contracts": 1,
+    "referencePrice": 178675,
+    "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+    "dataSource": "LIVE_FEED",
+    "selectedEnvironment": "SIMULATION",
+    "dispatched": true,
+    "status": "EXECUCAO_CONFIRMADA",
+    "executionConfirmed": true,
+    "confirmationEvidence": "Marcador de posição lido na tela: 1C",
+    "platformResult": {
+      "type": "BUY_MARKET",
+      "ativo": "WIN",
+      "qty": 1,
+      "timestamp": "2026-11-30T12:45:21.415Z",
+      "result": {
+        "method": "KEYBOARD_NATIVE",
+        "success": true,
+        "action": "buy"
+      }
+    },
+    "environmentValidation": {
+      "selectedEnvironment": "SIMULATION",
+      "detectedEnvironment": "SIMULATION",
+      "confidence": "ALTA",
+      "status": "CONFIRMADO",
+      "canExecute": true,
+      "evidence": [
+        "Marcador de simulador encontrado na tela (/\\bSim\\s*[0-9]+\\b/)."
+      ],
+      "platformReplay": false,
+      "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
+      "validatedAt": "2026-11-30T12:45:19.495Z"
+    }
   }
 ]

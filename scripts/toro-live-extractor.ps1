@@ -155,6 +155,19 @@ public class ToroScreenReader {
                 } else if (System.IO.File.Exists(priceTagPath)) {
                     System.IO.File.Delete(priceTagPath);
                 }
+
+                // Recorte ampliado 2x do painel 'Resultado' da boleta lateral (imune a candles sobre o grafico)
+                int bx = Math.Max(0, (int)(w * 0.855));
+                int by = Math.Max(0, (int)(h * 0.65));
+                int bw2 = Math.Min(w - bx, (int)(w * 0.143));
+                int bh2 = Math.Min(h - by, (int)(h * 0.25));
+                using (Bitmap bol = new Bitmap(bw2 * 2, bh2 * 2, PixelFormat.Format32bppArgb)) {
+                    using (Graphics gb = Graphics.FromImage(bol)) {
+                        gb.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        gb.DrawImage(bmp, new Rectangle(0, 0, bw2 * 2, bh2 * 2), new Rectangle(bx, by, bw2, bh2), GraphicsUnit.Pixel);
+                    }
+                    bol.Save(System.IO.Path.Combine(dir, "live_boleta_2x.png"), ImageFormat.Png);
+                }
                 ok = true;
             }
         });
@@ -257,9 +270,11 @@ $ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 $lines = Run-OcrOnFile $snapPath $ocrEngine
 $hdrLines = Run-OcrOnFile (Join-Path $OutImageDir "live_header_2x.png") $ocrEngine
 $priceTagLines = Run-OcrOnFile (Join-Path $OutImageDir "live_pricetag_3x.png") $ocrEngine
+$boletaLines = Run-OcrOnFile (Join-Path $OutImageDir "live_boleta_2x.png") $ocrEngine
 if ($hdrLines.Count -gt 0) { $lines = $hdrLines + $lines }
 $rawText = $lines -join "`n"
 $priceTagText = ($priceTagLines -join " ").Trim()
+$boletaText = ($boletaLines -join "`n").Trim()
 
 # Normaliza OCR de codigos de ativo (mesmo quando bandeira BMF corta 'WI' em 'NZ26 5Min' ou 'INZ26')
 $normalizedForAsset = $rawText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
@@ -366,24 +381,28 @@ $volFinMatch = [regex]::Match($rawText, "(?s)Volume\s+Fin\w*\s+[^\d-]*([0-9\.]+[
 $deltaNumeric = if ($deltaMatch.Success) { Parse-BrPoints $deltaMatch.Groups[1].Value } else { 0.0 }
 $volFinNumeric = if ($volFinMatch.Success) { Parse-BrPoints $volFinMatch.Groups[1].Value } else { 0.0 }
 
-# Estado de posicao no grafico ('Comprado 1' / 'Vendido 1') e na boleta lateral ('Medio R$ 178.510,00' / '1 C')
+# Estado de posicao no recorte dedicado da boleta 2x + grafico ('Comprado 1' / 'Vendido 1' / '1 C' / 'Medio > 0')
 $openPosDetected = $false
 $openPosSide = $null
 $openPosQty = 0
+$boletaQtyMatch = [regex]::Match($boletaText, "\b([1-9][0-9]?)\s*([CV])\b")
+$boletaMedioNonZero = [regex]::Match($boletaText, "(?:R\$\s*)?([1-9][0-9]{1,2}\.[0-9]{3},[0-9]{2})")
 $chartPosMatch = [regex]::Match($rawText, "\b(Comprado|Vendido)\s+([1-9][0-9]*)\b", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-$posBoxMatch = [regex]::Match($rawText, "(?s)Resultado.*?\b([1-9][0-9]?)\s*([CV])\b")
-$medioPosMatch = [regex]::Match($rawText, "(?s)Res\.\s*do\s*Dia.*?\bM.{1,2}dio\s+(?:R\$\s*)?([1-9][0-9]{1,2}\.[0-9]{3}|[1-9][0-9]{3},[0-9]{1,2})")
-if ($chartPosMatch.Success) {
+if ($boletaQtyMatch.Success) {
+    $openPosDetected = $true
+    $openPosQty = [int]$boletaQtyMatch.Groups[1].Value
+    $openPosSide = if ($boletaQtyMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
+} elseif ($chartPosMatch.Success) {
     $openPosDetected = $true
     $openPosQty = [int]$chartPosMatch.Groups[2].Value
     $openPosSide = if ($chartPosMatch.Groups[1].Value -match "^C") { 'BUY' } else { 'SELL' }
-} elseif ($posBoxMatch.Success) {
-    $openPosDetected = $true
-    $openPosQty = [int]$posBoxMatch.Groups[1].Value
-    $openPosSide = if ($posBoxMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
-} elseif ($medioPosMatch.Success) {
-    $openPosDetected = $true
-    $openPosQty = 1
+} elseif ($boletaMedioNonZero.Success -and ($boletaText -match "M.{1,2}dio")) {
+    # No painel Resultado, 'Total' nao aparece como 178.xxx,xx quando zerado (exibe R$ 0,00); > 100.000 ou 4.000..7.000 indica preco medio aberto
+    $mVal = Parse-BrPoints $boletaMedioNonZero.Groups[1].Value
+    if ($mVal -gt 3000 -and $mVal -lt 300000) {
+        $openPosDetected = $true
+        $openPosQty = 1
+    }
 }
 
 # Deteccao de protecao de Stop OCO no grafico ou boleta ('Venda Stop' / 'Compra Stop' / 'Stop Of. 150' / 'Estrat. win')
