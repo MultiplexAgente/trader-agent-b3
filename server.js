@@ -82,6 +82,9 @@ app.post('/api/contracts', (req, res) => {
 
 app.post('/api/manual/buy', async (req, res) => {
   try {
+    if (riskManager.currentPosition) {
+      return res.status(400).json({ error: 'REGRA DE SEGURANÇA: Já existe uma posição aberta! É proibido abrir nova operação antes de encerrar a atual.' });
+    }
     const result = await win32Bridge.buyMarket(engine.contracts, engine.ativo);
     riskManager.openPosition({
       side: 'BUY',
@@ -99,6 +102,9 @@ app.post('/api/manual/buy', async (req, res) => {
 
 app.post('/api/manual/sell', async (req, res) => {
   try {
+    if (riskManager.currentPosition) {
+      return res.status(400).json({ error: 'REGRA DE SEGURANÇA: Já existe uma posição aberta! É proibido abrir nova operação antes de encerrar a atual.' });
+    }
     const result = await win32Bridge.sellMarket(engine.contracts, engine.ativo);
     riskManager.openPosition({
       side: 'SELL',

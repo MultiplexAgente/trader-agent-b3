@@ -242,17 +242,18 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // 3. Avaliação da Posição Aberta Atual (se houver)
+    // 3. REGRA ESTRITA: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA
+    // Caso haja QUALQUER posição aberta, É TERMINANTEMENTE PROIBIDO ABRIR NOVA!
     if (riskManager.currentPosition) {
       riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
       });
 
-      // REGRA ESTRITA DO USUÁRIO:
-      // O agente NÃO TEM PERMISSÃO de encerrar ou zerar posições automaticamente!
-      // O agente tem autorização EXCLUSIVA DE ABERTURA de operações.
-      // A decisão e a execução do encerramento/zeragem pertencem 100% ao usuário!
-      return; // Já posicionado, apenas monitora a telemetria sem jamais intervir ou fechar
+      // REGRA DO USUÁRIO:
+      // 1) NUNCA ABRIR NOVA POSIÇÃO SE JÁ HOUVER UMA ABERTA.
+      // 2) O agente NÃO TEM PERMISSÃO de encerrar ou zerar posições automaticamente.
+      // 3) Encerramento é 100% manual e exclusivo do usuário.
+      return; // Já posicionado, bloqueia qualquer nova entrada e apenas monitora a telemetria
     }
 
     // 4. Análise Técnica Contextual, Integrada e Multitemporal (15m, 5m, 2m)
