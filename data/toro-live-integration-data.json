@@ -1,0 +1,1143 @@
+{
+  "metadata": {
+    "generatedAt": "2026-11-30T01:07:45.373Z",
+    "totalCycles": 25,
+    "averageLatencyMs": 644,
+    "minLatencyMs": 594,
+    "maxLatencyMs": 894,
+    "closedCandlesObserved": 6,
+    "replayedMinutesEstimated": 30
+  },
+  "samples": [
+    {
+      "cycle": 1,
+      "wallClock": "2026-11-30T01:03:09.328Z",
+      "latencyMs": 632,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:35",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193462,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169237,
+        "candle": {
+          "low": 0,
+          "close": 169135,
+          "open": 169190,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169022
+      },
+      "currentPrice": 169135,
+      "signals": [],
+      "isCandleAdvanced": "",
+      "hash": "1071c0db5a877784565d63219db081b901314c1db09476da50f12ca0dcb0ad45"
+    },
+    {
+      "cycle": 2,
+      "wallClock": "2026-11-30T01:03:20.845Z",
+      "latencyMs": 649,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:35",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193457,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169250,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169260
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169028
+      },
+      "currentPrice": 169260,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169250)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "fea6039ff0f315765cb79322e9951f0039f69ed167b378fa3577ef8572a152be"
+    },
+    {
+      "cycle": 3,
+      "wallClock": "2026-11-30T01:03:32.292Z",
+      "latencyMs": 628,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:35",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193452,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169257,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169390
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169031
+      },
+      "currentPrice": 169390,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169257)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "1527e33f8e60141542f5faa86cd5b4176f14645b84666463a09b7bff7c6d9912"
+    },
+    {
+      "cycle": 4,
+      "wallClock": "2026-11-30T01:03:43.688Z",
+      "latencyMs": 894,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:35",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 167762,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169241,
+        "candle": {
+          "low": 0,
+          "close": 169170,
+          "open": 169190,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169024
+      },
+      "currentPrice": 169170,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_MORNING_MOMENTUM",
+          "side": "BUY",
+          "detail": "Preço (169170) > VWAP (167762) e MM9 (169241) > MM21 (169024)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "7f4ec22a2f1ad0e0a2964b4a04e8bfa8df1815fcd5fce4254ea58475db5b6b9e"
+    },
+    {
+      "cycle": 5,
+      "wallClock": "2026-11-30T01:03:55.903Z",
+      "latencyMs": 761,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:35",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193442,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169232,
+        "candle": {
+          "low": 0,
+          "close": 169090,
+          "open": 169190,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169020
+      },
+      "currentPrice": 169090,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "aa9eee1a1069d057b17bdcebdb0a4fb568b11c8567586b359bb3898acb205183"
+    },
+    {
+      "cycle": 6,
+      "wallClock": "2026-11-30T01:04:07.625Z",
+      "latencyMs": 648,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:40",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193437,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169286,
+        "candle": {
+          "low": 169200,
+          "close": 169255,
+          "open": 169205,
+          "high": 169300
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169084
+      },
+      "currentPrice": 169255,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169286)"
+        }
+      ],
+      "isCandleAdvanced": true,
+      "hash": "2149df3e3cd4027e51ef7c173460388f1756c623109874bbb06aba9ac7ee5134"
+    },
+    {
+      "cycle": 7,
+      "wallClock": "2026-11-30T01:04:19.019Z",
+      "latencyMs": 641,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:40",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193431,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169262,
+        "candle": {
+          "low": 0,
+          "close": 169035,
+          "open": 169205,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169073
+      },
+      "currentPrice": 169035,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "aa9e85003160d6a3287f0b2cd6f1623fa290125b593aa9db51473adf9299dfb2"
+    },
+    {
+      "cycle": 8,
+      "wallClock": "2026-11-30T01:04:30.381Z",
+      "latencyMs": 618,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:40",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193425,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169294,
+        "candle": {
+          "low": 168990,
+          "close": 169325,
+          "open": 169205,
+          "high": 169335
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169087
+      },
+      "currentPrice": 169325,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169294)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "564c1906d4e2fff57234dac7c3eb3a0bcea918d7cc50dc56553bf6c96f3714ac"
+    },
+    {
+      "cycle": 9,
+      "wallClock": "2026-11-30T01:04:41.731Z",
+      "latencyMs": 641,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:40",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193421,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169299,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169400
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169089
+      },
+      "currentPrice": 169400,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169299)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "4a9dc69010d116b2991ee5049a36d69ea08122b1232e93538eee8b3a6ad93d8f"
+    },
+    {
+      "cycle": 10,
+      "wallClock": "2026-11-30T01:04:53.193Z",
+      "latencyMs": 634,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:40",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193416,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169300,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169495
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169090
+      },
+      "currentPrice": 169495,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169300)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "485e96e098bf2f42d216e102f363b64ce14af964ce82d27a93469cb150ca23a0"
+    },
+    {
+      "cycle": 11,
+      "wallClock": "2026-11-30T01:05:04.553Z",
+      "latencyMs": 636,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:45",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193413,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 0,
+        "candle": {
+          "low": 169343,
+          "close": 0,
+          "open": 0,
+          "high": 169455
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169455,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169272)"
+        }
+      ],
+      "isCandleAdvanced": true,
+      "hash": "7bf1783f6eeb2da7fbf480001fc7a7fd42f6e1c304b89a06ee37e3bd83cd7175"
+    },
+    {
+      "cycle": 12,
+      "wallClock": "2026-11-30T01:05:15.910Z",
+      "latencyMs": 657,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:45",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193407,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169354,
+        "candle": {
+          "low": 169314,
+          "close": 0,
+          "open": 0,
+          "high": 169540
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169540,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169354)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "3d9d197274884edf95693df46e896e5c1da98b4f61ce543a417aaf594ff8a4bb"
+    },
+    {
+      "cycle": 13,
+      "wallClock": "2026-11-30T01:05:27.528Z",
+      "latencyMs": 622,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:45",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193402,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169330,
+        "candle": {
+          "low": 0,
+          "close": 169235,
+          "open": 169410,
+          "high": 169540
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169235,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169330)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "a9a7d4ef48391b64a7ef492415c10581130ab742ef49d5cffedd4c318e91fd23"
+    },
+    {
+      "cycle": 14,
+      "wallClock": "2026-11-30T01:05:38.895Z",
+      "latencyMs": 624,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:45",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 167795,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 0,
+        "candle": {
+          "low": 0,
+          "close": 169280,
+          "open": 169410,
+          "high": 169540
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169114
+      },
+      "currentPrice": 169280,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_MORNING_MOMENTUM",
+          "side": "BUY",
+          "detail": "Preço (169280) > VWAP (167795) e MM9 (169272) > MM21 (169114)"
+        },
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169272)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "48f4c8fac6045f229263dd5708576858ee3e9ef0ba7eb411e6ef7e1e6790be1e"
+    },
+    {
+      "cycle": 15,
+      "wallClock": "2026-11-30T01:05:50.261Z",
+      "latencyMs": 626,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "18:05",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 167799,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 0,
+        "candle": {
+          "low": 169271,
+          "close": 0,
+          "open": 0,
+          "high": 169540
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169540,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_MORNING_MOMENTUM",
+          "side": "BUY",
+          "detail": "Preço (169540) > VWAP (167799) e MM9 (169272) > MM21 (168690)"
+        },
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169272)"
+        }
+      ],
+      "isCandleAdvanced": true,
+      "hash": "6504b7856b0f4fd87b636583b5543a3995a5309326f019e73f14fae1f23932ad"
+    },
+    {
+      "cycle": 16,
+      "wallClock": "2026-11-30T01:06:01.607Z",
+      "latencyMs": 637,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:45",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 167802,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169329,
+        "candle": {
+          "low": 0,
+          "close": 169225,
+          "open": 169410,
+          "high": 169540
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169225,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_MORNING_MOMENTUM",
+          "side": "BUY",
+          "detail": "Preço (169225) > VWAP (167802) e MM9 (169329) > MM21 (168690)"
+        },
+        {
+          "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+          "side": "MONITORING",
+          "detail": "Testando expansão acima de MM9 (169329)"
+        }
+      ],
+      "isCandleAdvanced": true,
+      "hash": "129dca7e4c0e4b379543604effd85d39f78d3450b493676fef7b29e22fcb8c46"
+    },
+    {
+      "cycle": 17,
+      "wallClock": "2026-11-30T01:06:12.977Z",
+      "latencyMs": 621,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:50",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193383,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169348,
+        "candle": {
+          "low": 0,
+          "close": 169155,
+          "open": 169230,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169155,
+      "signals": [],
+      "isCandleAdvanced": true,
+      "hash": "5ed728a031dfebb00fd5982b801bcd1485409fa73211aa6c1d81baee70c69584"
+    },
+    {
+      "cycle": 18,
+      "wallClock": "2026-11-30T01:06:24.322Z",
+      "latencyMs": 608,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:50",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 167807,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169363,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169310
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169310,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_MORNING_MOMENTUM",
+          "side": "BUY",
+          "detail": "Preço (169310) > VWAP (167807) e MM9 (169363) > MM21 (168690)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "86dc55884185ee6450dea1b85fc8db7bc91e5674bec9d2e7fbd651b976e969ea"
+    },
+    {
+      "cycle": 19,
+      "wallClock": "2026-11-30T01:06:35.671Z",
+      "latencyMs": 637,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:50",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193377,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169359,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169335
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169744
+      },
+      "currentPrice": 169335,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "2e375811e0667e8689d4968411f60f7a88952223f4d17a243c801ba9172abe77"
+    },
+    {
+      "cycle": 20,
+      "wallClock": "2026-11-30T01:06:47.033Z",
+      "latencyMs": 609,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:50",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193374,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169362,
+        "candle": {
+          "low": 0,
+          "close": 0,
+          "open": 0,
+          "high": 169335
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169123
+      },
+      "currentPrice": 169335,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "4e4bf0916f04b7cd20293953a9dfe545f01a592341ca93c9a147f15fe84f928d"
+    },
+    {
+      "cycle": 21,
+      "wallClock": "2026-11-30T01:06:58.415Z",
+      "latencyMs": 614,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:50",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193372,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 0,
+        "candle": {
+          "low": 0,
+          "close": 169220,
+          "open": 169230,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169744
+      },
+      "currentPrice": 169220,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "641352f6429d76ccf9cd73c2b3c1d300da69914efa343a8c04c9944f9a02f310"
+    },
+    {
+      "cycle": 22,
+      "wallClock": "2026-11-30T01:07:09.761Z",
+      "latencyMs": 594,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:55",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193369,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169297,
+        "candle": {
+          "low": 169135,
+          "close": 0,
+          "open": 0,
+          "high": 169240
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169240,
+      "signals": [],
+      "isCandleAdvanced": true,
+      "hash": "8f6d164a9721f1bbfe9886cbb60f9f3862240a1e2bfbb6a3d87c5d3d7e9a42b9"
+    },
+    {
+      "cycle": 23,
+      "wallClock": "2026-11-30T01:07:21.085Z",
+      "latencyMs": 628,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:55",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 167816,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169297,
+        "candle": {
+          "low": 169135,
+          "close": 169205,
+          "open": 0,
+          "high": 169265
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169205,
+      "signals": [
+        {
+          "strategy": "STRAT_WIN_MORNING_MOMENTUM",
+          "side": "BUY",
+          "detail": "Preço (169205) > VWAP (167816) e MM9 (169297) > MM21 (168690)"
+        }
+      ],
+      "isCandleAdvanced": false,
+      "hash": "23504da7cb0f2599a9b46327a134d524dc1e1233800a42f839b4962610553156"
+    },
+    {
+      "cycle": 24,
+      "wallClock": "2026-11-30T01:07:32.630Z",
+      "latencyMs": 618,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "04/11/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:55",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193361,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169288,
+        "candle": {
+          "low": 0,
+          "close": 169125,
+          "open": 169135,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 168690
+      },
+      "currentPrice": 169125,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "e56408dd418ae98306690aad253aa89778854c58864abb54a4306ba872296e5b"
+    },
+    {
+      "cycle": 25,
+      "wallClock": "2026-11-30T01:07:43.998Z",
+      "latencyMs": 626,
+      "process": {
+        "className": "TProfitChartForm",
+        "title": "Toro Trader - 5.0.4.32 - Registrado",
+        "pid": 11820,
+        "windowHandle": 132794
+      },
+      "platformState": {
+        "isSimulator": true,
+        "replayDate": "09/10/2026",
+        "isReplay": true,
+        "replaySpeed": "5X",
+        "asset": "WINZ26",
+        "replayClock": "10:55",
+        "accountType": "SIMULADOR",
+        "isRealAccount": false
+      },
+      "marketData": {
+        "ravi": 0,
+        "vwap": 193357,
+        "atrUpper": 0,
+        "cumulativeDelta": "",
+        "ema9": 169288,
+        "candle": {
+          "low": 0,
+          "close": 169130,
+          "open": 169135,
+          "high": 0
+        },
+        "rsi": 0,
+        "atrLower": 0,
+        "ema21": 169745
+      },
+      "currentPrice": 169130,
+      "signals": [],
+      "isCandleAdvanced": false,
+      "hash": "7f33a8a5e70de7c30900d7c933613894df0f33d30dee1fd4445158607e54a603"
+    }
+  ]
+}
