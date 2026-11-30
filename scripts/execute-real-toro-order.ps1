@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$OutputDir = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots"
 )
 
