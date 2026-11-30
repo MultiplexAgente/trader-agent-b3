@@ -102,11 +102,10 @@ async function runContinuous() {
       console.log(`[PLATAFORMA] Replay: ${p.replayClock || 'Ativo'} (5x) | Ativo: ${p.asset} | Preço: ${m.price} | MM21: ${m.ema21}`);
       console.log(`[POSIÇÃO] Qtd: ${pos.qty} | Aberta: ${pos.hasOpenPosition} | Side: ${pos.side}`);
 
-      // 2. Se já houver posição aberta, zera antes de nova entrada para manter 1 operação por vez
+      // 2. Se já houver posição aberta, o agente NÃO encerra nem zera!
       if (pos.hasOpenPosition && pos.qty > 0) {
-        console.log(`[ALINHAMENTO] Posição aberta detectada. Zerando via ALT+Z para garantir regra de 1 trade por vez...`);
-        callWorker('Zerar');
-        await sleep(2500);
+        console.log(`[POSIÇÃO EM ANDAMENTO] Posição aberta detectada (Qtd: ${pos.qty}). O robô possui AUTORIZAÇÃO EXCLUSIVA DE ABERTURA e NÃO TEM PERMISSÃO para zerar/encerrar. Aguardando encerramento manual pelo usuário.`);
+        await sleep(5000);
         continue;
       }
 
@@ -150,21 +149,13 @@ async function runContinuous() {
 
       console.log(`[PREENCHIDO] Posição aberta: Qtd ${actualQty} (${side}) | Médio: ${actualAvgPrice}`);
 
-      // 6. Condução da Posição no Replay 5X
-      console.log(`[GERENCIANDO] Acompanhando trade no Replay a 5X (6 segundos = ~30s de mercado)...`);
-      await sleep(6000);
-
-      // 7. Zeragem Nativa
-      console.log(`[ZERAGEM] Disparando atalho nativo ALT+Z exclusivamente...`);
-      callWorker('Zerar');
-      await sleep(2500);
-
-      const closedStatus = callWorker('Status', snapClosed);
-      const exitPrice = closedStatus.market.price || actualAvgPrice;
-      const dailyPnl = closedStatus.position.dailyPnl || 'Consolidado';
-      console.log(`[ZERADO] Posição zerada na boleta (Qtd: 0). Saída: ${exitPrice} | Res. do Dia: ${dailyPnl}`);
-
+      // 6. Condução e Monitoramento (Sem Encerramento Automático)
+      console.log(`[ABERTA] Posição aberta com sucesso. O robô possui AUTORIZAÇÃO EXCLUSIVA DE ABERTURA.`);
+      console.log(`[REGRA DO USUÁRIO] O robô NÃO encerra nem zera a posição. O encerramento pertence 100% ao operador.`);
       totalTradesExecuted++;
+
+      const exitPrice = null;
+      const dailyPnl = 'Em aberto';
 
       // 8. Registro Forense no Log
       const tradeRecord = {
