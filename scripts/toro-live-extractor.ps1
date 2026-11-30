@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$OutImageDir = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots"
 )
 
@@ -32,6 +32,7 @@ public class ToroScreenReader {
         uint foundPid = 0;
         string tStr = "";
         string cStr = "";
+        long bestArea = 0;
 
         Thread th = new Thread(() => {
             SetThreadDesktop(hDesk);
@@ -41,10 +42,17 @@ public class ToroScreenReader {
                 var cls = new StringBuilder(256);
                 GetClassName(hWnd, cls, 256);
                 if (IsWindowVisible(hWnd) && (title.ToString().Contains("Toro") || cls.ToString().Contains("Profit"))) {
-                    foundHwnd = hWnd;
-                    GetWindowThreadProcessId(hWnd, out foundPid);
-                    tStr = title.ToString();
-                    cStr = cls.ToString();
+                    // Seleciona a MAIOR janela visivel do Toro (grafico principal), ignorando splash/toolbars pequenas
+                    RECT wr;
+                    GetWindowRect(hWnd, out wr);
+                    long area = (long)(wr.Right - wr.Left) * (long)(wr.Bottom - wr.Top);
+                    if (area > bestArea) {
+                        bestArea = area;
+                        foundHwnd = hWnd;
+                        GetWindowThreadProcessId(hWnd, out foundPid);
+                        tStr = title.ToString();
+                        cStr = cls.ToString();
+                    }
                 }
                 return true;
             }, IntPtr.Zero);
