@@ -45,7 +45,7 @@ function syncGit(tradeId) {
   try {
     const cwd = path.join(__dirname, '..');
     execSync(`git add . && git commit -m "feat(ops): execucao trade ${tradeId} com probabilidade >= 55% no Toro Trader" && git push origin main`, { cwd, stdio: 'ignore', timeout: 30000 });
-    log(`[GIT] Sincronização remota realizada com sucesso.`);
+    console.log(`[GIT] Sincronização remota realizada com sucesso.`);
   } catch (err) {
     console.warn(`[GIT] Aviso ao subir git: ${err.message}`);
   }
