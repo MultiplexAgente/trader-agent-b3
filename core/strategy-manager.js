@@ -80,11 +80,11 @@ class StrategyManager extends EventEmitter {
       return { triggered: false, reason: 'Candles insuficientes (mínimo 90 barras).' };
     }
 
-    // Controle de exposição: Se já estiver posicionado no ativo, bloqueia novos sinais
-    if (this.activePositions[ativo] || (riskManager.currentPosition && riskManager.currentPosition.ativo === ativo)) {
+    // REGRA ESTRITA: Se já houver QUALQUER posição aberta, bloqueia 100% novos sinais
+    if (riskManager.currentPosition || (this.activePositions && Object.keys(this.activePositions).length > 0)) {
       return {
         triggered: false,
-        reason: `Exposição bloqueada: Posição ativa em andamento no ativo ${ativo}.`
+        reason: `REGRA DE POSIÇÃO ÚNICA: Posição aberta já detectada em andamento. Proibido abrir nova operação!`
       };
     }
 
@@ -298,6 +298,10 @@ class StrategyManager extends EventEmitter {
   // ==========================================
 
   async executeSignal(signal, contracts = 1) {
+    if (riskManager.currentPosition) {
+      console.warn('[BLOQUEIO] Tentativa de disparo com posição já aberta. Abertura rejeitada.');
+      return { blocked: true, reason: 'Já existe posição aberta' };
+    }
     const { strategyId, ativo, side, price, stopPoints, targetPoints } = signal;
 
     // Atualiza trava de exposição
