@@ -1,16 +1,39 @@
 {
   "version": "4.0.0",
-  "lastUpdated": "2026-11-30T12:03:01.713Z",
+  "lastUpdated": "2026-11-30T12:12:29.042Z",
   "cognitiveStatus": "APRENDENDO_ATIVAMENTE",
   "indicatorWeights": {
-    "vwapBands": 16.7,
-    "movingAverages": 16.7,
-    "frassonATR": 16.6,
-    "rsi": 16.7,
-    "ravi": 16.6,
-    "deltaVolume": 16.7
+    "vwapBands": 19,
+    "movingAverages": 19,
+    "frassonATR": 19,
+    "rsi": 5.1,
+    "ravi": 19,
+    "deltaVolume": 19
   },
   "weightAuditLog": [
+    {
+      "timestamp": "2026-11-30T12:12:29.008Z",
+      "triggerTradeId": "ind-test-1796040749007",
+      "slice": "N_15",
+      "oldWeights": {
+        "vwapBands": 16.7,
+        "movingAverages": 16.7,
+        "frassonATR": 16.6,
+        "rsi": 16.7,
+        "ravi": 16.6,
+        "deltaVolume": 16.7
+      },
+      "newWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "sampleSizeN": 15,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=15)."
+    },
     {
       "timestamp": "2026-11-30T04:24:15.100Z",
       "triggerTradeId": "INITIAL_BOOT",
@@ -30,19 +53,19 @@
   ],
   "indicatorStats": {
     "vwapBands": {
-      "helpedTrades": 10,
+      "helpedTrades": 12,
       "hurtTrades": 0,
       "neutralTrades": 3,
-      "totalCalls": 13,
+      "totalCalls": 15,
       "currentEfficacy": 100,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "ALTA_EFICACIA"
     },
     "movingAverages": {
-      "helpedTrades": 10,
+      "helpedTrades": 12,
       "hurtTrades": 0,
       "neutralTrades": 3,
-      "totalCalls": 13,
+      "totalCalls": 15,
       "currentEfficacy": 100,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "ALTA_EFICACIA"
@@ -50,17 +73,17 @@
     "frassonATR": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 13,
-      "totalCalls": 13,
+      "neutralTrades": 15,
+      "totalCalls": 15,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
     },
     "rsi": {
       "helpedTrades": 0,
-      "hurtTrades": 5,
-      "neutralTrades": 8,
-      "totalCalls": 13,
+      "hurtTrades": 6,
+      "neutralTrades": 9,
+      "totalCalls": 15,
       "currentEfficacy": 0,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "BAIXA_EFICACIA"
@@ -68,8 +91,8 @@
     "ravi": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 13,
-      "totalCalls": 13,
+      "neutralTrades": 15,
+      "totalCalls": 15,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -77,8 +100,8 @@
     "deltaVolume": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 13,
-      "totalCalls": 13,
+      "neutralTrades": 15,
+      "totalCalls": 15,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -87,8 +110,8 @@
   "learningSlices": {
     "WIN": {
       "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL": {
-        "tradesCount": 4,
-        "wins": 4,
+        "tradesCount": 6,
+        "wins": 6,
         "losses": 0,
         "winRate": 100,
         "brierScore": null,
@@ -445,6 +468,118 @@
     }
   ],
   "learningJournal": [
+    {
+      "id": "lesson-1796040749008",
+      "timestamp": "2026-11-30T12:12:29.008Z",
+      "tradeId": "ind-test-1796040749007",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
+      "sliceN": 6,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "CONTRARIA",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [rsi].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-1796040749003",
+      "timestamp": "2026-11-30T12:12:29.003Z",
+      "tradeId": "test-trade-1796040749002",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
+      "sliceN": 5,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [Nenhum].",
+      "impact": "Amostra atual (N=14) < Amostra mínima (15). Pesos mantidos nos limites neutros."
+    },
     {
       "id": "lesson-shadow-1796040171544",
       "timestamp": "2026-11-30T12:02:51.544Z",
@@ -1255,34 +1390,6 @@
       "points": 200,
       "isWin": true,
       "reflection": "Oportunidade bloqueada em 171955 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
-      "impact": "Conservadorismo incrementado."
-    },
-    {
-      "id": "lesson-shadow-1796039905109",
-      "timestamp": "2026-11-30T11:58:25.109Z",
-      "tradeId": "shadow-1796039899962",
-      "type": "FALSO_NEGATIVO_DETECTADO",
-      "regime": "ROMPIMENTO_EXPANSAO",
-      "side": "SELL",
-      "entryPrice": 172185,
-      "exitPrice": 171985,
-      "points": 200,
-      "isWin": true,
-      "reflection": "Oportunidade bloqueada em 172185 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
-      "impact": "Conservadorismo incrementado."
-    },
-    {
-      "id": "lesson-shadow-1796039905105",
-      "timestamp": "2026-11-30T11:58:25.105Z",
-      "tradeId": "shadow-1796039897430",
-      "type": "FALSO_NEGATIVO_DETECTADO",
-      "regime": "ROMPIMENTO_EXPANSAO",
-      "side": "SELL",
-      "entryPrice": 172130,
-      "exitPrice": 171930,
-      "points": 200,
-      "isWin": true,
-      "reflection": "Oportunidade bloqueada em 172130 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
       "impact": "Conservadorismo incrementado."
     }
   ],
@@ -11101,6 +11208,6 @@
     }
   },
   "epistemicConfidence": 60,
-  "totalTradesLearned": 13,
+  "totalTradesLearned": 15,
   "accumulatedInsights": 1
 }

@@ -367,6 +367,11 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
+    const liveSnap = liveMarketFeed.lastValidSnapshot;
+    const platformClock = (this.isLiveData() && liveSnap && liveSnap.platformState && liveSnap.platformState.replayClock)
+      ? liveSnap.platformState.replayClock
+      : null;
+
     // 5. Formulação e Registro da Hipótese Operacional Pré-Entrada (Decision Engine)
     const hypothesis = decisionEngine.evaluateOpportunity({
       ativo: this.ativo,
@@ -374,7 +379,9 @@ class TradingEngine extends EventEmitter {
       base1mCandles: this.simulatedCandles,
       macroBias: macroReport.winBias || 0,
       cumulativeDelta: this.cumulativeDelta,
-      aggressionRatio: this.aggressionRatio
+      aggressionRatio: this.aggressionRatio,
+      platformIndicators: this.isLiveData() ? this.livePlatformIndicators : null,
+      platformClock
     });
 
     this.lastHypothesis = hypothesis;
@@ -405,7 +412,11 @@ class TradingEngine extends EventEmitter {
     const strategyResult = strategyManager.evaluateStrategies({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
-      base1mCandles: this.simulatedCandles
+      base1mCandles: this.simulatedCandles,
+      platformIndicators: this.isLiveData() ? this.livePlatformIndicators : null,
+      cumulativeDelta: this.cumulativeDelta,
+      aggressionRatio: this.aggressionRatio,
+      platformClock
     });
 
     // 9. Tomada de Decisão: Apenas dispara se a hipótese foi APROVADA e calibrada >= 55%

@@ -274,6 +274,65 @@ async function runTest(name, fn) {
     assert.strictEqual(diffPublic, '', `Arquivos de interface foram alterados indevidamente: ${diffPublic}`);
   });
 
+  // 9. Prova ponta a ponta no cold-start ao vivo (1ª barra!): DecisionEngine + StrategyManager aprovam e disparam ordem real
+  await runTest('Cold-start ao vivo (1 candle): DecisionEngine + StrategyManager aprovam setup calibrado e disparam ordem', async () => {
+    safetyWatchdog.resetDailyMetrics();
+    riskManager.currentPosition = null;
+    riskManager.lastTradeTime = 0;
+    strategyManager.activePositions.WIN = null;
+
+    const decisionEngine = require('../core/decision-engine');
+    const liveIndicators = {
+      vwap: 171000,
+      ema9: 171180,
+      ema21: 171020,
+      atrUpper: 171300,
+      atrLower: 170700,
+      rsi: 61.5,
+      ravi: 0.28,
+      cumulativeDeltaNumeric: 18500
+    };
+    const oneLiveCandle = [{
+      minuteStart: Date.now(),
+      time: '2026-11-30T09:35:00.000Z',
+      timestamp: Date.now(),
+      open: 171100,
+      high: 171260,
+      low: 171090,
+      close: 171250,
+      volume: 10000000,
+      buyerVolume: 7000000,
+      sellerVolume: 3000000,
+      cumDelta: 18500,
+      isClosed: false
+    }];
+
+    const hyp = decisionEngine.evaluateOpportunity({
+      ativo: 'WIN',
+      currentPrice: 171250, // > VAH ((171000+171300)/2 = 171150) + agressão 70% + delta +18500
+      base1mCandles: oneLiveCandle,
+      macroBias: 0,
+      cumulativeDelta: 18500,
+      aggressionRatio: 70.0,
+      platformIndicators: liveIndicators,
+      platformClock: '09:35'
+    });
+
+    const strat = strategyManager.evaluateStrategies({
+      ativo: 'WIN',
+      currentPrice: 171250,
+      base1mCandles: oneLiveCandle,
+      platformIndicators: liveIndicators,
+      cumulativeDelta: 18500,
+      aggressionRatio: 70.0,
+      platformClock: '09:35'
+    });
+
+    assert.strictEqual(strat.triggered, true, `Strategy deveria disparar, mas retornou: ${strat.reason}`);
+    assert.strictEqual(hyp.isApproved, true, `Hipótese deveria aprovar, mas bloqueou: ${hyp.reasons.join(' | ')}`);
+    assert.strictEqual(hyp.decision, 'BUY_MARKET');
+  });
+
   try { fs.unlinkSync(tmpConfig); } catch { /* ok */ }
   safetyWatchdog.resetDailyMetrics();
   riskManager.currentPosition = null;

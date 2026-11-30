@@ -139,7 +139,9 @@ class DecisionEngine extends EventEmitter {
       base1mCandles = [],
       macroBias = 0,
       cumulativeDelta = 0,
-      aggressionRatio = 50.0
+      aggressionRatio = 50.0,
+      platformIndicators = null,
+      platformClock = null
     } = params;
 
     const technicalMatrix = require('./technical-matrix');
@@ -159,10 +161,12 @@ class DecisionEngine extends EventEmitter {
     // 2. Mapeamento de Indicadores Utilizados e Dados Ausentes
     const indicatorsUsed = [];
     const missingData = [];
+    const pi = platformIndicators || {};
 
     // VWAP
     const vwapData = technicalMatrix.calculateVWAP(candles5m);
     if (vwapData.status === 'OK') indicatorsUsed.push('VWAP Bands (5M)');
+    else if (pi.vwap > 0) indicatorsUsed.push(`VWAP Sessão Profit/Toro (${pi.vwap})`);
     else missingData.push('VWAP (Volume ausente ou nulo)');
 
     // Médias Móveis
@@ -172,6 +176,9 @@ class DecisionEngine extends EventEmitter {
       const ema21_15 = technicalMatrix.calculateEMA(closes15m, 21);
       emaTrend15m = ema9_15 > ema21_15 ? 'ALTA' : (ema9_15 < ema21_15 ? 'BAIXA' : 'NEUTRO');
       indicatorsUsed.push('Médias Móveis EMA9/21 (15M)');
+    } else if (pi.vwap > 0 && currentPrice > 0) {
+      emaTrend15m = currentPrice > pi.vwap ? 'ALTA' : (currentPrice < pi.vwap ? 'BAIXA' : 'NEUTRO');
+      indicatorsUsed.push('Estrutura Direcional vs VWAP Sessão (Profit/Toro)');
     } else {
       missingData.push('Médias 15M (Histórico < 21 barras)');
     }
@@ -182,6 +189,10 @@ class DecisionEngine extends EventEmitter {
       const ema21_5 = technicalMatrix.calculateEMA(closes5m, 21);
       emaTrend5m = ema9_5 > ema21_5 ? 'ALTA' : (ema9_5 < ema21_5 ? 'BAIXA' : 'NEUTRO');
       indicatorsUsed.push('Médias Móveis EMA9/21 (5M)');
+    } else if (pi.ema9 > 0) {
+      const refSlow = pi.ema21 > 0 ? pi.ema21 : (pi.vwap > 0 ? pi.vwap : currentPrice);
+      emaTrend5m = pi.ema9 > refSlow ? 'ALTA' : (pi.ema9 < refSlow ? 'BAIXA' : 'NEUTRO');
+      indicatorsUsed.push(`EMA9 (${pi.ema9}) Profit/Toro`);
     } else {
       missingData.push('Médias 5M (Histórico < 21 barras)');
     }
@@ -192,6 +203,9 @@ class DecisionEngine extends EventEmitter {
       const ema21_2 = technicalMatrix.calculateEMA(closes2m, 21);
       emaTrend2m = ema9_2 > ema21_2 ? 'ALTA' : (ema9_2 < ema21_2 ? 'BAIXA' : 'NEUTRO');
       indicatorsUsed.push('Médias Móveis EMA9/21 (2M)');
+    } else if (pi.ema9 > 0 && currentPrice > 0) {
+      emaTrend2m = currentPrice >= pi.ema9 ? 'ALTA' : 'BAIXA';
+      indicatorsUsed.push('Gatilho Curto Preço vs EMA9 (Profit/Toro)');
     } else {
       missingData.push('Médias 2M (Histórico < 9 barras)');
     }
@@ -199,15 +213,19 @@ class DecisionEngine extends EventEmitter {
     // Frasson ATR
     const frasson = technicalMatrix.calculateFrassonATR(candles5m, 14);
     if (frasson.status === 'OK') indicatorsUsed.push('Frasson ATR (5M)');
+    else if (pi.atrUpper > 0 && pi.atrLower > 0) indicatorsUsed.push(`Frasson ATR Profit/Toro (${pi.atrLower}-${pi.atrUpper})`);
     else missingData.push('Frasson ATR (Histórico < 15 candles)');
 
     // RSI
-    const rsi9 = technicalMatrix.calculateRSI(closes5m, 9);
-    indicatorsUsed.push('IFR (RSI 9 Wilder)');
+    const rsi9 = closes5m.length >= 10
+      ? technicalMatrix.calculateRSI(closes5m, 9)
+      : (pi.rsi > 0 ? pi.rsi : technicalMatrix.calculateRSI(closes5m, 9));
+    indicatorsUsed.push(`IFR RSI 9 (${rsi9})`);
 
     // RAVI
     const ravi = technicalMatrix.calculateRavi(closes5m, 7, 65);
     if (ravi.status === 'OK') indicatorsUsed.push('RAVI (65,7)');
+    else if (typeof pi.ravi === 'number' && pi.ravi !== 0) indicatorsUsed.push(`RAVI Profit/Toro (${pi.ravi})`);
     else missingData.push('RAVI (Histórico < 65 candles)');
 
     // Delta e Agressão
@@ -217,17 +235,22 @@ class DecisionEngine extends EventEmitter {
     // Regime 15M
     const adx15m = statisticalEngine.calculateADX(candles15m, 14);
     if (adx15m.status === 'OK') indicatorsUsed.push(`ADX 15M (${adx15m.adx} - ${adx15m.trend})`);
+    else if (typeof pi.ravi === 'number' && pi.ravi > 0) indicatorsUsed.push(`Força de Tendência RAVI (${pi.ravi})`);
     else missingData.push('ADX 15M (Histórico < 28 candles)');
 
     let marketRegime = 'CONSOLIDACAO_LATERAL';
-    if (emaTrend15m === 'ALTA' && adx15m.trend === 'ALTA_FORTE') marketRegime = 'TENDENCIA_ALTA_CONFIRMADA';
-    else if (emaTrend15m === 'BAIXA' && adx15m.trend === 'BAIXA_FORTE') marketRegime = 'TENDENCIA_BAIXA_CONFIRMADA';
+    if (emaTrend15m === 'ALTA' && (adx15m.trend === 'ALTA_FORTE' || (pi.ravi && pi.ravi >= 0.15))) marketRegime = 'TENDENCIA_ALTA_CONFIRMADA';
+    else if (emaTrend15m === 'BAIXA' && (adx15m.trend === 'BAIXA_FORTE' || (pi.ravi && pi.ravi >= 0.15))) marketRegime = 'TENDENCIA_BAIXA_CONFIRMADA';
 
     // 3. Avaliação da Estratégia
     const stratEval = strategyManager.evaluateStrategies({
       ativo,
       currentPrice,
-      base1mCandles
+      base1mCandles,
+      platformIndicators,
+      cumulativeDelta,
+      aggressionRatio,
+      platformClock
     });
 
     // 4. Avaliação Técnica Global
@@ -249,9 +272,11 @@ class DecisionEngine extends EventEmitter {
       ? stratEval.signal.strategyName
       : (candidateDirection !== 'SEM_ENTRADA' ? 'Matriz Técnica Confluente' : 'Nenhuma');
 
-    // 5. Validação de Probabilidade Estatística Fora da Amostra (OOS)
+    // 5. Validação de Probabilidade Estatística Fora da Amostra (OOS) usando o setup real disparado
     const effectiveThreshold = probabilityFilterManager.getThreshold(ativo) || this.minCalibratedThreshold;
-    const setupId = candidateDirection === 'COMPRA' ? 'MATRIZ_TECNICA_COMPRA' : (candidateDirection === 'VENDA' ? 'MATRIZ_TECNICA_VENDA' : 'SEM_ENTRADA');
+    const setupId = (stratEval.triggered && stratEval.signal && stratEval.signal.strategyId)
+      ? stratEval.signal.strategyId
+      : (candidateDirection !== 'SEM_ENTRADA' ? 'STRAT_CONFLUENCIA_TECNICA' : 'SEM_ENTRADA');
 
     const probEval = probabilityFilterManager.evaluateSetup({
       setupId,

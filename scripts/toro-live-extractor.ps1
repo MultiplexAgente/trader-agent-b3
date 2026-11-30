@@ -2,6 +2,8 @@
     [string]$OutImageDir = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots"
 )
 
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
 Add-Type -ReferencedAssemblies "System.Drawing" @"
 using System;
 using System.Drawing;
@@ -11,14 +13,16 @@ using System.Threading;
 using System.Text;
 
 public class ToroScreenReader {
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern IntPtr OpenInputDesktop(uint dwFlags, bool fInherit, uint dwDesiredAccess);
     [DllImport("user32.dll")] public static extern bool SetThreadDesktop(IntPtr hDesktop);
     [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr hDesktop);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool EnumDesktopWindows(IntPtr hDesktop, EnumWindowsProc lpEnumFunc, IntPtr lParam);
     [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
     [DllImport("user32.dll")] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
@@ -28,18 +32,19 @@ public class ToroScreenReader {
     public struct RECT { public int Left, Top, Right, Bottom; }
 
     public static IntPtr FindToroWindow(out uint pid, out string titleStr, out string clsStr, out int winW, out int winH, out bool minimized) {
+        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         IntPtr foundHwnd = IntPtr.Zero;
         uint foundPid = 0;
         string tStr = "";
         string cStr = "";
-        long bestArea = 0;
+        long bestArea = -1;
         int bw = 0, bh = 0;
         bool isMin = false;
 
         Thread th = new Thread(() => {
             if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
-            EnumWindows((hWnd, lParam) => {
+            EnumDesktopWindows(hDesk, (hWnd, lParam) => {
                 if (!IsWindowVisible(hWnd)) return true;
                 var title = new StringBuilder(256);
                 GetWindowText(hWnd, title, 256);
@@ -47,12 +52,17 @@ public class ToroScreenReader {
                 GetClassName(hWnd, cls, 256);
                 string ts = title.ToString();
                 string cs = cls.ToString();
-                if (ts.Contains("Toro") || cs.Contains("Profit")) {
+                if (ts.Contains("Toro") || cs == "TProfitChartForm") {
+                    if (cs == "TProfitChartForm" && IsIconic(hWnd)) {
+                        ShowWindow(hWnd, 3); // Restaura janela maximizada do Profit/Toro se estiver minimizada
+                        Thread.Sleep(250);
+                    }
                     RECT wr;
                     GetWindowRect(hWnd, out wr);
                     int w = Math.Max(0, wr.Right - wr.Left);
                     int h = Math.Max(0, wr.Bottom - wr.Top);
                     long area = (long)w * (long)h;
+                    if (cs == "TProfitChartForm") area += 1000000000L; // Prioriza formulario principal do ProfitChart
                     if (area > bestArea) {
                         bestArea = area;
                         foundHwnd = hWnd;
@@ -123,7 +133,7 @@ if ($hWnd -eq [IntPtr]::Zero) {
     @{
         success = $false
         error = "Janela do Toro Trader / ProfitChart nao encontrada na area de trabalho ativa."
-    } | ConvertTo-Json
+    } | ConvertTo-Json -Compress
     exit 0
 }
 
@@ -132,7 +142,7 @@ if ($minimized -or $winW -lt 400 -or $winH -lt 300) {
         success = $false
         error = "Janela do Toro Trader minimizada ou reduzida (${winW}x${winH}). Maximize o grafico."
         process = @{ pid = $targetPid; title = $title; className = $cls; windowHandle = $hWnd.ToInt64(); width = $winW; height = $winH }
-    } | ConvertTo-Json -Depth 3
+    } | ConvertTo-Json -Depth 3 -Compress
     exit 0
 }
 
@@ -144,7 +154,7 @@ if (-not $snapped) {
     @{
         success = $false
         error = "Falha ao capturar bitmap da janela do Toro Trader."
-    } | ConvertTo-Json
+    } | ConvertTo-Json -Compress
     exit 0
 }
 
@@ -332,4 +342,4 @@ $result = @{
     rawText = if ($rawText.Length -gt 6000) { $rawText.Substring(0, 6000) } else { $rawText }
 }
 
-$result | ConvertTo-Json -Depth 5
+$result | ConvertTo-Json -Depth 5 -Compress

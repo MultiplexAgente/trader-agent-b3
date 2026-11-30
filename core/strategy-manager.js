@@ -81,10 +81,15 @@ class StrategyManager extends EventEmitter {
     const {
       ativo = 'WIN',
       currentPrice,
-      base1mCandles = []
+      base1mCandles = [],
+      platformIndicators = null,
+      cumulativeDelta: liveCumDelta = null,
+      aggressionRatio: liveAggression = null,
+      platformClock = null
     } = marketFeed;
 
-    if (!base1mCandles || base1mCandles.length < 90) {
+    const hasLiveScreenIndicators = !!(platformIndicators && (platformIndicators.vwap > 0 || platformIndicators.atrUpper > 0 || platformIndicators.ema9 > 0));
+    if ((!base1mCandles || base1mCandles.length < 90) && !hasLiveScreenIndicators) {
       return { triggered: false, reason: 'Candles insuficientes (mínimo 90 barras).' };
     }
 
@@ -106,37 +111,60 @@ class StrategyManager extends EventEmitter {
       };
     }
 
-    const lastCandle = base1mCandles[base1mCandles.length - 1];
-    // Extração direta do horário local de Brasília preservando precisão
-    const timePart = lastCandle.time && lastCandle.time.includes('T') ? lastCandle.time.split('T')[1].slice(0, 5) : '09:00';
+    const lastCandle = (base1mCandles && base1mCandles.length > 0)
+      ? base1mCandles[base1mCandles.length - 1]
+      : { time: new Date().toISOString(), close: currentPrice };
+
+    let timePart = '09:30';
+    if (platformClock && /^\d{2}:\d{2}/.test(platformClock)) {
+      timePart = platformClock.slice(0, 5);
+    } else if (lastCandle.time && lastCandle.time.includes('T')) {
+      timePart = lastCandle.time.split('T')[1].slice(0, 5);
+    }
     const hour = parseInt(timePart.slice(0, 2), 10);
     const minute = parseInt(timePart.slice(3, 5), 10);
 
-    // Extrai métricas via contextual analyzer
-    const technicalReport = contextualAnalyzer.analyzeFullContext({
-      ativo,
-      currentPrice,
-      base1mCandles
-    });
+    let technicalReport = null;
+    let atr, vwap, poc, vah, val, ema9, ema21, candleDelta, aggressionRatio, rsiVal, raviVal;
 
-    const m5 = technicalReport.detailedReadings.timeframe5m;
-    const m15 = technicalReport.detailedReadings.timeframe15m;
-    const m2 = technicalReport.detailedReadings.timeframe2m;
+    if (base1mCandles && base1mCandles.length >= 90) {
+      technicalReport = contextualAnalyzer.analyzeFullContext({
+        ativo,
+        currentPrice,
+        base1mCandles
+      });
+      const m5 = technicalReport.detailedReadings.timeframe5m;
+      const m15 = technicalReport.detailedReadings.timeframe15m;
+      const m2 = technicalReport.detailedReadings.timeframe2m;
 
-    // Avaliação contínua de tick em tempo real baseada nos níveis técnicos
-    const isTriggerClosed = m2.barInfo ? m2.barInfo.isClosed : true;
-
-    const atr = Math.max(ativo === 'WIN' ? 40 : 3.0, m5.frassonATR ? m5.frassonATR.atr : 50);
-    const vwap = m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice;
-    const poc = m15.volumeProfile ? m15.volumeProfile.poc : currentPrice;
-    const vah = m15.volumeProfile ? m15.volumeProfile.vah : currentPrice;
-    const val = m15.volumeProfile ? m15.volumeProfile.val : currentPrice;
-
-    const ema9 = m5.movingAverages ? m5.movingAverages.ema9 : currentPrice;
-    const ema21 = m5.movingAverages ? m5.movingAverages.ema21 : currentPrice;
-
-    const candleDelta = m2.delta ? m2.delta.candleDelta : 0;
-    const aggressionRatio = m2.delta ? m2.delta.aggressionRatio : 50.0;
+      atr = Math.max(ativo === 'WIN' ? 40 : 3.0, m5.frassonATR ? m5.frassonATR.atr : 50);
+      vwap = m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice;
+      poc = m15.volumeProfile ? m15.volumeProfile.poc : currentPrice;
+      vah = m15.volumeProfile ? m15.volumeProfile.vah : currentPrice;
+      val = m15.volumeProfile ? m15.volumeProfile.val : currentPrice;
+      ema9 = m5.movingAverages ? m5.movingAverages.ema9 : currentPrice;
+      ema21 = m5.movingAverages ? m5.movingAverages.ema21 : currentPrice;
+      candleDelta = m2.delta ? m2.delta.candleDelta : (liveCumDelta || 0);
+      aggressionRatio = m2.delta ? m2.delta.aggressionRatio : (liveAggression || 50.0);
+      rsiVal = m5.rsi ? m5.rsi.rsi : 50;
+      raviVal = m5.ravi ? m5.ravi.ravi : 0;
+    } else {
+      // Warmup ao vivo (< 90 barras acumuladas): utiliza indicadores reais exibidos pelo ProfitChart/Toro na tela
+      const pi = platformIndicators;
+      const bandSpan = (pi.atrUpper > 0 && pi.atrLower > 0 && pi.atrUpper > pi.atrLower) ? (pi.atrUpper - pi.atrLower) : 0;
+      atr = Math.max(ativo === 'WIN' ? 40 : 3.0, bandSpan > 0 ? Math.round(bandSpan / 3) : (ativo === 'WIN' ? 150 : 5));
+      vwap = pi.vwap > 0 ? pi.vwap : currentPrice;
+      poc = vwap;
+      // Área de valor de referência ancorada na VWAP de sessão + desvio da banda ATR do Profit
+      vah = pi.atrUpper > 0 ? Math.round((vwap + pi.atrUpper) / 2) : (vwap + atr * 0.5);
+      val = pi.atrLower > 0 ? Math.round((vwap + pi.atrLower) / 2) : (vwap - atr * 0.5);
+      ema9 = pi.ema9 > 0 ? pi.ema9 : currentPrice;
+      ema21 = pi.ema21 > 0 ? pi.ema21 : vwap;
+      candleDelta = typeof liveCumDelta === 'number' ? liveCumDelta : (Number(pi.cumulativeDeltaNumeric) || 0);
+      aggressionRatio = typeof liveAggression === 'number' ? liveAggression : 50.0;
+      rsiVal = pi.rsi > 0 ? pi.rsi : 50;
+      raviVal = typeof pi.ravi === 'number' ? pi.ravi : 0;
+    }
 
     // Snapshot individual dos 6 indicadores no instante da avaliação (Dimensão 1)
     const indicatorSnapshot = {
@@ -149,16 +177,16 @@ class StrategyManager extends EventEmitter {
         value: `${ema9}/${ema21}`
       },
       frassonATR: {
-        signal: m5.frassonATR && currentPrice <= m5.frassonATR.lowerBand ? 'BUY' : (m5.frassonATR && currentPrice >= m5.frassonATR.upperBand ? 'SELL' : 'NEUTRAL'),
+        signal: platformIndicators && platformIndicators.atrLower > 0 && currentPrice <= platformIndicators.atrLower ? 'BUY' : (platformIndicators && platformIndicators.atrUpper > 0 && currentPrice >= platformIndicators.atrUpper ? 'SELL' : 'NEUTRAL'),
         value: atr
       },
       rsi: {
-        signal: m5.rsi && m5.rsi.rsi <= 35 ? 'BUY' : (m5.rsi && m5.rsi.rsi >= 65 ? 'SELL' : 'NEUTRAL'),
-        value: m5.rsi ? m5.rsi.rsi : 50
+        signal: rsiVal <= 35 ? 'BUY' : (rsiVal >= 65 ? 'SELL' : 'NEUTRAL'),
+        value: rsiVal
       },
       ravi: {
-        signal: m5.ravi && m5.ravi.ravi > 0.15 ? (ema9 > ema21 ? 'BUY' : 'SELL') : 'NEUTRAL',
-        value: m5.ravi ? m5.ravi.ravi : 0
+        signal: raviVal > 0.15 ? (ema9 > ema21 ? 'BUY' : 'SELL') : 'NEUTRAL',
+        value: raviVal
       },
       deltaVolume: {
         signal: candleDelta > 0 && aggressionRatio >= 52 ? 'BUY' : (candleDelta < 0 && aggressionRatio <= 48 ? 'SELL' : 'NEUTRAL'),
