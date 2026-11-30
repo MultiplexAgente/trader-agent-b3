@@ -1,0 +1,809 @@
+{
+  "timestamp": "2026-11-30T00:02:08.927Z",
+  "top10WIN": [
+    {
+      "asset": "WIN",
+      "setupId": "S7_MORNING_MOMENTUM",
+      "setupName": "Momentum Direcional da Manhã (09:15-11:30)",
+      "setupDescription": "Abertura de mercado com forte volume, rompimento de VWAP e alinhamento de médias",
+      "riskReward": "RR_1_TO_2",
+      "inSample": {
+        "totalTrades": 112,
+        "wins": 37,
+        "losses": 75,
+        "winRate": 33,
+        "ci95": [
+          25,
+          42.2
+        ],
+        "avgWin": 110.27,
+        "avgLoss": 85.99,
+        "expectancy": -21.16,
+        "profitFactor": 0.63,
+        "netPnl": -2369.6,
+        "maxDrawdown": 3002.5
+      },
+      "outOfSample": {
+        "totalTrades": 41,
+        "wins": 20,
+        "losses": 21,
+        "winRate": 48.8,
+        "ci95": [
+          34.3,
+          63.5
+        ],
+        "avgWin": 129.44,
+        "avgLoss": 62.34,
+        "expectancy": 31.21,
+        "profitFactor": 1.98,
+        "netPnl": 1279.7,
+        "maxDrawdown": 347.8
+      },
+      "score": 199.8415074502792
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S3_BREAKOUT_VAH_VAL",
+      "setupName": "Rompimento da Área de Valor (VAH/VAL)",
+      "setupDescription": "Rompimento com agressão dominante além das fronteiras da Área de Valor do Volume Profile",
+      "riskReward": "RR_2_TO_1",
+      "inSample": {
+        "totalTrades": 316,
+        "wins": 208,
+        "losses": 108,
+        "winRate": 65.8,
+        "ci95": [
+          60.4,
+          70.8
+        ],
+        "avgWin": 64.97,
+        "avgLoss": 154.1,
+        "expectancy": -9.9,
+        "profitFactor": 0.81,
+        "netPnl": -3129.6,
+        "maxDrawdown": 4545.2
+      },
+      "outOfSample": {
+        "totalTrades": 143,
+        "wins": 109,
+        "losses": 34,
+        "winRate": 76.2,
+        "ci95": [
+          68.6,
+          82.5
+        ],
+        "avgWin": 56.14,
+        "avgLoss": 106.85,
+        "expectancy": 17.39,
+        "profitFactor": 1.68,
+        "netPnl": 2486.5,
+        "maxDrawdown": 464.1
+      },
+      "score": 207.95415432253333
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S3_BREAKOUT_VAH_VAL",
+      "setupName": "Rompimento da Área de Valor (VAH/VAL)",
+      "setupDescription": "Rompimento com agressão dominante além das fronteiras da Área de Valor do Volume Profile",
+      "riskReward": "RR_1_TO_2",
+      "inSample": {
+        "totalTrades": 281,
+        "wins": 97,
+        "losses": 184,
+        "winRate": 34.5,
+        "ci95": [
+          29.2,
+          40.3
+        ],
+        "avgWin": 120.36,
+        "avgLoss": 76.61,
+        "expectancy": -8.62,
+        "profitFactor": 0.83,
+        "netPnl": -2421.1,
+        "maxDrawdown": 3450.7
+      },
+      "outOfSample": {
+        "totalTrades": 123,
+        "wins": 53,
+        "losses": 70,
+        "winRate": 43.1,
+        "ci95": [
+          34.7,
+          51.9
+        ],
+        "avgWin": 112.36,
+        "avgLoss": 54.63,
+        "expectancy": 17.32,
+        "profitFactor": 1.56,
+        "netPnl": 2130.5,
+        "maxDrawdown": 739.6
+      },
+      "score": 192.08809229101112
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_2_TO_1",
+      "inSample": {
+        "totalTrades": 181,
+        "wins": 127,
+        "losses": 54,
+        "winRate": 70.2,
+        "ci95": [
+          63.1,
+          76.4
+        ],
+        "avgWin": 76.95,
+        "avgLoss": 133.81,
+        "expectancy": 14.07,
+        "profitFactor": 1.35,
+        "netPnl": 2546.5,
+        "maxDrawdown": 981.8
+      },
+      "outOfSample": {
+        "totalTrades": 74,
+        "wins": 54,
+        "losses": 20,
+        "winRate": 73,
+        "ci95": [
+          61.9,
+          81.8
+        ],
+        "avgWin": 58.77,
+        "avgLoss": 101.06,
+        "expectancy": 15.58,
+        "profitFactor": 1.57,
+        "netPnl": 1152.6,
+        "maxDrawdown": 569.2
+      },
+      "score": 134.02422766052413
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S7_MORNING_MOMENTUM",
+      "setupName": "Momentum Direcional da Manhã (09:15-11:30)",
+      "setupDescription": "Abertura de mercado com forte volume, rompimento de VWAP e alinhamento de médias",
+      "riskReward": "RR_1_TO_1_5",
+      "inSample": {
+        "totalTrades": 136,
+        "wins": 53,
+        "losses": 83,
+        "winRate": 39,
+        "ci95": [
+          31.2,
+          47.4
+        ],
+        "avgWin": 97.51,
+        "avgLoss": 80.6,
+        "expectancy": -11.19,
+        "profitFactor": 0.77,
+        "netPnl": -1521.8,
+        "maxDrawdown": 2170.2
+      },
+      "outOfSample": {
+        "totalTrades": 62,
+        "wins": 29,
+        "losses": 33,
+        "winRate": 46.8,
+        "ci95": [
+          34.9,
+          59
+        ],
+        "avgWin": 97.83,
+        "avgLoss": 58.25,
+        "expectancy": 14.76,
+        "profitFactor": 1.48,
+        "netPnl": 915,
+        "maxDrawdown": 365
+      },
+      "score": 116.22035622041433
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_1_5_TO_1",
+      "inSample": {
+        "totalTrades": 196,
+        "wins": 126,
+        "losses": 70,
+        "winRate": 64.3,
+        "ci95": [
+          57.4,
+          70.7
+        ],
+        "avgWin": 75.3,
+        "avgLoss": 106.2,
+        "expectancy": 10.48,
+        "profitFactor": 1.28,
+        "netPnl": 2054,
+        "maxDrawdown": 651.7
+      },
+      "outOfSample": {
+        "totalTrades": 82,
+        "wins": 54,
+        "losses": 28,
+        "winRate": 65.9,
+        "ci95": [
+          55.1,
+          75.2
+        ],
+        "avgWin": 58.95,
+        "avgLoss": 75.92,
+        "expectancy": 12.9,
+        "profitFactor": 1.5,
+        "netPnl": 1057.4,
+        "maxDrawdown": 669.9
+      },
+      "score": 116.81446828197268
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S3_BREAKOUT_VAH_VAL",
+      "setupName": "Rompimento da Área de Valor (VAH/VAL)",
+      "setupDescription": "Rompimento com agressão dominante além das fronteiras da Área de Valor do Volume Profile",
+      "riskReward": "RR_1_5_TO_1",
+      "inSample": {
+        "totalTrades": 361,
+        "wins": 212,
+        "losses": 149,
+        "winRate": 58.7,
+        "ci95": [
+          53.6,
+          63.7
+        ],
+        "avgWin": 66.54,
+        "avgLoss": 115.53,
+        "expectancy": -8.6,
+        "profitFactor": 0.82,
+        "netPnl": -3106.3,
+        "maxDrawdown": 3852.2
+      },
+      "outOfSample": {
+        "totalTrades": 162,
+        "wins": 108,
+        "losses": 54,
+        "winRate": 66.7,
+        "ci95": [
+          59.1,
+          73.5
+        ],
+        "avgWin": 56.22,
+        "avgLoss": 76.17,
+        "expectancy": 12.09,
+        "profitFactor": 1.48,
+        "netPnl": 1958.6,
+        "maxDrawdown": 457.2
+      },
+      "score": 153.88057772181648
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S3_BREAKOUT_VAH_VAL",
+      "setupName": "Rompimento da Área de Valor (VAH/VAL)",
+      "setupDescription": "Rompimento com agressão dominante além das fronteiras da Área de Valor do Volume Profile",
+      "riskReward": "RR_1_TO_1_5",
+      "inSample": {
+        "totalTrades": 329,
+        "wins": 139,
+        "losses": 190,
+        "winRate": 42.2,
+        "ci95": [
+          37,
+          47.6
+        ],
+        "avgWin": 95.21,
+        "avgLoss": 76.46,
+        "expectancy": -3.93,
+        "profitFactor": 0.91,
+        "netPnl": -1294.1,
+        "maxDrawdown": 2512
+      },
+      "outOfSample": {
+        "totalTrades": 137,
+        "wins": 66,
+        "losses": 71,
+        "winRate": 48.2,
+        "ci95": [
+          40,
+          56.5
+        ],
+        "avgWin": 82.59,
+        "avgLoss": 53.48,
+        "expectancy": 12.07,
+        "profitFactor": 1.44,
+        "netPnl": 1653.5,
+        "maxDrawdown": 802.4
+      },
+      "score": 141.2757279223859
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S3_BREAKOUT_VAH_VAL",
+      "setupName": "Rompimento da Área de Valor (VAH/VAL)",
+      "setupDescription": "Rompimento com agressão dominante além das fronteiras da Área de Valor do Volume Profile",
+      "riskReward": "RR_1_TO_1",
+      "inSample": {
+        "totalTrades": 435,
+        "wins": 207,
+        "losses": 228,
+        "winRate": 47.6,
+        "ci95": [
+          42.9,
+          52.3
+        ],
+        "avgWin": 64.12,
+        "avgLoss": 74.71,
+        "expectancy": -8.65,
+        "profitFactor": 0.78,
+        "netPnl": -3762.5,
+        "maxDrawdown": 4210.6
+      },
+      "outOfSample": {
+        "totalTrades": 177,
+        "wins": 104,
+        "losses": 73,
+        "winRate": 58.8,
+        "ci95": [
+          51.4,
+          65.7
+        ],
+        "avgWin": 55.98,
+        "avgLoss": 51.7,
+        "expectancy": 11.57,
+        "profitFactor": 1.54,
+        "netPnl": 2048.1,
+        "maxDrawdown": 412.8
+      },
+      "score": 153.92883842867133
+    },
+    {
+      "asset": "WIN",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_1_TO_2",
+      "inSample": {
+        "totalTrades": 182,
+        "wins": 65,
+        "losses": 117,
+        "winRate": 35.7,
+        "ci95": [
+          29.1,
+          42.9
+        ],
+        "avgWin": 148.52,
+        "avgLoss": 71.72,
+        "expectancy": 6.94,
+        "profitFactor": 1.15,
+        "netPnl": 1263.4,
+        "maxDrawdown": 1168
+      },
+      "outOfSample": {
+        "totalTrades": 85,
+        "wins": 33,
+        "losses": 52,
+        "winRate": 38.8,
+        "ci95": [
+          29.2,
+          49.5
+        ],
+        "avgWin": 105.92,
+        "avgLoss": 53.25,
+        "expectancy": 8.54,
+        "profitFactor": 1.26,
+        "netPnl": 726.3,
+        "maxDrawdown": 532.7
+      },
+      "score": 78.73490966528125
+    }
+  ],
+  "top10WDO": [
+    {
+      "asset": "WDO",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_2_TO_1",
+      "inSample": {
+        "totalTrades": 225,
+        "wins": 145,
+        "losses": 80,
+        "winRate": 64.4,
+        "ci95": [
+          58,
+          70.4
+        ],
+        "avgWin": 305.08,
+        "avgLoss": 479.93,
+        "expectancy": 25.97,
+        "profitFactor": 1.15,
+        "netPnl": 5842.5,
+        "maxDrawdown": 10536.4
+      },
+      "outOfSample": {
+        "totalTrades": 79,
+        "wins": 55,
+        "losses": 24,
+        "winRate": 69.6,
+        "ci95": [
+          58.8,
+          78.7
+        ],
+        "avgWin": 120.06,
+        "avgLoss": 236.88,
+        "expectancy": 11.62,
+        "profitFactor": 1.16,
+        "netPnl": 918.3,
+        "maxDrawdown": 1622.8
+      },
+      "score": 103.28081912920713
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_1_TO_1",
+      "inSample": {
+        "totalTrades": 618,
+        "wins": 267,
+        "losses": 351,
+        "winRate": 43.2,
+        "ci95": [
+          39.4,
+          47.1
+        ],
+        "avgWin": 374.1,
+        "avgLoss": 423.9,
+        "expectancy": -79.13,
+        "profitFactor": 0.67,
+        "netPnl": -48901.4,
+        "maxDrawdown": 59428.7
+      },
+      "outOfSample": {
+        "totalTrades": 107,
+        "wins": 57,
+        "losses": 50,
+        "winRate": 53.3,
+        "ci95": [
+          43.9,
+          62.4
+        ],
+        "avgWin": 118.93,
+        "avgLoss": 112.7,
+        "expectancy": 10.69,
+        "profitFactor": 1.2,
+        "netPnl": 1143.9,
+        "maxDrawdown": 1596.5
+      },
+      "score": 110.57821982651015
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_1_5_TO_1",
+      "inSample": {
+        "totalTrades": 277,
+        "wins": 157,
+        "losses": 120,
+        "winRate": 56.7,
+        "ci95": [
+          50.8,
+          62.4
+        ],
+        "avgWin": 304.58,
+        "avgLoss": 437.8,
+        "expectancy": -17.03,
+        "profitFactor": 0.91,
+        "netPnl": -4717.1,
+        "maxDrawdown": 12961.4
+      },
+      "outOfSample": {
+        "totalTrades": 85,
+        "wins": 54,
+        "losses": 31,
+        "winRate": 63.5,
+        "ci95": [
+          52.9,
+          73
+        ],
+        "avgWin": 119.92,
+        "avgLoss": 183.91,
+        "expectancy": 9.11,
+        "profitFactor": 1.14,
+        "netPnl": 774.5,
+        "maxDrawdown": 1284.3
+      },
+      "score": 83.9900500059382
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S2_VWAP_RETEST",
+      "setupName": "Reteste e Sustentação da VWAP Diária",
+      "setupDescription": "Preço retestando a VWAP central mantendo sustentação com agressão institucional favorável",
+      "riskReward": "RR_1_5_TO_1",
+      "inSample": {
+        "totalTrades": 181,
+        "wins": 80,
+        "losses": 101,
+        "winRate": 44.2,
+        "ci95": [
+          37.2,
+          51.5
+        ],
+        "avgWin": 249.58,
+        "avgLoss": 484.97,
+        "expectancy": -160.31,
+        "profitFactor": 0.41,
+        "netPnl": -29016.3,
+        "maxDrawdown": 29990.4
+      },
+      "outOfSample": {
+        "totalTrades": 73,
+        "wins": 45,
+        "losses": 28,
+        "winRate": 61.6,
+        "ci95": [
+          50.2,
+          71.9
+        ],
+        "avgWin": 123.26,
+        "avgLoss": 178.01,
+        "expectancy": 7.7,
+        "profitFactor": 1.11,
+        "netPnl": 562.1,
+        "maxDrawdown": 1869
+      },
+      "score": 65.78882883894498
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S7_MORNING_MOMENTUM",
+      "setupName": "Momentum Direcional da Manhã (09:15-11:30)",
+      "setupDescription": "Abertura de mercado com forte volume, rompimento de VWAP e alinhamento de médias",
+      "riskReward": "RR_2_TO_1",
+      "inSample": {
+        "totalTrades": 111,
+        "wins": 54,
+        "losses": 57,
+        "winRate": 48.6,
+        "ci95": [
+          39.6,
+          57.8
+        ],
+        "avgWin": 138.81,
+        "avgLoss": 404.93,
+        "expectancy": -140.41,
+        "profitFactor": 0.32,
+        "netPnl": -15585.3,
+        "maxDrawdown": 17134.8
+      },
+      "outOfSample": {
+        "totalTrades": 51,
+        "wins": 36,
+        "losses": 15,
+        "winRate": 70.6,
+        "ci95": [
+          57,
+          81.3
+        ],
+        "avgWin": 138.26,
+        "avgLoss": 305.63,
+        "expectancy": 7.7,
+        "profitFactor": 1.09,
+        "netPnl": 392.7,
+        "maxDrawdown": 1023
+      },
+      "score": 54.98899889977995
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_1_TO_1_5",
+      "inSample": {
+        "totalTrades": 310,
+        "wins": 112,
+        "losses": 198,
+        "winRate": 36.1,
+        "ci95": [
+          31,
+          41.6
+        ],
+        "avgWin": 403.68,
+        "avgLoss": 353.11,
+        "expectancy": -79.69,
+        "profitFactor": 0.65,
+        "netPnl": -24703,
+        "maxDrawdown": 29379
+      },
+      "outOfSample": {
+        "totalTrades": 88,
+        "wins": 38,
+        "losses": 50,
+        "winRate": 43.2,
+        "ci95": [
+          33.3,
+          53.6
+        ],
+        "avgWin": 182.44,
+        "avgLoss": 127.9,
+        "expectancy": 6.11,
+        "profitFactor": 1.08,
+        "netPnl": 537.6,
+        "maxDrawdown": 1079.9
+      },
+      "score": 57.31688058504231
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S2_VWAP_RETEST",
+      "setupName": "Reteste e Sustentação da VWAP Diária",
+      "setupDescription": "Preço retestando a VWAP central mantendo sustentação com agressão institucional favorável",
+      "riskReward": "RR_2_TO_1",
+      "inSample": {
+        "totalTrades": 140,
+        "wins": 65,
+        "losses": 75,
+        "winRate": 46.4,
+        "ci95": [
+          38.4,
+          54.7
+        ],
+        "avgWin": 229.7,
+        "avgLoss": 472.17,
+        "expectancy": -146.3,
+        "profitFactor": 0.42,
+        "netPnl": -20482,
+        "maxDrawdown": 21600.1
+      },
+      "outOfSample": {
+        "totalTrades": 65,
+        "wins": 44,
+        "losses": 21,
+        "winRate": 67.7,
+        "ci95": [
+          55.6,
+          77.8
+        ],
+        "avgWin": 124.97,
+        "avgLoss": 245.63,
+        "expectancy": 5.24,
+        "profitFactor": 1.07,
+        "netPnl": 340.5,
+        "maxDrawdown": 1455.2
+      },
+      "score": 42.2462306010844
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S9_POC_EQUILIBRIUM_BOUNCE",
+      "setupName": "Rejeição / Rebatimento no POC",
+      "setupDescription": "Preço testa o nível de máxima liquidez (POC) e rejeita com agressão contrária",
+      "riskReward": "RR_1_TO_2",
+      "inSample": {
+        "totalTrades": 259,
+        "wins": 75,
+        "losses": 184,
+        "winRate": 29,
+        "ci95": [
+          23.8,
+          34.8
+        ],
+        "avgWin": 424.9,
+        "avgLoss": 346.1,
+        "expectancy": -122.84,
+        "profitFactor": 0.5,
+        "netPnl": -31815.7,
+        "maxDrawdown": 34651
+      },
+      "outOfSample": {
+        "totalTrades": 69,
+        "wins": 24,
+        "losses": 45,
+        "winRate": 34.8,
+        "ci95": [
+          24.6,
+          46.6
+        ],
+        "avgWin": 227.28,
+        "avgLoss": 130.52,
+        "expectancy": -6.07,
+        "profitFactor": 0.93,
+        "netPnl": -418.7,
+        "maxDrawdown": 1475.8
+      },
+      "score": -50.421206847912714
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S2_VWAP_RETEST",
+      "setupName": "Reteste e Sustentação da VWAP Diária",
+      "setupDescription": "Preço retestando a VWAP central mantendo sustentação com agressão institucional favorável",
+      "riskReward": "RR_1_TO_2",
+      "inSample": {
+        "totalTrades": 499,
+        "wins": 39,
+        "losses": 460,
+        "winRate": 7.8,
+        "ci95": [
+          5.8,
+          10.5
+        ],
+        "avgWin": 372.83,
+        "avgLoss": 464.21,
+        "expectancy": -398.79,
+        "profitFactor": 0.07,
+        "netPnl": -198997.7,
+        "maxDrawdown": 199899.3
+      },
+      "outOfSample": {
+        "totalTrades": 79,
+        "wins": 25,
+        "losses": 54,
+        "winRate": 31.6,
+        "ci95": [
+          22.4,
+          42.5
+        ],
+        "avgWin": 250.5,
+        "avgLoss": 127.86,
+        "expectancy": -8.12,
+        "profitFactor": 0.91,
+        "netPnl": -641.7,
+        "maxDrawdown": 2028.9
+      },
+      "score": -72.17213866860257
+    },
+    {
+      "asset": "WDO",
+      "setupId": "S2_VWAP_RETEST",
+      "setupName": "Reteste e Sustentação da VWAP Diária",
+      "setupDescription": "Preço retestando a VWAP central mantendo sustentação com agressão institucional favorável",
+      "riskReward": "RR_1_TO_1",
+      "inSample": {
+        "totalTrades": 620,
+        "wins": 70,
+        "losses": 550,
+        "winRate": 11.3,
+        "ci95": [
+          9,
+          14
+        ],
+        "avgWin": 248.7,
+        "avgLoss": 476.05,
+        "expectancy": -394.22,
+        "profitFactor": 0.07,
+        "netPnl": -244416,
+        "maxDrawdown": 245010.1
+      },
+      "outOfSample": {
+        "totalTrades": 107,
+        "wins": 50,
+        "losses": 57,
+        "winRate": 46.7,
+        "ci95": [
+          37.6,
+          56.1
+        ],
+        "avgWin": 119.7,
+        "avgLoss": 122.83,
+        "expectancy": -9.5,
+        "profitFactor": 0.85,
+        "netPnl": -1016.1,
+        "maxDrawdown": 2216.5
+      },
+      "score": -98.26876411149172
+    }
+  ],
+  "allWINCount": 45,
+  "allWDOCount": 45
+}
