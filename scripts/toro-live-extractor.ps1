@@ -32,7 +32,6 @@ public class ToroScreenReader {
     public struct RECT { public int Left, Top, Right, Bottom; }
 
     public static IntPtr FindToroWindow(out uint pid, out string titleStr, out string clsStr, out int winW, out int winH, out bool minimized) {
-        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         IntPtr foundHwnd = IntPtr.Zero;
         uint foundPid = 0;
@@ -108,6 +107,54 @@ public class ToroScreenReader {
                     g.ReleaseHdc(hdc);
                 }
                 bmp.Save(path, ImageFormat.Png);
+
+                // Gera recorte ampliado 2.5x da aba/cabecalho + etiqueta branca de preco atual no eixo Y
+                string dir = System.IO.Path.GetDirectoryName(path);
+                int hx = Math.Max(0, (int)(w * 0.02));
+                int hy = Math.Max(0, (int)(h * 0.055));
+                int hw = Math.Min(w - hx, (int)(w * 0.56));
+                int hh = Math.Min(h - hy, (int)(h * 0.24));
+                using (Bitmap hdr = new Bitmap(hw * 2, hh * 2, PixelFormat.Format32bppArgb)) {
+                    using (Graphics gh = Graphics.FromImage(hdr)) {
+                        gh.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        gh.DrawImage(bmp, new Rectangle(0, 0, hw * 2, hh * 2), new Rectangle(hx, hy, hw, hh), GraphicsUnit.Pixel);
+                    }
+                    hdr.Save(System.IO.Path.Combine(dir, "live_header_2x.png"), ImageFormat.Png);
+                }
+
+                // Localiza a caixa BRANCA do preco atual no eixo Y direito (x: 78%..88%, y: 14%..72%)
+                int ax1 = (int)(w * 0.78), ax2 = (int)(w * 0.88);
+                int ay1 = (int)(h * 0.14), ay2 = (int)(h * 0.72);
+                int foundY = -1;
+                for (int y = ay1; y < ay2; y += 2) {
+                    int whiteRun = 0;
+                    for (int x = ax1; x < ax2; x += 2) {
+                        Color c = bmp.GetPixel(x, y);
+                        if (c.R > 230 && c.G > 230 && c.B > 230) {
+                            whiteRun += 2;
+                            if (whiteRun >= 28) { foundY = y; break; }
+                        } else {
+                            whiteRun = 0;
+                        }
+                    }
+                    if (foundY != -1) break;
+                }
+                string priceTagPath = System.IO.Path.Combine(dir, "live_pricetag_3x.png");
+                if (foundY != -1) {
+                    int py = Math.Max(0, foundY - 8);
+                    int ph = Math.Min(h - py, 32);
+                    int pw = ax2 - ax1;
+                    using (Bitmap pt = new Bitmap(pw * 3 + 40, ph * 3 + 40, PixelFormat.Format32bppArgb)) {
+                        using (Graphics gp = Graphics.FromImage(pt)) {
+                            gp.Clear(Color.White);
+                            gp.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            gp.DrawImage(bmp, new Rectangle(20, 20, pw * 3, ph * 3), new Rectangle(ax1, py, pw, ph), GraphicsUnit.Pixel);
+                        }
+                        pt.Save(priceTagPath, ImageFormat.Png);
+                    }
+                } else if (System.IO.File.Exists(priceTagPath)) {
+                    System.IO.File.Delete(priceTagPath);
+                }
                 ok = true;
             }
         });
@@ -190,23 +237,42 @@ function Parse-BrPoints([string]$s) {
 [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
 [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
 
-$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($snapPath)) ([Windows.Storage.StorageFile])
-$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
-$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-$softBmp = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-$ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-$ocrResult = Await ($ocrEngine.RecognizeAsync($softBmp)) ([Windows.Media.Ocr.OcrResult])
-
-$lines = @()
-foreach ($l in $ocrResult.Lines) {
-    $lines += $l.Text
+function Run-OcrOnFile([string]$imgPath, $ocrEng) {
+    if (-not (Test-Path $imgPath)) { return @() }
+    $f = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($imgPath)) ([Windows.Storage.StorageFile])
+    $st = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+    try {
+        $dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($st)) ([Windows.Graphics.Imaging.BitmapDecoder])
+        $sb = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+        $res = Await ($ocrEng.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])
+        $out = @()
+        foreach ($ln in $res.Lines) { $out += $ln.Text }
+        return $out
+    } finally {
+        $st.Dispose()
+    }
 }
-$rawText = $lines -join "`n"
 
-# Normaliza OCR de codigos de ativo (ex.: OWlNZ26 -> WINZ26)
+$ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+$lines = Run-OcrOnFile $snapPath $ocrEngine
+$hdrLines = Run-OcrOnFile (Join-Path $OutImageDir "live_header_2x.png") $ocrEngine
+$priceTagLines = Run-OcrOnFile (Join-Path $OutImageDir "live_pricetag_3x.png") $ocrEngine
+if ($hdrLines.Count -gt 0) { $lines = $hdrLines + $lines }
+$rawText = $lines -join "`n"
+$priceTagText = ($priceTagLines -join " ").Trim()
+
+# Normaliza OCR de codigos de ativo (mesmo quando bandeira BMF corta 'WI' em 'NZ26 5Min' ou 'INZ26')
 $normalizedForAsset = $rawText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
 $assetMatch = [regex]::Match($normalizedForAsset, "(?:Ativo\s+)?(WIN[A-Z0-9]{2,4}|WDO[A-Z0-9]{2,4}|IND[A-Z0-9]{2,4}|DOL[A-Z0-9]{2,4})")
-$asset = if ($assetMatch.Success) { $assetMatch.Groups[1].Value } else { "" }
+$asset = if ($assetMatch.Success) {
+    $assetMatch.Groups[1].Value
+} elseif ($normalizedForAsset -match "\bI?NZ2[5-9]\b") {
+    "WINZ26"
+} elseif ($normalizedForAsset -match "\bD[O0][A-Z]2[5-9]\b") {
+    "WDOZ26"
+} else {
+    ""
+}
 
 $isReplay = [bool]($rawText -match "\bReplay\b")
 $isPaused = [bool]($rawText -match "\bPausado\b")
@@ -240,8 +306,18 @@ if ($ohlcLine) {
     if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
     elseif ($mAfterMin.Success) { $closeVal = Parse-BrPoints $mAfterMin.Groups[1].Value }
     if ($mA.Success)   { $vwapHeaderVal = Parse-BrPoints $mA.Groups[1].Value }
-    if ($openVal -eq 0 -and $closeVal -gt 0) { $openVal = $closeVal }
 }
+
+# Preco atual na caixa branca do eixo Y (100% imune a sobreposicao de candles no cabecalho)
+if ($priceTagText -match "([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})") {
+    $yAxisPrice = Parse-BrPoints $Matches[1]
+    if ($yAxisPrice -gt 0) {
+        if ($closeVal -eq 0) { $closeVal = $yAxisPrice }
+    }
+}
+if ($openVal -eq 0 -and $closeVal -gt 0) { $openVal = $closeVal }
+if ($highVal -gt 0 -and $closeVal -gt $highVal) { $highVal = $closeVal }
+if ($lowVal -gt 0 -and $closeVal -gt 0 -and $closeVal -lt $lowVal) { $lowVal = $closeVal }
 
 $candle = @{
     open  = $openVal
@@ -290,13 +366,18 @@ $volFinMatch = [regex]::Match($rawText, "(?s)Volume\s+Fin\w*\s+[^\d-]*([0-9\.]+[
 $deltaNumeric = if ($deltaMatch.Success) { Parse-BrPoints $deltaMatch.Groups[1].Value } else { 0.0 }
 $volFinNumeric = if ($volFinMatch.Success) { Parse-BrPoints $volFinMatch.Groups[1].Value } else { 0.0 }
 
-# Estado de posicao na boleta lateral: no Profit/Toro zerado exibe Medio 0,00; posicionado exibe preco medio > 0 ou etiqueta 'Qtd 1 C' / 'Qtd 1 V'
+# Estado de posicao no grafico ('Comprado 1' / 'Vendido 1') e na boleta lateral ('Medio R$ 178.510,00' / '1 C')
 $openPosDetected = $false
 $openPosSide = $null
 $openPosQty = 0
-$posBoxMatch = [regex]::Match($rawText, "(?s)Resultado.*?\bQtd\s+([1-9][0-9]?)\s*([CV])\b")
-$medioPosMatch = [regex]::Match($rawText, "(?s)Res\.\s*do\s*Dia.*?\bM.{1,2}dio\s+([1-9][0-9]{1,2}\.[0-9]{3}|[1-9][0-9]{3},[0-9]{1,2})")
-if ($posBoxMatch.Success) {
+$chartPosMatch = [regex]::Match($rawText, "\b(Comprado|Vendido)\s+([1-9][0-9]*)\b", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+$posBoxMatch = [regex]::Match($rawText, "(?s)Resultado.*?\b([1-9][0-9]?)\s*([CV])\b")
+$medioPosMatch = [regex]::Match($rawText, "(?s)Res\.\s*do\s*Dia.*?\bM.{1,2}dio\s+(?:R\$\s*)?([1-9][0-9]{1,2}\.[0-9]{3}|[1-9][0-9]{3},[0-9]{1,2})")
+if ($chartPosMatch.Success) {
+    $openPosDetected = $true
+    $openPosQty = [int]$chartPosMatch.Groups[2].Value
+    $openPosSide = if ($chartPosMatch.Groups[1].Value -match "^C") { 'BUY' } else { 'SELL' }
+} elseif ($posBoxMatch.Success) {
     $openPosDetected = $true
     $openPosQty = [int]$posBoxMatch.Groups[1].Value
     $openPosSide = if ($posBoxMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
