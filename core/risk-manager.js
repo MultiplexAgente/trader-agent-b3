@@ -21,6 +21,11 @@ class RiskManager extends EventEmitter {
     this.winCount = 0;
     this.lossCount = 0;
 
+    // REGRA DE COOLDOWN ANTI-ORDENS ALEATÓRIAS:
+    // Mínimo obrigatório de 2 minutos (120.000 ms) entre operações
+    this.minIntervalBetweenTradesMs = 120000;
+    this.lastTradeTime = 0;
+
     // Configurações por Ativo
     this.config = {
       WIN: {
