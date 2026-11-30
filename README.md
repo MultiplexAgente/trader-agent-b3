@@ -24,9 +24,11 @@ Agente autônomo de alta precisão para operações em **Mini-Índice (WIN)** e 
   - Venda: Disparada exclusivamente no botão `V Mercado` da boleta lateral.
   - Zeragem e Proteção: Exclusiva do usuário pelo botão manual `Cancelar ordens + Zerar`.
   - Zero ordens pregadas limitadas no livro soltas no gráfico.
-- **Filtro Mínimo de Confluência (> 65%)**:
-  - Compras ou vendas são acionadas **apenas se a probabilidade calculada for superior a 65%**.
-  - Se a probabilidade for menor ou igual a 65%, o agente permanece em **AGUARDAR (Observação)**.
+- **Filtro de Probabilidade de Acerto Configurado pelo Usuário (>= 25%)**:
+  - A I.A analisa a matriz de 6 indicadores técnicos e calcula a probabilidade real de acerto da indicação de compra ou venda (0% a 100%).
+  - **O usuário é quem decide a partir de qual probabilidade a entrada é autorizada** (definido pelo usuário para >= **25%**).
+  - Se a probabilidade calculada for >= ao filtro do usuário (>= 25%), a ordem é disparada imediatamente.
+  - Se a probabilidade calculada for menor que o filtro, o agente permanece em **AGUARDAR (Observação Técnica)**.
 - **Comandos de Emergência**:
   - Digitar `PARA`, `PARE` ou `STOP` na interface ou via WebSocket aciona interrupção instantânea, trava o motor e zera posições abertas.
 

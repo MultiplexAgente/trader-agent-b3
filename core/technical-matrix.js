@@ -13,16 +13,26 @@
  *    - O mercado reage à diferença entre divulgado vs precificado (surpresa).
  *    - Cruzamento obrigatório com o fluxo técnico.
  * 
- * FILTRO MÍNIMO DE CONFLUÊNCIA:
- * - Executar compras ou vendas somente se a probabilidade estatística calculada for SUPERIOR A 65%.
- * - Executar compras ou vendas somente se a probabilidade calculada for SUPERIOR A 65%.
- * - Se <= 65%, o agente DEVE permanecer em observação (AGUARDAR).
+ * FILTRO MÍNIMO DE CONFLUÊNCIA (PROBABILIDADE DE ACERTO CONFIGURADA PELO USUÁRIO):
+ * - O agente analisa a matriz de 6 indicadores técnicos e calcula a probabilidade de acerto da indicação (0% a 100%).
+ * - O limiar mínimo para autorização da entrada é DEFINIDO PELO USUÁRIO (atualmente configurado em 25.0%).
+ * - Se a probabilidade calculada for >= ao filtro do usuário (>= 25.0%), a entrada é AUTORIZADA e EXECUTADA.
+ * - Se for inferior ao filtro do usuário, o agente DEVE permanecer em observação (AGUARDAR).
  */
 
 class TechnicalMatrix {
   constructor() {
     this.history = [];
-    this.minConfluenceThreshold = 25.0; // Filtro de probabilidade ajustado para 25% conforme diretriz operacional
+    this.minConfluenceThreshold = 25.0; // Limiar de probabilidade de acerto definido pelo usuário (25.0%)
+  }
+
+  getThreshold(ativo = 'WIN') {
+    try {
+      const probabilityFilterManager = require('./probability-filter-manager');
+      return probabilityFilterManager.getThreshold(ativo);
+    } catch {
+      return this.minConfluenceThreshold;
+    }
   }
 
   /**
@@ -330,13 +340,14 @@ class TechnicalMatrix {
       let probability = Math.max(buyProbability, sellProbability);
       let side = null;
 
-      // REGRA ESTRITA: Probabilidade SUPERIOR a 65% para executar
-      // REGRA ESTRITA: Probabilidade SUPERIOR a 65% para executar ordens
-      if (buyProbability > this.minConfluenceThreshold && buyProbability > sellProbability) {
+      const effectiveThreshold = this.getThreshold(ativo);
+
+      // REGRA DO USUÁRIO: Disparo autorizado quando a probabilidade calculada for >= ao filtro definido pelo usuário (25%)
+      if (buyProbability >= effectiveThreshold && buyProbability > sellProbability) {
         decision = 'BUY_MARKET';
         side = 'COMPRA';
         probability = buyProbability;
-      } else if (sellProbability > this.minConfluenceThreshold && sellProbability > buyProbability) {
+      } else if (sellProbability >= effectiveThreshold && sellProbability > buyProbability) {
         decision = 'SELL_MARKET';
         side = 'VENDA';
         probability = sellProbability;
@@ -350,7 +361,7 @@ class TechnicalMatrix {
         decision,
         side,
         probability,
-        minThreshold: this.minConfluenceThreshold,
+        minThreshold: effectiveThreshold,
         isTriggered: decision !== 'AGUARDAR',
         confluences,
         lastPrice,
