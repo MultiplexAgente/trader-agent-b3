@@ -244,23 +244,15 @@ class TradingEngine extends EventEmitter {
 
     // 3. Avaliação da Posição Aberta Atual (se houver)
     if (riskManager.currentPosition) {
-      const posResult = riskManager.updatePosition(this.currentPrice, {
+      riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
       });
 
-      if (posResult) {
-        if (posResult.action === 'ZERAR_IMEDIATO') {
-          this.log('ZERAR_IMEDIATO', posResult.reason, 'ERROR');
-          await win32Bridge.closePositionAndCancelOrders('Reversão Agressiva Institucional');
-          riskManager.closePosition(this.currentPrice, posResult.reason);
-          return;
-        } else if (posResult.action === 'STOP_LOSS_HIT' || posResult.action === 'TAKE_PROFIT_HIT') {
-          await win32Bridge.closePositionAndCancelOrders(posResult.reason);
-          riskManager.closePosition(this.currentPrice, posResult.reason);
-          return;
-        }
-      }
-      return; // Já posicionado, monitorando condução
+      // REGRA ESTRITA DO USUÁRIO:
+      // O agente NÃO TEM PERMISSÃO de encerrar ou zerar posições automaticamente!
+      // O agente tem autorização EXCLUSIVA DE ABERTURA de operações.
+      // A decisão e a execução do encerramento/zeragem pertencem 100% ao usuário!
+      return; // Já posicionado, apenas monitora a telemetria sem jamais intervir ou fechar
     }
 
     // 4. Análise Técnica Contextual, Integrada e Multitemporal (15m, 5m, 2m)

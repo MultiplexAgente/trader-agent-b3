@@ -132,39 +132,10 @@ class RiskManager extends EventEmitter {
       }
     }
 
-    // 3. REGRA: ZERAR IMEDIATO (REVERSÃO ABRUPTA DO FLUXO INSTITUCIONAL)
-    // Se agressão contrária for violenta (> 68% contra nós) com delta oposto
-    if (technicalSnapshot.aggressionRatio !== undefined) {
-      const isReversalAgainstBuy = pos.side === 'BUY' && technicalSnapshot.aggressionRatio <= 32.0;
-      const isReversalAgainstSell = pos.side === 'SELL' && technicalSnapshot.aggressionRatio >= 68.0;
-
-      if (isReversalAgainstBuy || isReversalAgainstSell) {
-        return {
-          action: 'ZERAR_IMEDIATO',
-          reason: 'Fluxo institucional reverteu agressivamente contra a posição aberta!',
-          position: pos
-        };
-      }
-    }
-
-    // 4. Verificação de Stop Loss ou Take Profit atingidos
-    if (pos.side === 'BUY') {
-      if (currentPrice <= pos.stopLoss) {
-        return { action: 'STOP_LOSS_HIT', reason: 'Preço tocou Stop Loss / Breakeven', position: pos };
-      }
-      if (currentPrice >= pos.takeProfit) {
-        return { action: 'TAKE_PROFIT_HIT', reason: 'Preço atingiu Alvo / VWAP Band', position: pos };
-      }
-    } else {
-      if (currentPrice >= pos.stopLoss) {
-        return { action: 'STOP_LOSS_HIT', reason: 'Preço tocou Stop Loss / Breakeven', position: pos };
-      }
-      if (currentPrice <= pos.takeProfit) {
-        return { action: 'TAKE_PROFIT_HIT', reason: 'Preço atingiu Alvo / VWAP Band', position: pos };
-      }
-    }
-
-    return { action: 'HOLD', position: pos };
+    // 3. REGRA ESTRITA: O AGENTE NÃO TEM PERMISSÃO DE ENCERRAR OU ZERAR OPERAÇÕES!
+    // Abertura é a única autorização do agente.
+    // Todas as saídas e encerramentos são de controle exclusivo manual do usuário.
+    return { action: 'HOLD', position: pos, userControlsExit: true };
   }
 
   /**
