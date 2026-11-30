@@ -16,6 +16,15 @@ const REPORT_FILE = path.join(DATA_DIR, 'toro-operational-mission-report.md');
 const LOG_FILE = path.join(DATA_DIR, 'toro-operational-mission-log.json');
 const POSTERIOR_FILE = path.join(DATA_DIR, 'walk-forward-posterior-results.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'probability-filter-config.json');
+const RUNNER_LOG = path.join(DATA_DIR, 'continuous_runner.log');
+
+const originalLog = console.log;
+console.log = function(...args) {
+  originalLog.apply(console, args);
+  try {
+    fs.appendFileSync(RUNNER_LOG, args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' ') + '\n');
+  } catch (e) {}
+};
 
 const MIN_PROBABILITY_THRESHOLD = 55.0; // Taxa de confiabilidade aumentada para 55%
 
@@ -36,7 +45,7 @@ function syncGit(tradeId) {
   try {
     const cwd = path.join(__dirname, '..');
     execSync(`git add . && git commit -m "feat(ops): execucao trade ${tradeId} com probabilidade >= 55% no Toro Trader" && git push origin main`, { cwd, stdio: 'ignore', timeout: 30000 });
-    console.log(`[GIT] Sincronização remota realizada com sucesso.`);
+    log(`[GIT] Sincronização remota realizada com sucesso.`);
   } catch (err) {
     console.warn(`[GIT] Aviso ao subir git: ${err.message}`);
   }
