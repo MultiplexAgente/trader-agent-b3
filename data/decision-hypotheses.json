@@ -1,485 +1,5 @@
 [
   {
-    "opportunityId": "hyp-1796038927482-9486",
-    "timestamp": "2026-11-30T11:42:07.482Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173470,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 43,
-      "ema": "BAIXA",
-      "rsi": 61.08
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-877552427)",
-      "Agressão Institucional (41.5%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 43,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038930054-9487",
-    "timestamp": "2026-11-30T11:42:10.054Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173280,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 58,
-      "ema": "BAIXA",
-      "rsi": 55.91
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1220425640)",
-      "Agressão Institucional (33.2%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 58,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038932599-9488",
-    "timestamp": "2026-11-30T11:42:12.599Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173335,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 43,
-      "ema": "BAIXA",
-      "rsi": 57.77
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1054413128)",
-      "Agressão Institucional (44.1%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 43,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038935124-9489",
-    "timestamp": "2026-11-30T11:42:15.124Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173345,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 43,
-      "ema": "BAIXA",
-      "rsi": 58.12
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1001577854)",
-      "Agressão Institucional (41.6%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 43,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038937649-9490",
-    "timestamp": "2026-11-30T11:42:17.649Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173195,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 58,
-      "ema": "BAIXA",
-      "rsi": 53.26
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1138998531)",
-      "Agressão Institucional (29.4%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 58,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038940178-9491",
-    "timestamp": "2026-11-30T11:42:20.178Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173145,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 58,
-      "ema": "BAIXA",
-      "rsi": 51.71
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1194152597)",
-      "Agressão Institucional (33.7%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 58,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038942726-9492",
-    "timestamp": "2026-11-30T11:42:22.726Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173265,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 53,
-      "ema": "BAIXA",
-      "rsi": 55.29
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1039262438)",
-      "Agressão Institucional (42.0%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 53,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
-    "opportunityId": "hyp-1796038945259-9493",
-    "timestamp": "2026-11-30T11:42:25.259Z",
-    "ativo": "WIN",
-    "asset": "WIN",
-    "observedPrice": 173260,
-    "direction": "VENDA",
-    "decision": "SEM_ENTRADA",
-    "isApproved": false,
-    "approved": false,
-    "isAuthorized": false,
-    "status": "DIVERGENCIA_MULTITEMPORAL",
-    "marketRegime": "CONSOLIDACAO_LATERAL",
-    "context15m": {
-      "regime": "CONSOLIDACAO_LATERAL",
-      "adx": "--",
-      "trend": "NEUTRO"
-    },
-    "signal5m": {
-      "setup": "MATRIZ_5M",
-      "score": 58,
-      "ema": "BAIXA",
-      "rsi": 55.16
-    },
-    "trigger2m": {
-      "trigger": "FLUXO_2M",
-      "flow": "ALTA",
-      "divergence": true
-    },
-    "indicatorsUsed": [
-      "VWAP Bands (5M)",
-      "Médias Móveis EMA9/21 (5M)",
-      "Médias Móveis EMA9/21 (2M)",
-      "Frasson ATR (5M)",
-      "IFR (RSI 9 Wilder)",
-      "Cumulative Delta (-1031929747)",
-      "Agressão Institucional (36.4%)"
-    ],
-    "missingData": [
-      "Médias 15M (Histórico < 21 barras)",
-      "RAVI (Histórico < 65 candles)",
-      "ADX 15M (Histórico < 28 candles)"
-    ],
-    "technicalConfluenceScore": 58,
-    "calibratedProbability": null,
-    "confidenceInterval": null,
-    "sampleSize_N": 0,
-    "brierScore": null,
-    "calibrationQuality": "DADOS_INSUFICIENTES",
-    "strategyResponsible": "Matriz Técnica Confluente",
-    "reasons": [
-      "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M."
-    ],
-    "minThresholdRequired": 85,
-    "riskPlan": {
-      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
-      "userInitialTargetProfit": 200,
-      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
-    }
-  },
-  {
     "opportunityId": "hyp-1796038947793-9494",
     "timestamp": "2026-11-30T11:42:27.793Z",
     "ativo": "WIN",
@@ -29956,6 +29476,489 @@
     "strategyResponsible": "REVERSAO",
     "reasons": [
       "CALIBRACAO_INVALIDA: Modelo estatístico não possui validação out-of-sample."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041396163-1",
+    "timestamp": "2026-11-30T12:23:16.163Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178525,
+    "direction": "COMPRA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 38,
+      "ema": "NEUTRO",
+      "rsi": 67.13
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178410)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (67.13)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (14563)",
+      "Agressão Institucional (85.0%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 38,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041400845-2",
+    "timestamp": "2026-11-30T12:23:20.845Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178505,
+    "direction": "VENDA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 20,
+      "ema": "NEUTRO",
+      "rsi": 65.63
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178411)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (65.63)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (0)",
+      "Agressão Institucional (15.0%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 20,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041405235-3",
+    "timestamp": "2026-11-30T12:23:25.235Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178520,
+    "direction": "COMPRA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 38,
+      "ema": "NEUTRO",
+      "rsi": 67.01
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178412)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (67.01)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (15852)",
+      "Agressão Institucional (85.0%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 38,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041409788-4",
+    "timestamp": "2026-11-30T12:23:29.788Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178525,
+    "direction": "COMPRA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 28,
+      "ema": "NEUTRO",
+      "rsi": 67.37
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178412)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (67.37)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (15748)",
+      "Agressão Institucional (48.5%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 28,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041414160-5",
+    "timestamp": "2026-11-30T12:23:34.160Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178495,
+    "direction": "COMPRA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 23,
+      "ema": "NEUTRO",
+      "rsi": 65.38
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178412)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (65.38)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (15100)",
+      "Agressão Institucional (41.1%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 23,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041418623-6",
+    "timestamp": "2026-11-30T12:23:38.623Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178510,
+    "direction": "COMPRA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 28,
+      "ema": "NEUTRO",
+      "rsi": 65.76
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178413)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (65.76)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (15405)",
+      "Agressão Institucional (54.2%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 28,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041423281-7",
+    "timestamp": "2026-11-30T12:23:43.281Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178455,
+    "direction": "VENDA",
+    "decision": "SEM_ENTRADA",
+    "isApproved": false,
+    "approved": false,
+    "isAuthorized": false,
+    "status": "DADOS_INSUFICIENTES",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 20,
+      "ema": "NEUTRO",
+      "rsi": 64.18
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178200)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (64.18)",
+      "RAVI Profit/Toro (0.06)",
+      "Cumulative Delta (0)",
+      "Agressão Institucional (15.0%)",
+      "Força de Tendência RAVI (0.06)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 20,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize_N": 0,
+    "brierScore": null,
+    "calibrationQuality": "DADOS_INSUFICIENTES",
+    "strategyResponsible": "Matriz Técnica Confluente",
+    "reasons": [
+      "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada."
+    ],
+    "minThresholdRequired": 55,
+    "riskPlan": {
+      "userStopLossProfit": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetProfit": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  },
+  {
+    "opportunityId": "hyp-1796041427841-8",
+    "timestamp": "2026-11-30T12:23:47.841Z",
+    "ativo": "WIN",
+    "asset": "WIN",
+    "observedPrice": 178485,
+    "direction": "COMPRA",
+    "decision": "BUY_MARKET",
+    "isApproved": true,
+    "approved": true,
+    "isAuthorized": true,
+    "status": "APROVADO",
+    "marketRegime": "CONSOLIDACAO_LATERAL",
+    "context15m": {
+      "regime": "CONSOLIDACAO_LATERAL",
+      "adx": "--",
+      "trend": "ALTA"
+    },
+    "signal5m": {
+      "setup": "MATRIZ_5M",
+      "score": 38,
+      "ema": "NEUTRO",
+      "rsi": 65.88
+    },
+    "trigger2m": {
+      "trigger": "FLUXO_2M",
+      "flow": "NEUTRO",
+      "divergence": false
+    },
+    "indicatorsUsed": [
+      "VWAP Sessão Profit/Toro (178201)",
+      "Estrutura Direcional vs VWAP Sessão (Profit/Toro)",
+      "Frasson ATR Profit/Toro (177323-178667)",
+      "IFR RSI 9 (65.88)",
+      "RAVI Profit/Toro (0.07)",
+      "Cumulative Delta (14913)",
+      "Agressão Institucional (85.0%)",
+      "Força de Tendência RAVI (0.07)"
+    ],
+    "missingData": [
+      "Médias 5M (Histórico < 21 barras)",
+      "Médias 2M (Histórico < 9 barras)"
+    ],
+    "technicalConfluenceScore": 38,
+    "calibratedProbability": 64.7,
+    "confidenceInterval": [
+      67.9,
+      82.9
+    ],
+    "sampleSize_N": 122,
+    "brierScore": 0.181,
+    "calibrationQuality": "BOA",
+    "strategyResponsible": "WIN: Rompimento VAH/VAL",
+    "reasons": [
+      "Hipótese operacional validada: Confluência multitemporal (15M/5M/2M) alinhada e probabilidade calibrada de 64.7% >= 55%."
     ],
     "minThresholdRequired": 55,
     "riskPlan": {

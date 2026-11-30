@@ -284,13 +284,36 @@ class TradingEngine extends EventEmitter {
         return false;
       }
 
-      // Reconciliação de posição entre memória interna e boleta da plataforma Toro
+      // Reconciliação contínua de posição entre memória interna e boleta da plataforma Toro
       const platState = (snap && snap.platformState) || {};
-      if (riskManager.currentPosition && strategyManager.activePositions[this.ativo] && strategyManager.activePositions[this.ativo].platformConfirmed && !platState.hasOpenPosition) {
-        this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada diretamente no Profit/Toro (Stop/Gain ou manual) a ${res.price}.`, 'INFO');
-        riskManager.closePosition(res.price, 'Encerrado no Profit/Toro', true);
-      } else if (!riskManager.currentPosition && platState.hasOpenPosition) {
-        safetyWatchdog.reconcilePosition(null, platState);
+      if (riskManager.currentPosition) {
+        if (platState.hasOpenPosition) {
+          this.flatPlatformCount = 0;
+          if (strategyManager.activePositions[this.ativo]) {
+            strategyManager.activePositions[this.ativo].platformConfirmed = true;
+          }
+          if (platState.hasStopProtection && !riskManager.currentPosition.isStopConfirmedOnPlatform) {
+            const pos = riskManager.currentPosition;
+            const pts = platState.stopOffsetPts > 0 ? platState.stopOffsetPts : this.userStopConfig.defaultLossPts;
+            const stopPx = pos.side === 'BUY' ? pos.entryPrice - pts : pos.entryPrice + pts;
+            riskManager.updatePosition(res.price, { userPlatformStopLoss: stopPx });
+          }
+        } else {
+          const openTs = new Date(riskManager.currentPosition.openTime || 0).getTime();
+          if (Date.now() - openTs > 8000) {
+            this.flatPlatformCount = (this.flatPlatformCount || 0) + 1;
+            if (this.flatPlatformCount >= 2) {
+              this.flatPlatformCount = 0;
+              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) detectada na boleta em ${res.price}.`, 'SUCCESS');
+              riskManager.closePosition(res.price, 'Encerrado no Profit/Toro', true);
+            }
+          }
+        }
+      } else {
+        this.flatPlatformCount = 0;
+        if (platState.hasOpenPosition) {
+          safetyWatchdog.reconcilePosition(null, platState);
+        }
       }
 
       this.currentPrice = res.price;

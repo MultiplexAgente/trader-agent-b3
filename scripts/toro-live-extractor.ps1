@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$OutImageDir = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots"
 )
 
@@ -386,6 +386,15 @@ if ($chartPosMatch.Success) {
     $openPosQty = 1
 }
 
+# Deteccao de protecao de Stop OCO no grafico ou boleta ('Venda Stop' / 'Compra Stop' / 'Stop Of. 150' / 'Estrat. win')
+$chartStopMatch = [regex]::Match($rawText, "\b(?:Venda|Compra)\s+Stop\s+[1-9][0-9]*\s+(-?[0-9\.,]+)\s*pts", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+$boletaStopMatch = [regex]::Match($rawText, "(?i)stop\s*[0o]f\.?\s*([1-9][0-9]{1,3})")
+$stopOffsetPts = if ($chartStopMatch.Success) { [Math]::Abs((Parse-BrPoints $chartStopMatch.Groups[1].Value)) } elseif ($boletaStopMatch.Success) { [double]$boletaStopMatch.Groups[1].Value } else { 0.0 }
+$hasStopProtection = ($chartStopMatch.Success -or $boletaStopMatch.Success)
+
+$dayPnlMatch = [regex]::Match($rawText, "(?s)Res\.\s*do\s*Dia\s+(-?(?:R\$\s*)?[0-9\.]+,[0-9]{2})")
+$dayPnlText = if ($dayPnlMatch.Success) { $dayPnlMatch.Groups[1].Value.Trim() } else { "" }
+
 $sw.Stop()
 
 $result = @{
@@ -414,6 +423,9 @@ $result = @{
         hasOpenPosition = $openPosDetected
         openPositionSide = $openPosSide
         openPositionQty = $openPosQty
+        hasStopProtection = $hasStopProtection
+        stopOffsetPts = $stopOffsetPts
+        dayPnlText = $dayPnlText
     }
     marketData = @{
         candle = $candle
