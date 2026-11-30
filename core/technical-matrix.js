@@ -15,15 +15,15 @@
  * 
  * FILTRO MÍNIMO DE CONFLUÊNCIA (PROBABILIDADE DE ACERTO CONFIGURADA PELO USUÁRIO):
  * - O agente analisa a matriz de 6 indicadores técnicos e calcula a probabilidade de acerto da indicação (0% a 100%).
- * - O limiar mínimo para autorização da entrada é DEFINIDO PELO USUÁRIO (atualmente configurado em 25.0%).
- * - Se a probabilidade calculada for >= ao filtro do usuário (>= 25.0%), a entrada é AUTORIZADA e EXECUTADA.
+ * - O limiar mínimo para autorização da entrada é DEFINIDO PELO USUÁRIO (atualmente configurado em 55.0%).
+ * - Se a probabilidade calculada for >= ao filtro do usuário (>= 55.0%), a entrada é AUTORIZADA e EXECUTADA.
  * - Se for inferior ao filtro do usuário, o agente DEVE permanecer em observação (AGUARDAR).
  */
 
 class TechnicalMatrix {
   constructor() {
     this.history = [];
-    this.minConfluenceThreshold = 25.0; // Limiar de probabilidade de acerto definido pelo usuário (25.0%)
+    this.minConfluenceThreshold = 55.0; // Limiar de probabilidade de acerto definido pelo usuário (55.0%)
   }
 
   getThreshold(ativo = 'WIN') {
