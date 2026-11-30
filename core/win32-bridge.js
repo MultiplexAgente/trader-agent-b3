@@ -108,6 +108,10 @@ class Win32Bridge {
     if (riskManager.currentPosition) {
       throw new Error('REGRA DE SEGURANÇA: Já existe posição aberta! É proibido abrir nova compra.');
     }
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      throw new Error(`REGRA DE COOLDOWN: Intervalo mínimo de 2 minutos não concluído. Restam ${remainingSec}s.`);
+    }
     const res = await this.runWorker('click_buy');
     this.lastAction = {
       type: 'BUY_MARKET',
@@ -130,6 +134,10 @@ class Win32Bridge {
     const riskManager = require('./risk-manager');
     if (riskManager.currentPosition) {
       throw new Error('REGRA DE SEGURANÇA: Já existe posição aberta! É proibido abrir nova venda.');
+    }
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      throw new Error(`REGRA DE COOLDOWN: Intervalo mínimo de 2 minutos não concluído. Restam ${remainingSec}s.`);
     }
     const res = await this.runWorker('click_sell');
     this.lastAction = {

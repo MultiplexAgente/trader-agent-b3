@@ -5,6 +5,12 @@ Agente autônomo de alta precisão para operações em **Mini-Índice (WIN)** e 
 ---
 
 ## 1. Regras Operacionais e Confluência
+- **Intervalo Mínimo Obrigatório de 2 Minutos (Cooldown Anti-Ordens Aleatórias)**:
+  - É **OBRIGATÓRIO** aguardar no mínimo **2 minutos (120 segundos)** entre uma operação e outra.
+  - O agente é bloqueado por software de gerar qualquer sinal ou abrir qualquer ordem enquanto o intervalo de 2 minutos não tiver sido totalmente cumprido.
+- **Análise Rigorosa de Indicadores Antes de Qualquer Entrada**:
+  - Antes de qualquer entrada, o agente executa uma análise técnica matemática completa da matriz de 6 indicadores (VWAP Bands, Médias Móveis EMA 9/21, Frasson ATR, IFR 9, RAVI / Cumulative Delta e Volume de Agressão Institucional).
+  - Ordens aleatórias são terminantemente proibidas.
 - **Regra de Posição Única (Anti-Sobreposição)**:
   - O agente **SEMPRE** verifica se já existe uma posição aberta antes de qualquer análise ou tomada de decisão.
   - **SE HOUVER POSIÇÃO ABERTA, É TERMINANTEMENTE PROIBIDO ABRIR UMA NOVA**.

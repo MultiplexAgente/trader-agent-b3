@@ -88,6 +88,15 @@ class StrategyManager extends EventEmitter {
       };
     }
 
+    // REGRA DE COOLDOWN ANTI-ALEATÓRIO (2 MINUTOS OBRIGATÓRIOS ENTRE TRADES):
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      return {
+        triggered: false,
+        reason: `COOLDOWN OBRIGATÓRIO (2 MINUTOS): Intervalo mínimo entre trades em andamento. Faltam ${remainingSec}s.`
+      };
+    }
+
     const lastCandle = base1mCandles[base1mCandles.length - 1];
     // Extração direta do horário local de Brasília preservando precisão
     const timePart = lastCandle.time && lastCandle.time.includes('T') ? lastCandle.time.split('T')[1].slice(0, 5) : '09:00';
@@ -301,6 +310,11 @@ class StrategyManager extends EventEmitter {
     if (riskManager.currentPosition) {
       console.warn('[BLOQUEIO] Tentativa de disparo com posição já aberta. Abertura rejeitada.');
       return { blocked: true, reason: 'Já existe posição aberta' };
+    }
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      console.warn(`[BLOQUEIO DE COOLDOWN] Tentativa de disparo antes de 2 minutos. Faltam ${remainingSec}s.`);
+      return { blocked: true, reason: `Aguarde ${remainingSec}s de cooldown.` };
     }
     const { strategyId, ativo, side, price, stopPoints, targetPoints } = signal;
 

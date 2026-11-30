@@ -48,7 +48,23 @@ class RiskManager extends EventEmitter {
   }
 
   /**
-   * Abre nova posição (Regra estrita: apenas se NÃO houver posição aberta)
+   * Retorna os milissegundos restantes do cooldown de 2 minutos
+   */
+  getCooldownRemainingMs() {
+    if (!this.lastTradeTime) return 0;
+    const elapsed = Date.now() - this.lastTradeTime;
+    return Math.max(0, this.minIntervalBetweenTradesMs - elapsed);
+  }
+
+  /**
+   * Verifica se o cooldown de 2 minutos ainda está ativo
+   */
+  isCooldownActive() {
+    return this.getCooldownRemainingMs() > 0;
+  }
+
+  /**
+   * Abre nova posição (Regra estrita: apenas se NÃO houver posição aberta e com intervalo >= 2 minutos)
    */
   openPosition(orderData) {
     if (this.currentPosition) {
@@ -56,6 +72,15 @@ class RiskManager extends EventEmitter {
       console.warn(`[BLOQUEIO DE POSIÇÃO] ${err.message}`);
       throw err;
     }
+
+    if (this.isCooldownActive()) {
+      const remainingSec = Math.ceil(this.getCooldownRemainingMs() / 1000);
+      const err = new Error(`REGRA DE COOLDOWN (ANTI-ALEATÓRIO): Intervalo obrigatório de 2 minutos entre operações não concluído. Restam ${remainingSec}s.`);
+      console.warn(`[BLOQUEIO DE COOLDOWN] ${err.message}`);
+      throw err;
+    }
+
+    this.lastTradeTime = Date.now();
     const { side, ativo = 'WIN', entryPrice, contracts = 1, vwapTarget } = orderData;
     const cfg = this.config[ativo] || this.config.WIN;
 
@@ -182,6 +207,7 @@ class RiskManager extends EventEmitter {
 
     this.tradesHistory.unshift(closedTrade);
     this.currentPosition = null;
+    this.lastTradeTime = Date.now(); // Inicia novo cooldown obrigatório de 2 minutos após encerramento
 
     this.emit('position_closed', closedTrade);
     return closedTrade;
@@ -205,6 +231,11 @@ class RiskManager extends EventEmitter {
       lossCount: this.lossCount,
       totalTrades,
       currentPosition: this.currentPosition,
+      cooldown: {
+        active: this.isCooldownActive(),
+        remainingSeconds: Math.ceil(this.getCooldownRemainingMs() / 1000),
+        minIntervalSeconds: 120
+      },
       recentTrades: this.tradesHistory.slice(0, 15)
     };
   }

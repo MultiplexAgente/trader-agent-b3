@@ -256,6 +256,17 @@ class TradingEngine extends EventEmitter {
       return; // Já posicionado, bloqueia qualquer nova entrada e apenas monitora a telemetria
     }
 
+    // 3.1. REGRA ESTRITA DE COOLDOWN (ANTI-ORDENS ALEATÓRIAS):
+    // Obrigatoriedade de aguardar pelo menos 2 minutos entre operações
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      this.emit('waiting_observation', {
+        reason: `COOLDOWN OBRIGATÓRIO (2 MINUTOS): Aguardando intervalo de segurança anti-aleatório (${remainingSec}s restantes).`,
+        cooldownRemainingSeconds: remainingSec
+      });
+      return;
+    }
+
     // 4. Análise Técnica Contextual, Integrada e Multitemporal (15m, 5m, 2m)
     const technicalReport = contextualTechnicalAnalyzer.analyzeFullContext({
       ativo: this.ativo,

@@ -85,6 +85,10 @@ app.post('/api/manual/buy', async (req, res) => {
     if (riskManager.currentPosition) {
       return res.status(400).json({ error: 'REGRA DE SEGURANÇA: Já existe uma posição aberta! É proibido abrir nova operação antes de encerrar a atual.' });
     }
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      return res.status(400).json({ error: `REGRA DE COOLDOWN: Intervalo obrigatório de 2 minutos entre operações ativo. Aguarde mais ${remainingSec}s.` });
+    }
     const result = await win32Bridge.buyMarket(engine.contracts, engine.ativo);
     riskManager.openPosition({
       side: 'BUY',
@@ -104,6 +108,10 @@ app.post('/api/manual/sell', async (req, res) => {
   try {
     if (riskManager.currentPosition) {
       return res.status(400).json({ error: 'REGRA DE SEGURANÇA: Já existe uma posição aberta! É proibido abrir nova operação antes de encerrar a atual.' });
+    }
+    if (riskManager.isCooldownActive()) {
+      const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
+      return res.status(400).json({ error: `REGRA DE COOLDOWN: Intervalo obrigatório de 2 minutos entre operações ativo. Aguarde mais ${remainingSec}s.` });
     }
     const result = await win32Bridge.sellMarket(engine.contracts, engine.ativo);
     riskManager.openPosition({
