@@ -1,0 +1,338 @@
+/**
+ * strategy-manager.js
+ * Gerenciador de Estratégias Quantitativas Independentes B3
+ * 
+ * Implementa de forma controlada os 3 setups validados na pesquisa quantitativa:
+ * - 1. WIN: Rompimento VAH/VAL (Volume Profile) [Stop 2 ATR / Alvo 1 ATR]
+ * - 2. WIN: Momentum da Manhã (09:15-11:30) [Stop 1 ATR / Alvo 2 ATR]
+ * - 3. WDO: Rejeição no POC (Ponto de Equilíbrio) [Stop 2 ATR / Alvo 1 ATR]
+ * 
+ * Regras Estritas:
+ * - Identificação individual por setup
+ * - Controle de exposição: Proibido 2 ordens simultâneas no mesmo ativo
+ * - Sem Gale ou Martingale
+ * - Estatísticas separadas para WIN e WDO
+ * - Execução via atalhos nativos comprovados (ALT+C, ALT+V, ALT+Z)
+ * - Modo Simulador / Replay (Conta Real protegida e desabilitada)
+ */
+
+const EventEmitter = require('events');
+const win32Bridge = require('./win32-bridge');
+const riskManager = require('./risk-manager');
+const contextualAnalyzer = require('./contextual-technical-analyzer');
+
+class StrategyManager extends EventEmitter {
+  constructor() {
+    super();
+
+    // Definição das 3 Estratégias
+    this.strategies = {
+      STRAT_WIN_BREAKOUT_VAH_VAL: {
+        id: 'STRAT_WIN_BREAKOUT_VAH_VAL',
+        name: 'WIN: Rompimento VAH/VAL',
+        ativo: 'WIN',
+        enabled: true,
+        riskReward: { stopMult: 2.0, targetMult: 1.0 }, // Stop 2 ATR / Alvo 1 ATR
+        stats: { signals: 0, trades: 0, wins: 0, losses: 0, netPnl: 0, maxDrawdown: 0 }
+      },
+      STRAT_WIN_MORNING_MOMENTUM: {
+        id: 'STRAT_WIN_MORNING_MOMENTUM',
+        name: 'WIN: Momentum da Manhã',
+        ativo: 'WIN',
+        enabled: true,
+        riskReward: { stopMult: 1.0, targetMult: 2.0 }, // Stop 1 ATR / Alvo 2 ATR
+        timeWindow: { startHour: 9, startMin: 15, endHour: 11, endMin: 30 },
+        stats: { signals: 0, trades: 0, wins: 0, losses: 0, netPnl: 0, maxDrawdown: 0 }
+      },
+      STRAT_WDO_POC_REJECTION: {
+        id: 'STRAT_WDO_POC_REJECTION',
+        name: 'WDO: Rejeição no POC',
+        ativo: 'WDO',
+        enabled: true,
+        riskReward: { stopMult: 2.0, targetMult: 1.0 }, // Stop 2 ATR / Alvo 1 ATR
+        stats: { signals: 0, trades: 0, wins: 0, losses: 0, netPnl: 0, maxDrawdown: 0 }
+      }
+    };
+
+    // Controle de Exposição por Ativo (Trava de concorrência)
+    this.activePositions = {
+      WIN: null,
+      WDO: null
+    };
+
+    this.signalsLog = [];
+    this.tradesLog = [];
+  }
+
+  // ==========================================
+  // AVALIAÇÃO INDIVIDUAL DOS 3 SETUPS
+  // ==========================================
+
+  evaluateStrategies(marketFeed) {
+    const {
+      ativo = 'WIN',
+      currentPrice,
+      base1mCandles = []
+    } = marketFeed;
+
+    if (!base1mCandles || base1mCandles.length < 90) {
+      return { triggered: false, reason: 'Candles insuficientes (mínimo 90 barras).' };
+    }
+
+    // Controle de exposição: Se já estiver posicionado no ativo, bloqueia novos sinais
+    if (this.activePositions[ativo] || (riskManager.currentPosition && riskManager.currentPosition.ativo === ativo)) {
+      return {
+        triggered: false,
+        reason: `Exposição bloqueada: Posição ativa em andamento no ativo ${ativo}.`
+      };
+    }
+
+    const lastCandle = base1mCandles[base1mCandles.length - 1];
+    const d = new Date(lastCandle.time);
+    const hour = d.getUTCHours() - 3; // Horário de Brasília
+    const minute = d.getUTCMinutes();
+
+    // Extrai métricas via contextual analyzer
+    const technicalReport = contextualAnalyzer.analyzeFullContext({
+      ativo,
+      currentPrice,
+      base1mCandles
+    });
+
+    const m5 = technicalReport.detailedReadings.timeframe5m;
+    const m15 = technicalReport.detailedReadings.timeframe15m;
+    const m2 = technicalReport.detailedReadings.timeframe2m;
+
+    const atr = Math.max(ativo === 'WIN' ? 40 : 3.0, m5.frassonATR ? m5.frassonATR.atr : 50);
+    const vwap = m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice;
+    const poc = m15.volumeProfile ? m15.volumeProfile.poc : currentPrice;
+    const vah = m15.volumeProfile ? m15.volumeProfile.vah : currentPrice;
+    const val = m15.volumeProfile ? m15.volumeProfile.val : currentPrice;
+
+    const ema9 = m5.movingAverages ? m5.movingAverages.ema9 : currentPrice;
+    const ema21 = m5.movingAverages ? m5.movingAverages.ema21 : currentPrice;
+
+    const candleDelta = m2.delta ? m2.delta.candleDelta : 0;
+    const aggressionRatio = m2.delta ? m2.delta.aggressionRatio : 50.0;
+
+    let triggeredSignal = null;
+
+    // -------------------------------------------------------------
+    // ESTRATÉGIA 1: WIN — Rompimento VAH/VAL
+    // -------------------------------------------------------------
+    if (ativo === 'WIN' && this.strategies.STRAT_WIN_BREAKOUT_VAH_VAL.enabled) {
+      const strat = this.strategies.STRAT_WIN_BREAKOUT_VAH_VAL;
+      
+      // Compra: Rompimento acima do VAH, agressão >= 62%, candle delta positivo
+      if (currentPrice > vah && aggressionRatio >= 62.0 && candleDelta > 0) {
+        triggeredSignal = {
+          strategyId: strat.id,
+          strategyName: strat.name,
+          ativo,
+          side: 'BUY',
+          price: currentPrice,
+          stopPoints: Math.round(atr * strat.riskReward.stopMult),
+          targetPoints: Math.round(atr * strat.riskReward.targetMult),
+          conditionsMet: [
+            `Rompimento acima do VAH (${vah})`,
+            `Agressão Compradora institucional (${aggressionRatio.toFixed(1)}% >= 62%)`,
+            `Delta por candle positivo (+${candleDelta})`
+          ]
+        };
+      }
+      // Venda: Rompimento abaixo do VAL, agressão vendedora >= 62% (ratio <= 38%), candle delta negativo
+      else if (currentPrice < val && aggressionRatio <= 38.0 && candleDelta < 0) {
+        triggeredSignal = {
+          strategyId: strat.id,
+          strategyName: strat.name,
+          ativo,
+          side: 'SELL',
+          price: currentPrice,
+          stopPoints: Math.round(atr * strat.riskReward.stopMult),
+          targetPoints: Math.round(atr * strat.riskReward.targetMult),
+          conditionsMet: [
+            `Rompimento abaixo do VAL (${val})`,
+            `Agressão Vendedora institucional (${(100 - aggressionRatio).toFixed(1)}% >= 62%)`,
+            `Delta por candle negativo (${candleDelta})`
+          ]
+        };
+      }
+    }
+
+    // -------------------------------------------------------------
+    // ESTRATÉGIA 2: WIN — Momentum da Manhã (09:15 às 11:30)
+    // -------------------------------------------------------------
+    if (!triggeredSignal && ativo === 'WIN' && this.strategies.STRAT_WIN_MORNING_MOMENTUM.enabled) {
+      const strat = this.strategies.STRAT_WIN_MORNING_MOMENTUM;
+      const inWindow = (hour === 9 && minute >= 15) || hour === 10 || (hour === 11 && minute <= 30);
+
+      if (inWindow) {
+        // Compra: Preço acima da VWAP, MM9 > MM21, agressão compradora >= 60%
+        if (currentPrice > vwap && ema9 > ema21 && aggressionRatio >= 60.0) {
+          triggeredSignal = {
+            strategyId: strat.id,
+            strategyName: strat.name,
+            ativo,
+            side: 'BUY',
+            price: currentPrice,
+            stopPoints: Math.round(atr * strat.riskReward.stopMult),
+            targetPoints: Math.round(atr * strat.riskReward.targetMult),
+            conditionsMet: [
+              `Janela da manhã ativa (${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')})`,
+              `Preço acima da VWAP diária (${vwap})`,
+              `Alinhamento de médias (MM9: ${ema9} > MM21: ${ema21})`,
+              `Agressão Compradora institucional (${aggressionRatio.toFixed(1)}% >= 60%)`
+            ]
+          };
+        }
+        // Venda: Preço abaixo da VWAP, MM9 < MM21, agressão vendedora >= 60% (ratio <= 40%)
+        else if (currentPrice < vwap && ema9 < ema21 && aggressionRatio <= 40.0) {
+          triggeredSignal = {
+            strategyId: strat.id,
+            strategyName: strat.name,
+            ativo,
+            side: 'SELL',
+            price: currentPrice,
+            stopPoints: Math.round(atr * strat.riskReward.stopMult),
+            targetPoints: Math.round(atr * strat.riskReward.targetMult),
+            conditionsMet: [
+              `Janela da manhã ativa (${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')})`,
+              `Preço abaixo da VWAP diária (${vwap})`,
+              `Alinhamento de médias (MM9: ${ema9} < MM21: ${ema21})`,
+              `Agressão Vendedora institucional (${(100 - aggressionRatio).toFixed(1)}% >= 60%)`
+            ]
+          };
+        }
+      }
+    }
+
+    // -------------------------------------------------------------
+    // ESTRATÉGIA 3: WDO — Rejeição no POC
+    // -------------------------------------------------------------
+    if (!triggeredSignal && ativo === 'WDO' && this.strategies.STRAT_WDO_POC_REJECTION.enabled) {
+      const strat = this.strategies.STRAT_WDO_POC_REJECTION;
+      const distPoc = Math.abs(currentPrice - poc);
+      const isNearPoc = distPoc <= atr * 0.3;
+
+      if (isNearPoc) {
+        // Rejeição em Suporte no POC: Preço testa POC por cima com agressão compradora e delta positivo
+        if (currentPrice >= poc && aggressionRatio >= 58.0 && candleDelta > 0) {
+          triggeredSignal = {
+            strategyId: strat.id,
+            strategyName: strat.name,
+            ativo,
+            side: 'BUY',
+            price: currentPrice,
+            stopPoints: Math.round(atr * strat.riskReward.stopMult),
+            targetPoints: Math.round(atr * strat.riskReward.targetMult),
+            conditionsMet: [
+              `Teste de proximidade do POC (${poc}), distância: ${distPoc.toFixed(1)} <= 0.3 ATR (${(atr * 0.3).toFixed(1)})`,
+              `Rejeição de suporte confirmada com agressão compradora (${aggressionRatio.toFixed(1)}% >= 58%)`,
+              `Delta por candle positivo (+${candleDelta})`
+            ]
+          };
+        }
+        // Rejeição em Resistência no POC: Preço testa POC por baixo com agressão vendedora e delta negativo
+        else if (currentPrice <= poc && aggressionRatio <= 42.0 && candleDelta < 0) {
+          triggeredSignal = {
+            strategyId: strat.id,
+            strategyName: strat.name,
+            ativo,
+            side: 'SELL',
+            price: currentPrice,
+            stopPoints: Math.round(atr * strat.riskReward.stopMult),
+            targetPoints: Math.round(atr * strat.riskReward.targetMult),
+            conditionsMet: [
+              `Teste de proximidade do POC (${poc}), distância: ${distPoc.toFixed(1)} <= 0.3 ATR`,
+              `Rejeição de resistência confirmada com agressão vendedora (${(100 - aggressionRatio).toFixed(1)}% >= 58%)`,
+              `Delta por candle negativo (${candleDelta})`
+            ]
+          };
+        }
+      }
+    }
+
+    if (triggeredSignal) {
+      this.strategies[triggeredSignal.strategyId].stats.signals++;
+      this.signalsLog.push({
+        id: `sig-${Date.now()}`,
+        timestamp: lastCandle.time,
+        ...triggeredSignal
+      });
+      return { triggered: true, signal: triggeredSignal };
+    }
+
+    return { triggered: false, reason: 'Nenhum setup atingiu as condições exatas de gatilho.' };
+  }
+
+  // ==========================================
+  // DISPARO SEGURO VIA ATALHOS NATIVOS
+  // ==========================================
+
+  async executeSignal(signal, contracts = 1) {
+    const { strategyId, ativo, side, price, stopPoints, targetPoints } = signal;
+
+    // Atualiza trava de exposição
+    this.activePositions[ativo] = {
+      strategyId,
+      side,
+      entryPrice: price,
+      contracts,
+      entryTime: new Date().toISOString()
+    };
+
+    this.strategies[strategyId].stats.trades++;
+
+    // Envio nativo pelo teclado ProfitChart (ALT + C ou ALT + V)
+    if (side === 'BUY') {
+      await win32Bridge.buyMarket(contracts, ativo);
+    } else {
+      await win32Bridge.sellMarket(contracts, ativo);
+    }
+
+    // Registra no gerenciador dinâmico de risco
+    riskManager.openPosition({
+      side,
+      ativo,
+      entryPrice: price,
+      contracts,
+      vwapTarget: side === 'BUY' ? price + targetPoints : price - targetPoints
+    });
+
+    this.emit('strategy_trade_opened', {
+      strategyId,
+      ativo,
+      side,
+      entryPrice: price,
+      stopPoints,
+      targetPoints
+    });
+
+    return true;
+  }
+
+  // Notificação de encerramento de trade (chamada quando zerado ou atingido stop/alvo)
+  notifyPositionClosed(ativo, exitPrice, isWin, netPnl) {
+    const openPos = this.activePositions[ativo];
+    if (openPos) {
+      const strat = this.strategies[openPos.strategyId];
+      if (strat) {
+        if (isWin) strat.stats.wins++;
+        else strat.stats.losses++;
+        strat.stats.netPnl += netPnl;
+      }
+      this.activePositions[ativo] = null; // Libera trava de exposição
+    }
+  }
+
+  getStatus() {
+    return {
+      activePositions: this.activePositions,
+      strategies: this.strategies,
+      totalSignals: this.signalsLog.length,
+      totalTrades: this.tradesLog.length
+    };
+  }
+}
+
+module.exports = new StrategyManager();

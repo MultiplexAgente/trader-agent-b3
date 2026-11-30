@@ -16,6 +16,7 @@ const win32Bridge = require('./win32-bridge');
 const technicalMatrix = require('./technical-matrix');
 const statisticalEngine = require('./statistical-engine');
 const contextualTechnicalAnalyzer = require('./contextual-technical-analyzer');
+const strategyManager = require('./strategy-manager');
 const macroRadar = require('./macro-radar');
 const riskManager = require('./risk-manager');
 
@@ -54,6 +55,7 @@ class TradingEngine extends EventEmitter {
       const type = trade.isWin ? 'SUCCESS' : 'WARNING';
       const pts = trade.closedPoints > 0 ? `+${trade.closedPoints}` : `${trade.closedPoints}`;
       this.log('TRADE_FECHADO', `Saída em ${trade.exitPrice} (${pts} pts | R$ ${trade.closedPnl.toFixed(2)}). Motivo: ${trade.closeReason}`, type);
+      strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
     });
   }
 
@@ -239,43 +241,30 @@ class TradingEngine extends EventEmitter {
 
     this.lastEvaluation = technicalReport;
 
-    // 5. REGRA ESTRITA DE ENTRADA: Probabilidade Empírica >= 85%
-    if (technicalReport.approvedForExecution && technicalReport.finalDecision === 'BUY_MARKET') {
-      this.log('SINAL_COMPRA', `Disparando COMPRA A MERCADO (ALT + C)! Classificação: ${technicalReport.classification} (${technicalReport.empiricalProbability}% >= 85%).`, 'SUCCESS');
-      
-      // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + C
-      await win32Bridge.buyMarket(this.contracts, this.ativo);
-      
-      // Abre a gestão dinâmica de posição
-      riskManager.openPosition({
-        side: 'BUY',
-        ativo: this.ativo,
-        entryPrice: this.currentPrice,
-        contracts: this.contracts,
-        vwapTarget: technicalReport.detailedReadings.timeframe5m.vwapBands.bands.upper2
-      });
+    // 5. Avaliação Controlada dos 3 Setups Quantitativos Validados
+    const strategyResult = strategyManager.evaluateStrategies({
+      ativo: this.ativo,
+      currentPrice: this.currentPrice,
+      base1mCandles: this.simulatedCandles
+    });
 
-    } else if (technicalReport.approvedForExecution && technicalReport.finalDecision === 'SELL_MARKET') {
-      this.log('SINAL_VENDA', `Disparando VENDA A MERCADO (ALT + V)! Classificação: ${technicalReport.classification} (${technicalReport.empiricalProbability}% >= 85%).`, 'SUCCESS');
+    if (strategyResult.triggered) {
+      const sig = strategyResult.signal;
+      const stratName = sig.strategyName;
+      const sideText = sig.side === 'BUY' ? 'COMPRA (ALT + C)' : 'VENDA (ALT + V)';
       
-      // Disparo real comprovado via atalho nativo de teclado Nelogica: ALT + V
-      await win32Bridge.sellMarket(this.contracts, this.ativo);
+      this.log('SETUP_DISPARADO', `[${stratName}] Sinal confirmado: ${sideText} em ${this.currentPrice}. Condições: ${sig.conditionsMet.join(' | ')}`, 'SUCCESS');
       
-      // Abre a gestão dinâmica de posição
-      riskManager.openPosition({
-        side: 'SELL',
-        ativo: this.ativo,
-        entryPrice: this.currentPrice,
-        contracts: this.contracts,
-        vwapTarget: technicalReport.detailedReadings.timeframe5m.vwapBands.bands.lower2
-      });
+      // Execução controlada via atalhos nativos comprovados no Simulador/Replay
+      await strategyManager.executeSignal(sig, this.contracts);
 
     } else {
-      // AGUARDAR: Modo Observação Técnica Ativo
+      // Modo Observação Técnica Ativo
       this.emit('waiting_observation', {
         classification: technicalReport.classification,
         probability: technicalReport.empiricalProbability,
-        verdict: technicalReport.technicalVerdict.executionStatus
+        verdict: technicalReport.technicalVerdict ? technicalReport.technicalVerdict.executionStatus : 'Observando',
+        strategyStatus: strategyResult.reason
       });
     }
 
@@ -310,6 +299,7 @@ class TradingEngine extends EventEmitter {
       macroReport: macroRadar.getReport(),
       riskStats: riskManager.getTelemetryStats(),
       lastEvaluation: this.lastEvaluation,
+      strategyStatus: strategyManager.getStatus(),
       auditLogs: this.auditLogs.slice(0, 50),
       timestamp: new Date().toISOString()
     };
