@@ -555,8 +555,8 @@ class TradingEngine extends EventEmitter {
     this.dataSource = m === 'REPLAY' ? 'HISTORICAL_REPLAY' : 'LIVE_FEED';
     if (m !== 'REPLAY') {
       environmentManager.setEnvironment(m === 'LIVE' ? 'REAL' : 'SIMULATION', source);
-      liveMarketFeed.reset();
-      this.simulatedCandles = [];
+      liveMarketFeed.reanchor();
+      this.simulatedCandles = liveMarketFeed.getCandles(this.ativo);
       this.currentPrice = 0;
       this.lastEnvStatusLogged = null;
     } else {

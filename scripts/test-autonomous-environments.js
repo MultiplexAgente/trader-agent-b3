@@ -254,14 +254,15 @@ async function runTest(name, fn) {
   });
 
   // 7. Engine nunca carrega candles históricos em SIMULATION ou LIVE
-  await runTest('Engine zera candles históricos ao entrar em SIMULATION ou LIVE (zero contaminação)', () => {
+  await runTest('Engine nunca usa candles históricos em SIMULATION ou LIVE (só candles do feed ao vivo)', () => {
+    const onlyLive = (arr) => arr.every(c => c.source === 'LIVE_FEED_TORO_OCR');
     engine.setMode('SIMULATION', 'USUARIO');
     assert.strictEqual(engine.dataSource, 'LIVE_FEED');
-    assert.strictEqual(engine.simulatedCandles.length, 0);
+    assert.ok(onlyLive(engine.simulatedCandles), 'SIMULATION contém candle que não é do feed ao vivo');
 
     engine.setMode('LIVE', 'USUARIO');
     assert.strictEqual(engine.dataSource, 'LIVE_FEED');
-    assert.strictEqual(engine.simulatedCandles.length, 0);
+    assert.ok(onlyLive(engine.simulatedCandles), 'LIVE contém candle que não é do feed ao vivo');
 
     // Restaura SIMULATION para corresponder ao Simulador aberto no Toro
     engine.setMode('SIMULATION', 'USUARIO');

@@ -47,7 +47,49 @@ class LiveMarketFeed extends EventEmitter {
     this.maxJumpPct = options.maxJumpPct || 2.5; // salto > 2,5% entre leituras = erro de OCR
     this.maxDeltaJump = options.maxDeltaJump || 6000; // contratos de delta acumulado entre duas leituras (~5s)
     this.maxCandles = options.maxCandles || 600;
+    this.persistFile = options.persistFile || null;
+    this.lastSavedAt = 0;
     this.reset();
+    this.loadPersisted();
+  }
+
+  /** Candles ao vivo sobrevivem a reinício: só candles recentes (<6h) do próprio feed ao vivo. */
+  loadPersisted() {
+    if (!this.persistFile) return;
+    try {
+      const fs = require('fs');
+      if (!fs.existsSync(this.persistFile)) return;
+      const data = JSON.parse(fs.readFileSync(this.persistFile, 'utf8'));
+      const now = this.now();
+      for (const asset of ['WIN', 'WDO']) {
+        const list = Array.isArray(data[asset]) ? data[asset] : [];
+        const fresh = list.filter(c => c && c.source === 'LIVE_FEED_TORO_OCR' && now - c.minuteStart <= 6 * 3600 * 1000);
+        if (fresh.length > 0 && now - fresh[fresh.length - 1].minuteStart <= 6 * 3600 * 1000) {
+          fresh.forEach(c => { c.isClosed = true; });
+          this.candles[asset] = fresh.slice(-this.maxCandles);
+        }
+      }
+    } catch { /* arquivo corrompido: começa vazio */ }
+  }
+
+  savePersisted(force = false) {
+    if (!this.persistFile) return;
+    const now = this.now();
+    if (!force && now - this.lastSavedAt < 30000) return;
+    this.lastSavedAt = now;
+    try {
+      require('fs').writeFileSync(this.persistFile, JSON.stringify({ savedAt: new Date(now).toISOString(), WIN: this.candles.WIN, WDO: this.candles.WDO }), 'utf8');
+    } catch { /* defensivo */ }
+  }
+
+  /** Reancora delta/volume acumulados sem perder candles (troca de conta não muda o mercado). */
+  reanchor() {
+    this.hasInitializedDelta = { WIN: false, WDO: false };
+    this.deltaRejects = { WIN: 0, WDO: 0 };
+    this.lastFinVol = { WIN: 0, WDO: 0 };
+    this.lastPrice = { WIN: null, WDO: null };
+    this.lastValidAt = { WIN: null, WDO: null };
+    this.consecutiveFailures = 0;
   }
 
   reset() {
@@ -210,6 +252,7 @@ class LiveMarketFeed extends EventEmitter {
     this.lastValidAt[v.asset] = ts;
     this.lastValidSnapshot = this.lastSnapshot;
     this.ingestTick(v.asset, v.price, ts, v.candle, v.marketData);
+    this.savePersisted();
     this.emit('tick', {
       asset: v.asset,
       price: v.price,
@@ -271,6 +314,6 @@ class LiveMarketFeed extends EventEmitter {
   }
 }
 
-module.exports = new LiveMarketFeed();
+module.exports = new LiveMarketFeed({ persistFile: require('path').join(__dirname, '..', 'data', 'live-candles.json') });
 module.exports.LiveMarketFeed = LiveMarketFeed;
 module.exports.normalizeAsset = normalizeAsset;
