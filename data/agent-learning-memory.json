@@ -1,6 +1,6 @@
 {
   "version": "4.0.0",
-  "lastUpdated": "2026-11-30T04:41:29.738Z",
+  "lastUpdated": "2026-11-30T04:49:04.838Z",
   "cognitiveStatus": "APRENDENDO_ATIVAMENTE",
   "indicatorWeights": {
     "vwapBands": 16.7,
@@ -30,19 +30,19 @@
   ],
   "indicatorStats": {
     "vwapBands": {
-      "helpedTrades": 6,
+      "helpedTrades": 8,
       "hurtTrades": 0,
-      "neutralTrades": 1,
-      "totalCalls": 7,
+      "neutralTrades": 2,
+      "totalCalls": 10,
       "currentEfficacy": 100,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "ALTA_EFICACIA"
     },
     "movingAverages": {
-      "helpedTrades": 6,
+      "helpedTrades": 8,
       "hurtTrades": 0,
-      "neutralTrades": 1,
-      "totalCalls": 7,
+      "neutralTrades": 2,
+      "totalCalls": 10,
       "currentEfficacy": 100,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "ALTA_EFICACIA"
@@ -50,17 +50,17 @@
     "frassonATR": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 7,
-      "totalCalls": 7,
+      "neutralTrades": 10,
+      "totalCalls": 10,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
     },
     "rsi": {
       "helpedTrades": 0,
-      "hurtTrades": 3,
-      "neutralTrades": 4,
-      "totalCalls": 7,
+      "hurtTrades": 4,
+      "neutralTrades": 6,
+      "totalCalls": 10,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -68,8 +68,8 @@
     "ravi": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 7,
-      "totalCalls": 7,
+      "neutralTrades": 10,
+      "totalCalls": 10,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -77,8 +77,8 @@
     "deltaVolume": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 7,
-      "totalCalls": 7,
+      "neutralTrades": 10,
+      "totalCalls": 10,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
@@ -103,6 +103,22 @@
         "status": "AMOSTRA_INSUFICIENTE"
       },
       "null_ROMPIMENTO_EXPANSAO_BUY_ATR_NORMAL": {
+        "tradesCount": 1,
+        "wins": 1,
+        "losses": 0,
+        "winRate": 100,
+        "brierScore": null,
+        "status": "AMOSTRA_INSUFICIENTE"
+      },
+      "STRAT_CONFLUENCIA_TECNICA_REVERSAO_EXAUSTAO_BUY_ATR_NORMAL": {
+        "tradesCount": 2,
+        "wins": 2,
+        "losses": 0,
+        "winRate": 100,
+        "brierScore": null,
+        "status": "AMOSTRA_INSUFICIENTE"
+      },
+      "null_REVERSAO_EXAUSTAO_BUY_ATR_NORMAL": {
         "tradesCount": 1,
         "wins": 1,
         "losses": 0,
@@ -142,7 +158,7 @@
       "status": "SEM_HISTORICO"
     },
     "ROMPIMENTO_EXPANSAO": {
-      "observedTicks": 380,
+      "observedTicks": 507,
       "tradesExecuted": 0,
       "wins": 0,
       "losses": 0,
@@ -151,7 +167,7 @@
       "status": "SEM_HISTORICO"
     },
     "REVERSAO_EXAUSTAO": {
-      "observedTicks": 0,
+      "observedTicks": 33,
       "tradesExecuted": 0,
       "wins": 0,
       "losses": 0,
@@ -160,7 +176,7 @@
       "status": "SEM_HISTORICO"
     }
   },
-  "activeRegime": "ROMPIMENTO_EXPANSAO",
+  "activeRegime": "REVERSAO_EXAUSTAO",
   "multitimeframeMemory": {
     "activeAlignment": "PULLBACK_2M_COM_15_5_ALINHADOS",
     "patterns": {
@@ -200,6 +216,175 @@
   },
   "memorizedPriceZones": [],
   "learningJournal": [
+    {
+      "id": "lesson-1796014144837",
+      "timestamp": "2026-11-30T04:49:04.837Z",
+      "tradeId": "pos-1796014144836",
+      "ativo": "WIN",
+      "strategyId": null,
+      "regime": "REVERSAO_EXAUSTAO",
+      "side": "BUY",
+      "entryPrice": 128400,
+      "exitPrice": 128460,
+      "points": 60,
+      "pnl": 12,
+      "isWin": true,
+      "closeReason": "Take Profit",
+      "sliceKey": "null_REVERSAO_EXAUSTAO_BUY_ATR_NORMAL",
+      "sliceN": 1,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "movingAverages": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+60 pts) no regime REVERSAO_EXAUSTAO. Indicadores que participaram favoravelmente: [Nenhum]. Divergentes: [Nenhum].",
+      "impact": "Amostra atual (N=10) < Amostra mínima (15). Pesos mantidos nos limites neutros."
+    },
+    {
+      "id": "lesson-1796014128488",
+      "timestamp": "2026-11-30T04:48:48.488Z",
+      "tradeId": "ind-test-1796014128488",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "REVERSAO_EXAUSTAO",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_REVERSAO_EXAUSTAO_BUY_ATR_NORMAL",
+      "sliceN": 2,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "CONTRARIA",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime REVERSAO_EXAUSTAO. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [rsi].",
+      "impact": "Amostra atual (N=9) < Amostra mínima (15). Pesos mantidos nos limites neutros."
+    },
+    {
+      "id": "lesson-1796014128487",
+      "timestamp": "2026-11-30T04:48:48.487Z",
+      "tradeId": "test-trade-1796014128486",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "REVERSAO_EXAUSTAO",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_REVERSAO_EXAUSTAO_BUY_ATR_NORMAL",
+      "sliceN": 1,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime REVERSAO_EXAUSTAO. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [Nenhum].",
+      "impact": "Amostra atual (N=8) < Amostra mínima (15). Pesos mantidos nos limites neutros."
+    },
     {
       "id": "lesson-1796013689737",
       "timestamp": "2026-11-30T04:41:29.737Z",
@@ -617,6 +802,6 @@
     }
   },
   "epistemicConfidence": 60,
-  "totalTradesLearned": 7,
+  "totalTradesLearned": 10,
   "accumulatedInsights": 1
 }

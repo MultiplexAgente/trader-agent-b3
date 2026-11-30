@@ -202,6 +202,7 @@ class ProbabilityFilterManager extends EventEmitter {
         thresholdRequired,
         status: 'DADOS_INSUFICIENTES',
         approved: false, // BLOQUEIA ESTRITAMENTE A ENTRADA
+        isAuthorized: false,
         reason: `Evidência estatística insuficiente para o setup [${setupId || 'N/A'}] (N=${sampleN} < ${this.MIN_SAMPLE_SIZE}). Sem calibração fora da amostra, a entrada é estritamente bloqueada.`
       };
     }
@@ -262,6 +263,7 @@ class ProbabilityFilterManager extends EventEmitter {
       thresholdRequired,
       status,
       approved: isApproved,
+      isAuthorized: isApproved,
       reason
     };
   }

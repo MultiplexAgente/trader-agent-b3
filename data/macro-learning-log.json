@@ -16,5 +16,23 @@
       "regime15m": "TENDENCIA_ALTA",
       "structure5m": "COMPRA"
     }
+  },
+  {
+    "timestamp": "2026-11-30T04:48:48.161Z",
+    "eventId": "EV_TEST_PAYROLL",
+    "category": "EMPREGO_US",
+    "asset": "WDO",
+    "predictedBias": 40,
+    "prePrice": 5800,
+    "postPrice5m": 5820,
+    "postPrice15m": 5825,
+    "deltaPrice5m": 20,
+    "deltaPrice15m": 25,
+    "volatilityAtr": 12.5,
+    "alignment5m": "ALINHADO",
+    "mtfContext": {
+      "regime15m": "TENDENCIA_ALTA",
+      "structure5m": "COMPRA"
+    }
   }
 ]
