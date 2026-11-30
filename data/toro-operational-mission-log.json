@@ -427,8 +427,35 @@
         "filled": "cont_1796005999274_02_filled.png",
         "closed": "cont_1796005999274_03_closed.png"
       }
+    },
+    {
+      "tradeId": "TRADE_CONT_1796006029199",
+      "cycle": 13,
+      "asset": "WINZ265Min",
+      "strategy": "STRAT_WIN_BREAKOUT_VAH_VAL",
+      "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+      "side": "SELL",
+      "entryPrice": 169300,
+      "exitPrice": 169290,
+      "qty": 1,
+      "entryClock": "09:15",
+      "exitClock": "09:30",
+      "empiricalProbability": 76.2,
+      "sampleSize_N": 122,
+      "ci95": [
+        67.9,
+        82.9
+      ],
+      "thresholdApplied": 55,
+      "dailyPnlBoleta": "Consolidado",
+      "status": "CONCLUIDO_COM_SUCESSO",
+      "screenshots": {
+        "before": "cont_1796006029199_01_before.png",
+        "filled": "cont_1796006029199_02_filled.png",
+        "closed": "cont_1796006029199_03_closed.png"
+      }
     }
   ],
-  "totalTrades": 16,
-  "lastUpdated": "2026-11-30T02:33:39.917Z"
+  "totalTrades": 17,
+  "lastUpdated": "2026-11-30T02:34:11.761Z"
 }
