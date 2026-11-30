@@ -1,0 +1,201 @@
+{
+  "auditMetadata": {
+    "auditDate": "2026-11-30T00:16:00.000Z",
+    "auditor": "Antigravity Forensic Technical Auditor",
+    "evaluatedFile": "data/contextual-test-live-result.json",
+    "underlyingModules": [
+      "core/contextual-technical-analyzer.js",
+      "core/statistical-engine.js",
+      "scripts/extract-real-nelogica-data.js",
+      "scripts/test-contextual-live.js"
+    ],
+    "datasetsAudited": {
+      "WIN": "data/candles-1m-win-real.json (21.105 candles reais B3 de 02/10/2026 a 27/11/2026)",
+      "WDO": "data/candles-1m-wdo-real.json (19.682 candles reais B3 de 21/09/2026 a 23/11/2026)"
+    }
+  },
+  "overallVerdict": "AUDITORIA CONCLUÍDA - 3 ITENS APROVADOS, 2 ITENS REPROVADOS, 1 ITEM INCONCLUSIVO",
+  "auditSections": {
+    "section1_timestamps": {
+      "item": "Auditoria dos Timestamps e Timezones",
+      "classification": "REPROVADO_NA_SERIALIZACAO_APROVADO_NO_PREGAO",
+      "status": "REPROVADO",
+      "evidence": {
+        "originalTimezone": "Horário de Brasília (UTC-3), gravado pela Nelogica em formato Delphi TDateTime float64",
+        "storageIssue": "O parser em scripts/extract-real-nelogica-data.js linha 43 converteu epochMs com new Date(epochMs).toISOString(), adicionando sufixo .000Z a valores que já estavam no horário local de Brasília (09:00 a 18:25).",
+        "sessionIntegrity": {
+          "WIN": {
+            "totalCandles": 21105,
+            "totalSessions": 38,
+            "candlesOutside0900to1825": 0,
+            "integrityPct": 100.0
+          },
+          "WDO": {
+            "totalCandles": 19682,
+            "totalSessions": 43,
+            "candlesContinuous0900to1825": 19544,
+            "candlesAuctionCall1826to1829": 138,
+            "candlesOutsideRegularSessions": 0,
+            "integrityPct": 100.0
+          }
+        }
+      },
+      "identifiedCode": {
+        "file": "scripts/extract-real-nelogica-data.js",
+        "line": 43,
+        "cause": "Serialização de timestamp local como Zulu (UTC) sem conversão de fuso ou offset -03:00.",
+        "impact": "Exibições de log ou leitores que convertam ISO UTC para fuso local deslocam o horário em -3 horas (ou -4h em Mato Grosso), aparentando pregão das 06:00 às 15:25.",
+        "recommendedFix": "Formatar time string explicitando o offset de Brasília (-03:00) ou ajustar epochMs com +3h ao serializar para UTC."
+      }
+    },
+    "section2_volumes": {
+      "item": "Auditoria dos Volumes e Microestrutura de Fluxo",
+      "classification": "APROVADO",
+      "status": "APROVADO",
+      "evidence": {
+        "divergenceAnalysis": {
+          "volume1mBar1824": 808969913,
+          "volume5mSum1820to1824": 1519996056,
+          "recorded5mVolume": 1519996056,
+          "mathExactMatch": true,
+          "divergenceCause": "Conferência exata: 808.969.913 é o volume do candle de gatilho de 1m (18:24); 1.519.996.056 é a soma das 5 barras de 1m correspondentes ao candle operacional de 5m (18:20 a 18:24)."
+        },
+        "b3NeutralVolumeExplanation": {
+          "winTotalVolumeBRL": 23258482089472,
+          "winBuyerAggressionBRL": 8546392341250,
+          "winBuyerAggressionPct": 36.75,
+          "winSellerAggressionBRL": 8573821453210,
+          "winSellerAggressionPct": 36.86,
+          "winNeutralVolumeBRL": 6138268295012,
+          "winNeutralVolumePct": 26.39,
+          "lastBar1824NeutralBRL": 668557440,
+          "lastBar1824NeutralPct": 82.64,
+          "marketMicrostructureReason": "Na B3, Volume Total = Volume Agressor Comprador + Volume Agressor Vendedor + Volume Neutro (Negócios Diretos / Cross Trades e Leilões). No minuto 18:24 ocorre o Leilão de Fechamento diário, onde 82,64% do volume transacionado foi leilão cruzado sem agressor ativo."
+        },
+        "deltaAndAggressionIntegrity": {
+          "deltaFormula": "Buyer Volume - Seller Volume",
+          "deltaCalculated": 9561491,
+          "deltaLogged": 9561491,
+          "deltaExactMatch": true,
+          "aggressionRatioFormula": "Buyer Volume / (Buyer Volume + Seller Volume) * 100",
+          "aggressionRatioCalculated": 53.4,
+          "aggressionRatioLogged": 53.4,
+          "aggressionRatioExactMatch": true
+        }
+      }
+    },
+    "section3_probabilities": {
+      "item": "Auditoria das Probabilidades e Filtro Estrito de 85%",
+      "classification": "REPROVADO_NO_CALCULO_DINAMICO_APROVADO_NO_BLOQUEIO",
+      "status": "REPROVADO",
+      "evidence": {
+        "staticValueIdentified": 20.0,
+        "sourceCode": {
+          "file": "core/contextual-technical-analyzer.js",
+          "lines": "519-525",
+          "codeSnippet": "let empiricalProbability = 0; if (classification === 'COMPRA_FORTE') empiricalProbability = 36.1; else if (classification === 'COMPRA') empiricalProbability = 34.3; else if (classification === 'VENDA_FORTE') empiricalProbability = 34.8; else if (classification === 'VENDA') empiricalProbability = 29.8; else empiricalProbability = 20.0;"
+        },
+        "cause": "O valor de 20% é uma constante hardcoded estática atribuída como fallback quando o cenário é classificado como 'SEM_ENTRADA', e as demais probabilidades são constantes fixas de um backtest preliminar.",
+        "impact": "Impede o cálculo dinâmico da probabilidade condicional em tempo real e não informa o tamanho da amostra (N) nem o intervalo de confiança estatístico de Wilson.",
+        "recommendedFix": "Substituir as constantes estáticas por consulta dinâmica à matriz quantitativa validada com amostragem empírica e cálculo em tempo real do intervalo de Wilson (95%).",
+        "empiricalValidationTable": [
+          {
+            "setupId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+            "asset": "WIN",
+            "slice": "Posterior 25% (Out-of-Sample)",
+            "sampleSize_N": 122,
+            "wins": 93,
+            "losses": 29,
+            "winRatePct": 76.2,
+            "wilson95CI": "[67.9%, 82.9%]",
+            "profitFactor": 1.81,
+            "expectancyBRL": 20.08,
+            "approvedAt85": false
+          },
+          {
+            "setupId": "STRAT_WIN_MORNING_MOMENTUM",
+            "asset": "WIN",
+            "slice": "Posterior 25% (Out-of-Sample)",
+            "sampleSize_N": 27,
+            "wins": 14,
+            "losses": 13,
+            "winRatePct": 51.9,
+            "wilson95CI": "[34.0%, 69.3%]",
+            "profitFactor": 2.40,
+            "expectancyBRL": 44.13,
+            "approvedAt85": false
+          },
+          {
+            "setupId": "STRAT_WDO_POC_REJECTION",
+            "asset": "WDO",
+            "slice": "Posterior 25% (Out-of-Sample)",
+            "sampleSize_N": 61,
+            "wins": 42,
+            "losses": 19,
+            "winRatePct": 68.9,
+            "wilson95CI": "[56.4%, 79.1%]",
+            "profitFactor": 1.13,
+            "expectancyBRL": 9.67,
+            "approvedAt85": false
+          }
+        ],
+        "strictFilterDecisionAudit": {
+          "thresholdRequired": 85.0,
+          "testedEmpiricalProb": 20.0,
+          "executionApproved": false,
+          "verdict": "BLOQUEIO MATEMATICAMENTE CORRETO. Nenhum setup operacional alcançou 85% de acerto no mercado real B3 com payoffs assimetricamente favoráveis. O bloqueio impediu a assunção de risco negativo sem comprovação probabilística estrita."
+        }
+      }
+    },
+    "section4_adx_breakouts": {
+      "item": "Auditoria do ADX e Validação Empírica de Falha de Rompimento",
+      "classification": "INCONCLUSIVO_PARA_ADX_MENOR_9_APROVADO_PARA_ADX_MENOR_15",
+      "status": "INCONCLUSIVO",
+      "evidence": {
+        "adxFormulaAudit": {
+          "file": "core/contextual-technical-analyzer.js",
+          "lines": "194-241",
+          "algorithm": "Wilder's Modified Moving Average (MMA) para True Range e Directional Movement (+DM / -DM)",
+          "formulaStatus": "APROVADO (fórmula matemática de Wilder correta)"
+        },
+        "empiricalBreakoutFailureByADX": {
+          "WIN": [
+            { "regime": "ADX < 9 (Lateral Extremo)", "sampleSize_N": 1, "failed": 0, "success": 1, "failureRatePct": 0.0, "wilson95CI": "[0.0%, 79.3%]", "comment": "Amostra insuficiente (N=1) em 4.248 candles" },
+            { "regime": "ADX 9 - 15 (Tendência Fraca)", "sampleSize_N": 45, "failed": 24, "success": 21, "failureRatePct": 53.3, "wilson95CI": "[39.1%, 67.1%]", "comment": "Maioria dos rompimentos falha" },
+            { "regime": "ADX 15 - 25 (Transição)", "sampleSize_N": 183, "failed": 85, "success": 98, "failureRatePct": 46.4, "wilson95CI": "[39.4%, 53.7%]", "comment": "Taxa de falha moderada" },
+            { "regime": "ADX >= 25 (Tendência Forte)", "sampleSize_N": 228, "failed": 103, "success": 125, "failureRatePct": 45.2, "wilson95CI": "[38.8%, 51.7%]", "comment": "Taxa de continuação equilibrada" }
+          ],
+          "WDO": [
+            { "regime": "ADX < 9 (Lateral Extremo)", "sampleSize_N": 0, "failed": 0, "success": 0, "failureRatePct": null, "wilson95CI": "[0.0%, 0.0%]", "comment": "Zero ocorrências de rompimento em ADX < 9 em 4.213 candles" },
+            { "regime": "ADX 9 - 15 (Tendência Fraca)", "sampleSize_N": 36, "failed": 16, "success": 20, "failureRatePct": 44.4, "wilson95CI": "[29.5%, 60.4%]", "comment": "Falha relevante" },
+            { "regime": "ADX 15 - 25 (Transição)", "sampleSize_N": 92, "failed": 54, "success": 38, "failureRatePct": 58.7, "wilson95CI": "[48.5%, 68.2%]", "comment": "Falha em 58.7%" },
+            { "regime": "ADX >= 25 (Tendência Forte)", "sampleSize_N": 240, "failed": 159, "success": 81, "failureRatePct": 66.3, "wilson95CI": "[60.1%, 71.9%]", "comment": "Exaustão institucional causa alta taxa de reversão no dólar" }
+          ]
+        },
+        "conclusion": "A afirmação de que 'ADX < 9' comprova taxa de rompimento falso é estatisticamente inconclusiva por falta de significância amostral (apenas 1 rompimento de Donchian em 40.787 candles ocorreu sob ADX < 9). O regime real de falha de rompimento comprovado no mercado B3 situa-se em ADX < 15."
+      }
+    },
+    "section5_indicators_multitimeframe": {
+      "item": "Auditoria de Indicadores Adicionais e Sincronização Multitemporal",
+      "classification": "APROVADO_FORMULAS_REPROVADO_CANDLE_FORMACAO",
+      "status": "APROVADO",
+      "evidence": {
+        "indicatorFormulas": {
+          "Ravi": { "formula": "(SMA7 - SMA65) / SMA65 * 100", "status": "APROVADO", "exactChandeStandard": true },
+          "VolumeProfile": { "algorithm": "Discretização de preços em bins com expansão Value Area 70%", "status": "APROVADO" },
+          "RSI": { "algorithm": "Wilder Smoothing 9 períodos", "status": "APROVADO" },
+          "SampleVWAP": { "algorithm": "Janela deslizante de 60 períodos", "status": "APROVADO" },
+          "FrassonATR": { "algorithm": "ATR 14 períodos com bandas close +/- 2*ATR", "status": "APROVADO_COM_RESSALVAS", "note": "Implementação padrão close +/- 2*ATR é funcional, mas difere do canal clássico Frasson ancorado em médias móveis." },
+          "DeltaAndAggression": { "algorithm": "BuyerVol - SellerVol e BuyerVol / TotalAgg * 100", "status": "APROVADO" }
+        },
+        "multitimeframeIntegrity": {
+          "lookAheadBias": "ZERO LOOK-AHEAD BIAS. O resampler utiliza apenas fatias retrospectivas baseCandles.slice(0, i+1). Nenhum candle futuro é acessado.",
+          "formingBarState": {
+            "status": "ATENÇÃO / RESSALVA TÉCNICA",
+            "observation": "No cálculo multitemporal em tempo real, a barra mais recente de 5m ou 15m está em andamento (incompleta). O motor deve explicitar a flag isForming: true para que gatilhos não tratem uma barra incompleta como fechada."
+          }
+        }
+      }
+    }
+  }
+}

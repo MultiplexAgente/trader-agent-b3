@@ -1,0 +1,172 @@
+{
+  "timestamp": "2026-11-30T00:16:12.924Z",
+  "timestampsAudit": {
+    "WIN": {
+      "totalCandles": 21105,
+      "totalDays": 38,
+      "firstDay": "2026-10-02",
+      "lastDay": "2026-11-27",
+      "outsideRegularHours": 0,
+      "sampleStartTimes": [
+        "2026-10-02: 12:41 - 18:24 (343 bars)",
+        "2026-10-05: 09:04 - 18:24 (546 bars)",
+        "2026-10-06: 09:00 - 18:24 (537 bars)",
+        "2026-10-07: 09:00 - 18:24 (533 bars)",
+        "2026-10-08: 09:00 - 18:24 (546 bars)"
+      ],
+      "sampleEndTimes": [
+        "2026-11-23: 09:03 - 18:24 (562 bars)",
+        "2026-11-24: 09:00 - 18:24 (565 bars)",
+        "2026-11-25: 09:03 - 18:24 (562 bars)",
+        "2026-11-26: 09:03 - 18:24 (562 bars)",
+        "2026-11-27: 09:03 - 18:24 (562 bars)"
+      ]
+    },
+    "WDO": {
+      "totalCandles": 19682,
+      "totalDays": 43,
+      "firstDay": "2026-09-21",
+      "lastDay": "2026-11-23",
+      "outsideRegularHours": 138,
+      "sampleStartTimes": [
+        "2026-09-21: 09:03 - 18:20 (44 bars)",
+        "2026-09-22: 09:01 - 18:08 (29 bars)",
+        "2026-09-23: 09:00 - 18:19 (52 bars)",
+        "2026-09-24: 09:00 - 17:25 (32 bars)",
+        "2026-09-25: 09:02 - 18:29 (30 bars)"
+      ],
+      "sampleEndTimes": [
+        "2026-11-16: 09:00 - 18:29 (570 bars)",
+        "2026-11-17: 09:00 - 18:29 (570 bars)",
+        "2026-11-18: 09:00 - 18:29 (570 bars)",
+        "2026-11-19: 09:00 - 18:29 (570 bars)",
+        "2026-11-23: 09:00 - 11:03 (124 bars)"
+      ]
+    }
+  },
+  "volumesAudit": {
+    "lastCandle1m": 808969913,
+    "aggregated5m": 1519996056,
+    "differenceCause": "1m trigger bar vs 5m aggregated candle sum",
+    "neutralVolumeB3": {
+      "winNeutralTotal": 6138270401884,
+      "winNeutralPct": 26.391534898199232,
+      "lastBar1824NeutralPct": "82.64"
+    }
+  },
+  "probabilitiesAudit": {
+    "probTable": [
+      {
+        "setupId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+        "asset": "WIN",
+        "slice": "Posterior 25% (Out-of-Sample)",
+        "N": 122,
+        "wins": 93,
+        "losses": 29,
+        "winRate": 76.2,
+        "wilson95CI": "[67.9%, 82.9%]",
+        "profitFactor": 1.81,
+        "expectancy": 20.08,
+        "approvedAt85": false
+      },
+      {
+        "setupId": "STRAT_WIN_MORNING_MOMENTUM",
+        "asset": "WIN",
+        "slice": "Posterior 25% (Out-of-Sample)",
+        "N": 27,
+        "wins": 14,
+        "losses": 13,
+        "winRate": 51.9,
+        "wilson95CI": "[34%, 69.3%]",
+        "profitFactor": 2.4,
+        "expectancy": 44.13,
+        "approvedAt85": false
+      },
+      {
+        "setupId": "STRAT_WDO_POC_REJECTION",
+        "asset": "WDO",
+        "slice": "Posterior 25% (Out-of-Sample)",
+        "N": 61,
+        "wins": 42,
+        "losses": 19,
+        "winRate": 68.9,
+        "wilson95CI": "[56.4%, 79.1%]",
+        "profitFactor": 1.13,
+        "expectancy": 9.67,
+        "approvedAt85": false
+      }
+    ],
+    "staticValueIdentified": 20,
+    "staticSourceCode": "core/contextual-technical-analyzer.js:524",
+    "strictFilterValidation": "Approved rejection: no setup reached >= 85%"
+  },
+  "adxBreakoutAudit": {
+    "WIN": [
+      {
+        "regime": "ADX < 9 (Lateral Extremo)",
+        "totalBreakouts": 1,
+        "failedBreakouts": 0,
+        "successfulBreakouts": 1,
+        "failureRatePct": 0,
+        "wilson95CI": "[0%, 79.3%]"
+      },
+      {
+        "regime": "ADX 9 - 15 (Tendência Fraca)",
+        "totalBreakouts": 45,
+        "failedBreakouts": 24,
+        "successfulBreakouts": 21,
+        "failureRatePct": 53.3,
+        "wilson95CI": "[39.1%, 67.1%]"
+      },
+      {
+        "regime": "ADX 15 - 25 (Transição)",
+        "totalBreakouts": 183,
+        "failedBreakouts": 85,
+        "successfulBreakouts": 98,
+        "failureRatePct": 46.4,
+        "wilson95CI": "[39.4%, 53.7%]"
+      },
+      {
+        "regime": "ADX >= 25 (Tendência Forte)",
+        "totalBreakouts": 228,
+        "failedBreakouts": 103,
+        "successfulBreakouts": 125,
+        "failureRatePct": 45.2,
+        "wilson95CI": "[38.8%, 51.7%]"
+      }
+    ],
+    "WDO": [
+      {
+        "regime": "ADX < 9 (Lateral Extremo)",
+        "totalBreakouts": 0,
+        "failedBreakouts": 0,
+        "successfulBreakouts": 0,
+        "wilson95CI": "[0%, 0%]"
+      },
+      {
+        "regime": "ADX 9 - 15 (Tendência Fraca)",
+        "totalBreakouts": 36,
+        "failedBreakouts": 16,
+        "successfulBreakouts": 20,
+        "failureRatePct": 44.4,
+        "wilson95CI": "[29.5%, 60.4%]"
+      },
+      {
+        "regime": "ADX 15 - 25 (Transição)",
+        "totalBreakouts": 92,
+        "failedBreakouts": 54,
+        "successfulBreakouts": 38,
+        "failureRatePct": 58.7,
+        "wilson95CI": "[48.5%, 68.2%]"
+      },
+      {
+        "regime": "ADX >= 25 (Tendência Forte)",
+        "totalBreakouts": 240,
+        "failedBreakouts": 159,
+        "successfulBreakouts": 81,
+        "failureRatePct": 66.3,
+        "wilson95CI": "[60.1%, 71.9%]"
+      }
+    ]
+  }
+}
