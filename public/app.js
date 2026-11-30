@@ -750,7 +750,7 @@ function renderLearningState(learning) {
   if (badgeZonesEl) badgeZonesEl.textContent = `${learning.memorizedPriceZones ? learning.memorizedPriceZones.length : 0} zonas`;
   if (pillStatusEl) pillStatusEl.textContent = learning.cognitiveStatus ? 'Ativo' : 'Calibrando';
 
-  // 4. Dimensão 1: Pesos Dinâmicos e Eficácia dos 6 Indicadores
+  // 4. Dimensão 1: Pesos Dinâmicos e Eficácia Real dos 6 Indicadores (SEM VALORES FICTÍCIOS)
   const weightsContainer = document.getElementById('dynamic-weights-container');
   if (weightsContainer && learning.indicatorWeights) {
     const w = learning.indicatorWeights;
@@ -767,9 +767,10 @@ function renderLearningState(learning) {
 
     weightsContainer.innerHTML = Object.keys(indicatorLabels).map(key => {
       const val = w[key] !== undefined ? w[key] : 16.6;
-      const st = stats[key] || { helpedTrades: 0, hurtTrades: 0, currentEfficacy: 70.0, recentTrend: 'ESTAVEL' };
-      const eff = st.currentEfficacy !== undefined ? st.currentEfficacy : 70.0;
-      const effColor = eff >= 68 ? '#10b981' : (eff < 50 ? '#ef4444' : '#f59e0b');
+      const st = stats[key] || { helpedTrades: 0, hurtTrades: 0, currentEfficacy: null, status: 'SEM_HISTORICO' };
+      const hasEfficacy = st.currentEfficacy !== null && st.currentEfficacy !== undefined;
+      const effText = hasEfficacy ? `${st.currentEfficacy.toFixed(1)}%` : 'SEM_HISTORICO';
+      const effColor = hasEfficacy ? (st.currentEfficacy >= 65 ? '#10b981' : (st.currentEfficacy < 50 ? '#ef4444' : '#f59e0b')) : '#64748b';
 
       return `
         <div class="weight-row">
@@ -777,7 +778,7 @@ function renderLearningState(learning) {
             <span>${indicatorLabels[key]}</span>
             <div style="display:flex; gap:12px; align-items:center;">
               <span style="font-size:11px; color:#94a3b8;">Ajudou: <strong style="color:#10b981;">${st.helpedTrades || 0}</strong> | Prejudicou: <strong style="color:#ef4444;">${st.hurtTrades || 0}</strong></span>
-              <span style="font-size:11px; color:${effColor}; font-weight:600;">Eficácia: ${eff.toFixed(1)}%</span>
+              <span style="font-size:11px; color:${effColor}; font-weight:600; padding:2px 6px; background:#0f172a; border-radius:4px;">Eficácia: ${effText}</span>
               <span class="weight-val">${val.toFixed(1)}%</span>
             </div>
           </div>

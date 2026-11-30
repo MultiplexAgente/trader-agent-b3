@@ -346,6 +346,23 @@ class StrategyManager extends EventEmitter {
           ? technicalReport.confluenceAnalysis.favorableFactors
           : [`Classificação Técnica: ${technicalReport.classification}`];
 
+        // Validação estatística rigorosa via probability filter manager
+        const probEval = probabilityFilterManager.evaluateSetup({
+          setupId: strat.id,
+          ativo,
+          technicalConfluenceScore: technicalReport.technicalConfluenceScore,
+          qualitativeClassification: technicalReport.classification
+        });
+
+        if (!probEval.approved) {
+          return {
+            triggered: false,
+            blockedByProbabilityFilter: true,
+            reason: `Sinal [${strat.name}] BLOQUEADO: ${probEval.reason}`,
+            indicatorSnapshot
+          };
+        }
+
         triggeredSignal = {
           strategyId: strat.id,
           strategyName: strat.name,
@@ -356,9 +373,9 @@ class StrategyManager extends EventEmitter {
           targetPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.targetMult),
           conditionsMet: [
             ...conds,
-            `Confluência Técnica (${technicalReport.technicalConfluenceScore}%) >= Limiar (${technicalReport.minThresholdRequired}%)`
+            `Confluência Técnica (${technicalReport.technicalConfluenceScore}%) com calibração validada`
           ],
-          probabilityEvaluation: technicalReport.evaluationDetails,
+          probabilityEvaluation: probEval,
           indicatorSnapshot
         };
 
@@ -380,13 +397,14 @@ class StrategyManager extends EventEmitter {
   // ==========================================
 
   async executeSignal(signal, contracts = 1) {
+    const fixedContracts = 1; // REGRA OPERACIONAL INALTERÁVEL: Exatamente 1 contrato por operação
     if (riskManager.currentPosition) {
       console.warn('[BLOQUEIO] Tentativa de disparo com posição já aberta. Abertura rejeitada.');
       return { blocked: true, reason: 'Já existe posição aberta' };
     }
     if (riskManager.isCooldownActive()) {
       const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
-      console.warn(`[BLOQUEIO DE COOLDOWN] Tentativa de disparo antes de 2 minutos. Faltam ${remainingSec}s.`);
+      console.warn(`[BLOQUEIO DE COOLDOWN] Tentativa de disparo antes de 120 segundos. Faltam ${remainingSec}s.`);
       return { blocked: true, reason: `Aguarde ${remainingSec}s de cooldown.` };
     }
     const { strategyId, ativo, side, price, stopPoints, targetPoints } = signal;
@@ -396,7 +414,7 @@ class StrategyManager extends EventEmitter {
       strategyId,
       side,
       entryPrice: price,
-      contracts,
+      contracts: fixedContracts,
       entryTime: new Date().toISOString()
     };
 
@@ -404,9 +422,9 @@ class StrategyManager extends EventEmitter {
 
     // Envio nativo pelo teclado ProfitChart (ALT + C ou ALT + V)
     if (side === 'BUY') {
-      await win32Bridge.buyMarket(contracts, ativo);
+      await win32Bridge.buyMarket(fixedContracts, ativo);
     } else {
-      await win32Bridge.sellMarket(contracts, ativo);
+      await win32Bridge.sellMarket(fixedContracts, ativo);
     }
 
     // Registra no gerenciador dinâmico de risco com metadados para Aprendizado em 5 Dimensões
@@ -414,8 +432,9 @@ class StrategyManager extends EventEmitter {
       side,
       ativo,
       entryPrice: price,
-      contracts,
-      vwapTarget: side === 'BUY' ? price + targetPoints : price - targetPoints,
+      userPlatformStopLoss: null,
+      isStopConfirmedOnPlatform: false,
+      userPlatformTakeProfit: side === 'BUY' ? price + targetPoints : price - targetPoints,
       strategyId,
       strategyName: signal.strategyName,
       indicatorSnapshot: signal.indicatorSnapshot || {},
@@ -425,7 +444,7 @@ class StrategyManager extends EventEmitter {
         entryPrice: price,
         targetPoints,
         stopPoints,
-        estimatedProbability: signal.probabilityEvaluation ? signal.probabilityEvaluation.calculatedProbability : 55
+        estimatedProbability: signal.probabilityEvaluation ? signal.probabilityEvaluation.calibratedProbability : null
       }
     });
 

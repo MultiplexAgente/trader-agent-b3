@@ -679,7 +679,7 @@
       <div class="learning-header-grid">
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Regime Ativo (Dimensão 2)</span>
+            <span class="stat-label">Regime Ativo (15M Macro)</span>
             <i data-lucide="activity"></i>
           </div>
           <div class="stat-big-val text-accent" id="learn-active-regime">CONSOLIDAÇÃO LATERAL</div>
@@ -688,7 +688,16 @@
 
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Alinhamento MTF (Dimensão 3)</span>
+            <span class="stat-label">Decisão Estrutural (5M Principal)</span>
+            <i data-lucide="target"></i>
+          </div>
+          <div class="stat-big-val" id="learn-structural-5m" style="font-size:16px; color:#38bdf8;">5M ESTRUTURAL</div>
+          <div class="stat-sub-val" id="learn-structural-5m-desc">Timeframe soberano de decisão (2M apenas confirma)</div>
+        </div>
+
+        <div class="learning-stat-card">
+          <div class="stat-card-top">
+            <span class="stat-label">Alinhamento MTF (15M/5M/2M)</span>
             <i data-lucide="layers"></i>
           </div>
           <div class="stat-big-val" id="learn-mtf-status" style="font-size:16px;">ALINHAMENTO TOTAL</div>
@@ -697,20 +706,48 @@
 
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Conservadorismo do Agente</span>
-            <i data-lucide="eye"></i>
+            <span class="stat-label">Calibração Estatística (Brier Score)</span>
+            <i data-lucide="shield-check"></i>
           </div>
-          <div class="stat-big-val text-success" id="learn-conservatism-status">EQUILIBRADO</div>
-          <div class="stat-sub-val" id="learn-conservatism-rate">0% falsos negativos rastreados</div>
+          <div class="stat-big-val text-success" id="learn-calibration-quality">VALIDADO OOS</div>
+          <div class="stat-sub-val" id="learn-brier-val">Brier Score e Amostra N real</div>
         </div>
+      </div>
 
-        <div class="learning-stat-card">
-          <div class="stat-card-top">
-            <span class="stat-label">Zonas Ativas (Dimensão 4)</span>
-            <i data-lucide="database"></i>
+      <!-- PAINEL DE CALIBRAÇÃO ESTATÍSTICA E REGRAS OPERACIONAIS -->
+      <div class="learning-card full-width-card" style="border-left: 3px solid #10b981;">
+        <div class="card-header">
+          <div class="card-title">
+            <i data-lucide="shield-check"></i>
+            <span>Salvaguarda Estatística & Controles da Plataforma</span>
           </div>
-          <div class="stat-big-val" id="learn-total-zones">0</div>
-          <div class="stat-sub-val">Níveis com absorção ou rejeição mapeada</div>
+          <span class="badge-auto-learn" id="badge-stat-calibration">Calibração Walk-Forward</span>
+        </div>
+        <p class="learning-card-desc">
+          O agente não confunde pontuação técnica com probabilidade real de acerto. Apenas operações com evidência estatística comprovada fora da amostra (N &ge; 15) são autorizadas. O Stop Loss é de controle exclusivo do usuário no Profit.
+        </p>
+
+        <div class="shadow-stats-grid">
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Stop Loss da Posição</span>
+            <span class="shadow-metric-val" id="telemetry-stop-status" style="font-size:13px; color:#f59e0b;">CONTROLE DO USUÁRIO</span>
+            <span class="shadow-sub">Definido exclusivamente no Profit</span>
+          </div>
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Gain (Alvo da Operação)</span>
+            <span class="shadow-metric-val" id="telemetry-target-status" style="font-size:13px; color:#10b981;">200 pts Base</span>
+            <span class="shadow-sub">Respeita esticamento manual no Profit</span>
+          </div>
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Contratos por Ordem</span>
+            <span class="shadow-metric-val" style="font-size:16px;">1 Contrato</span>
+            <span class="shadow-sub">Regra inalterável (Sem Martingale)</span>
+          </div>
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Cooldown Obrigatório</span>
+            <span class="shadow-metric-val" id="telemetry-cooldown-display" style="font-size:16px;">120s</span>
+            <span class="shadow-sub">Intervalo anti-overtrading pós-trade</span>
+          </div>
         </div>
       </div>
 

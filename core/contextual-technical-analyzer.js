@@ -299,13 +299,16 @@ class ContextualTechnicalAnalyzer {
     const cumDelta = last.cumDelta || 0;
     const cumDeltaPrev = prev.cumDelta || 0;
 
-    // Diagnóstico individual por indicador
+    // Diagnóstico individual por indicador (com marcação de provisório se barra intrabar em formação)
+    const isProvisional = !isClosed;
+
     const readings = {
       barInfo: {
         timeframe: `${timeframeMinutes}m`,
         time: last.time,
         isClosed,
         barState,
+        isProvisional,
         barsCount,
         totalExpectedBars: timeframeMinutes,
         progressPct
@@ -315,6 +318,7 @@ class ContextualTechnicalAnalyzer {
         priceVsVwap: price >= vwapBands.vwap ? 'ACIMA' : 'ABAIXO',
         distancePts: Math.abs(price - vwapBands.vwap),
         bias: price >= vwapBands.vwap ? 'COMPRADOR' : 'VENDEDOR',
+        isProvisional,
         interpretation: price >= vwapBands.vwap
           ? `Preço sustentado acima da VWAP diária (${vwapBands.vwap}), viés institucional comprador.`
           : `Preço trabalhando abaixo da VWAP diária (${vwapBands.vwap}), pressão vendedora predominante.`
@@ -325,13 +329,15 @@ class ContextualTechnicalAnalyzer {
           price <= vwapBands.lower2 ? 'BANDA_INFERIOR_2_3 (Sobrevendido)' :
             price >= vwapBands.upper1 ? 'BANDA_SUPERIOR_1' :
               price <= vwapBands.lower1 ? 'BANDA_INFERIOR_1' : 'ZONA_CENTRAL_VWAP',
-        bias: price >= vwapBands.upper2 ? 'EXAUSTAO_COMPRA' : price <= vwapBands.lower2 ? 'EXAUSTAO_VENDA' : 'NEUTRO'
+        bias: price >= vwapBands.upper2 ? 'EXAUSTAO_COMPRA' : price <= vwapBands.lower2 ? 'EXAUSTAO_VENDA' : 'NEUTRO',
+        isProvisional
       },
       sampleVWAP: {
         value: sampleVWAP.vwap,
         upper: sampleVWAP.upper1,
         lower: sampleVWAP.lower1,
-        bias: price >= sampleVWAP.vwap ? 'COMPRADOR' : 'VENDEDOR'
+        bias: price >= sampleVWAP.vwap ? 'COMPRADOR' : 'VENDEDOR',
+        isProvisional
       },
       movingAverages: {
         ema9: Math.round(ema9),
@@ -340,32 +346,43 @@ class ContextualTechnicalAnalyzer {
         alignment: ema9 > ema21 ? 'BULLISH (MM9 > MM21)' : 'BEARISH (MM9 < MM21)',
         spread: Math.round(Math.abs(ema9 - ema21)),
         crossover: (ema9Prev <= ema21Prev && ema9 > ema21) ? 'BULLISH_CROSS' : (ema9Prev >= ema21Prev && ema9 < ema21) ? 'BEARISH_CROSS' : 'NONE',
-        bias: ema9 > ema21 && price >= ema9 ? 'COMPRADOR' : ema9 < ema21 && price <= ema9 ? 'VENDEDOR' : 'NEUTRO'
+        bias: ema9 > ema21 && price >= ema9 ? 'COMPRADOR' : ema9 < ema21 && price <= ema9 ? 'VENDEDOR' : 'NEUTRO',
+        isProvisional
       },
       frassonATR: {
         atr: frasson.atr,
         center: frasson.center,
         upper: frasson.upperBand,
+        upperBand: frasson.upperBand,
         lower: frasson.lowerBand,
+        lowerBand: frasson.lowerBand,
         volatilityState: frasson.atr > 80 ? 'ALTA_VOLATILIDADE' : frasson.atr < 40 ? 'BAIXA_VOLATILIDADE' : 'NORMAL',
-        barrierTouch: price >= frasson.upperBand ? 'TOPO_ATR_ATINGIDO' : price <= frasson.lowerBand ? 'FUNDO_ATR_ATINGIDO' : 'DENTRO_CANAL'
+        barrierTouch: price >= frasson.upperBand ? 'TOPO_ATR_ATINGIDO' : price <= frasson.lowerBand ? 'FUNDO_ATR_ATINGIDO' : 'DENTRO_CANAL',
+        isProvisional
       },
       ravi: {
         value: ravi,
+        ravi,
         regime: ravi >= 0.30 ? 'TENDENCIA_CONFIRMADA' : ravi >= 0.15 ? 'TRANSICAO' : 'LATERALIDADE_CONSOLIDACAO',
-        interpretation: ravi >= 0.30 ? `RAVI ${ravi}% indica deslocamento e momentum real.` : `RAVI ${ravi}% aponta consolidação/lateralidade.`
+        interpretation: ravi >= 0.30 ? `RAVI ${ravi}% indica deslocamento e momentum real.` : `RAVI ${ravi}% aponta consolidação/lateralidade.`,
+        isProvisional
       },
       rsi: {
         value: rsi,
+        rsiPrev,
         direction: rsi > rsiPrev ? 'ALTA' : rsi < rsiPrev ? 'BAIXA' : 'ESTAVEL',
         zone: rsi >= 75 ? 'SOBRECOMPRADO' : rsi <= 25 ? 'SOBREVENDIDO' : (rsi >= 50 ? 'MOMENTUM_BULLISH' : 'MOMENTUM_BEARISH'),
-        bias: rsi >= 75 ? 'ALERTA_EXAUSTAO_COMPRA' : rsi <= 25 ? 'ALERTA_EXAUSTAO_VENDA' : (rsi >= 52 ? 'COMPRADOR' : rsi <= 48 ? 'VENDEDOR' : 'NEUTRO')
+        bias: rsi >= 75 ? 'ALERTA_EXAUSTAO_COMPRA' : rsi <= 25 ? 'ALERTA_EXAUSTAO_VENDA' : (rsi >= 52 ? 'COMPRADOR' : rsi <= 48 ? 'VENDEDOR' : 'NEUTRO'),
+        isProvisional
       },
       volume: {
         lastVolume: last.volume,
         avg20: Math.round(volumeAvg20),
+        volumeAvg20: Math.round(volumeAvg20),
         ratioVsAvg: Math.round(volumeRatio * 100) / 100,
-        volumeState: volumeRatio >= 1.4 ? 'ALTO_VOLUME_INSTITUCIONAL' : volumeRatio <= 0.6 ? 'BAIXO_VOLUME_VAZIO' : 'VOLUME_NORMAL'
+        volumeRatio: Math.round(volumeRatio * 100) / 100,
+        volumeState: volumeRatio >= 1.4 ? 'ALTO_VOLUME_INSTITUCIONAL' : volumeRatio <= 0.6 ? 'BAIXO_VOLUME_VAZIO' : 'VOLUME_NORMAL',
+        isProvisional
       },
       volumeProfile: {
         poc: vp.poc,
@@ -374,16 +391,19 @@ class ContextualTechnicalAnalyzer {
         location: price > vp.vah ? 'ACIMA_VAH (Região de Rompimento Comprador)' :
           price < vp.val ? 'ABAIXO_VAL (Região de Rompimento Vendedor)' :
             Math.abs(price - vp.poc) <= 30 ? 'NO_POC (Ponto de Máxima Liquidez / Equilíbrio)' : 'DENTRO_VALUE_AREA',
-        bias: price > vp.vah ? 'BULLISH_EXPANSION' : price < vp.val ? 'BEARISH_EXPANSION' : 'BALANCE_ROTATION'
+        bias: price > vp.vah ? 'BULLISH_EXPANSION' : price < vp.val ? 'BEARISH_EXPANSION' : 'BALANCE_ROTATION',
+        isProvisional
       },
       delta: {
         candleDelta,
         cumulativeDelta: cumDelta,
+        cumDelta,
         cumDeltaSlope: cumDelta > cumDeltaPrev ? 'EXPANSAO_COMPRADORA' : 'EXPANSAO_VENDEDORA',
         aggressionRatio: Math.round(buyerRatio * 10) / 10,
         flowDominance: buyerRatio >= 60.0 ? 'COMPRADORES_DOMINANTES' : buyerRatio <= 40.0 ? 'VENDEDORES_DOMINANTES' : 'FLUXO_EQUILIBRADO',
         bias: candleDelta > 0 && cumDelta > 0 && buyerRatio >= 55 ? 'COMPRADOR' :
-          candleDelta < 0 && cumDelta < 0 && buyerRatio <= 45 ? 'VENDEDOR' : 'NEUTRO'
+          candleDelta < 0 && cumDelta < 0 && buyerRatio <= 45 ? 'VENDEDOR' : 'NEUTRO',
+        isProvisional
       },
       adx: {
         adx: adx.adx,
@@ -396,7 +416,8 @@ class ContextualTechnicalAnalyzer {
             adx.adx < 25 ? 'TRANSICAO' : 'TENDENCIA_FORTE',
         sampleConfidence: adx.adx < 9
           ? { status: 'INCONCLUSIVO', reason: 'Amostra insuficiente (N <= 1 em 40.787 barras)' }
-          : { status: 'VALIDADO', sampleSize_N: asset === 'WIN' ? (adx.adx < 15 ? 45 : 183) : (adx.adx < 15 ? 36 : 92) }
+          : { status: 'VALIDADO', sampleSize_N: asset === 'WIN' ? (adx.adx < 15 ? 45 : 183) : (adx.adx < 15 ? 36 : 92) },
+        isProvisional
       }
     };
 
@@ -706,7 +727,83 @@ class ContextualTechnicalAnalyzer {
     const readings5m = this.interpretIndicators(candles5m, ativo, 5);
     const readings2m = this.interpretIndicators(candles2m, ativo, 2);
 
-    // 2. Análise de Confluência e Divergência
+    // =========================================================================
+    // HIERARQUIA MULTITEMPORAL OBRIGATÓRIA (15M: Contexto, 5M: Decisão, 2M: Gatilho)
+    // =========================================================================
+    
+    // NÍVEL 1: 15M — Identificação do Regime de Mercado e Contexto Macro
+    const adx15m = readings15m.adx ? readings15m.adx.adx : 20;
+    const vwap15m = readings15m.vwap ? readings15m.vwap.value : currentPrice;
+    const vah15m = readings15m.volumeProfile ? readings15m.volumeProfile.vah : currentPrice + 400;
+    const val15m = readings15m.volumeProfile ? readings15m.volumeProfile.val : currentPrice - 400;
+
+    let regime15m = 'CONSOLIDACAO_LATERAL';
+    if (currentPrice > vah15m || currentPrice < val15m) {
+      regime15m = 'ROMPIMENTO_EXPANSAO';
+    } else if (adx15m >= 25 && currentPrice > vwap15m) {
+      regime15m = 'TENDENCIA_ALTA';
+    } else if (adx15m >= 25 && currentPrice < vwap15m) {
+      regime15m = 'TENDENCIA_BAIXA';
+    }
+
+    const macroBias15m = (currentPrice > vwap15m && adx15m >= 22) ? 'BUY' : ((currentPrice < vwap15m && adx15m >= 22) ? 'SELL' : 'NEUTRAL');
+
+    // NÍVEL 2: 5M — Timeframe Principal de Análise Estrutural e Decisão
+    const ema9_5m = readings5m.movingAverages ? readings5m.movingAverages.ema9 : currentPrice;
+    const ema21_5m = readings5m.movingAverages ? readings5m.movingAverages.ema21 : currentPrice;
+    const rsi_5m = readings5m.rsi ? readings5m.rsi.value : 50;
+    const vwap_5m = readings5m.vwap ? readings5m.vwap.value : currentPrice;
+    const vwapBands5m = readings5m.vwapBands ? readings5m.vwapBands.bands : null;
+    const frasson5m = readings5m.frassonATR || null;
+
+    let structuralBias5m = 'NEUTRAL';
+    const confirmationsAvailable = [];
+    const divergencesDetected = [];
+
+    // Avaliação Estrutural do 5M
+    const isEma5mBull = ema9_5m > ema21_5m;
+    const isEma5mBear = ema9_5m < ema21_5m;
+    const isAboveVwap5m = currentPrice > vwap_5m;
+    const isBelowVwap5m = currentPrice < vwap_5m;
+
+    if (isEma5mBull && isAboveVwap5m && rsi_5m < 70) {
+      structuralBias5m = 'BUY';
+      confirmationsAvailable.push('5M_ESTRUTURA_COMPRADORA (EMA9 > EMA21 e Preço > VWAP)');
+    } else if (isEma5mBear && isBelowVwap5m && rsi_5m > 30) {
+      structuralBias5m = 'SELL';
+      confirmationsAvailable.push('5M_ESTRUTURA_VENDEDORA (EMA9 < EMA21 e Preço < VWAP)');
+    } else {
+      structuralBias5m = 'NEUTRAL';
+    }
+
+    if (readings5m.barInfo.isClosed) {
+      confirmationsAvailable.push('5M_CANDLE_FECHADO');
+    } else {
+      divergencesDetected.push('5M_CANDLE_EM_FORMACAO (Indicadores provisórios)');
+    }
+
+    // NÍVEL 3: 2M — Confirmação e Gatilho Fino de Entrada
+    const cDelta2m = readings2m.delta ? readings2m.delta.candleDelta : 0;
+    const aggRatio2m = readings2m.delta ? readings2m.delta.aggressionRatio : 50.0;
+    const triggerConfirmed2m = (structuralBias5m === 'BUY' && cDelta2m > 0 && aggRatio2m >= 52.0) ||
+                               (structuralBias5m === 'SELL' && cDelta2m < 0 && aggRatio2m <= 48.0);
+
+    if (triggerConfirmed2m) {
+      confirmationsAvailable.push(`2M_GATILHO_CONFIRMADO (Delta: ${cDelta2m}, Agressão: ${aggRatio2m.toFixed(1)}%)`);
+    }
+
+    // Detecção de Divergências Multitemporais (15M / 5M / 2M)
+    if (macroBias15m !== 'NEUTRAL' && structuralBias5m !== 'NEUTRAL' && macroBias15m !== structuralBias5m) {
+      divergencesDetected.push(`DIVERGENCIA_MACRO_15M_VS_5M (15M: ${macroBias15m} vs 5M: ${structuralBias5m})`);
+    }
+    if (structuralBias5m === 'BUY' && (cDelta2m < 0 || aggRatio2m < 45.0)) {
+      divergencesDetected.push(`DIVERGENCIA_2M_CONTRA_5M (5M estrutural COMPRA vs 2M delta vendedor ${cDelta2m})`);
+    }
+    if (structuralBias5m === 'SELL' && (cDelta2m > 0 || aggRatio2m > 55.0)) {
+      divergencesDetected.push(`DIVERGENCIA_2M_CONTRA_5M (5M estrutural VENDA vs 2M delta comprador +${cDelta2m})`);
+    }
+
+    // 2. Análise de Confluência e Divergência Geral
     const confluence = this.evaluateConfluenceAndDivergence(readings5m, readings15m, readings2m, currentPrice);
 
     // 3. Classificação Qualitativa
@@ -725,11 +822,24 @@ class ContextualTechnicalAnalyzer {
     const dominantDirection = winProbAnalysis.dominantDirection;
     const reasons = dominantDirection === 'BUY' ? winProbAnalysis.reasonsBuy : winProbAnalysis.reasonsSell;
 
+    // REGRA DE HIERARQUIA MULTITEMPORAL: O 2M NÃO PODE SUBSTITUIR O 5M
+    // Entrada requer autorização estrutural do 5M E confirmação do 2M
+    const isAuthorizedByHierarchy = (structuralBias5m !== 'NEUTRAL') && (structuralBias5m === dominantDirection);
+    const hierarchyBlockReason = !isAuthorizedByHierarchy
+      ? (structuralBias5m === 'NEUTRAL'
+          ? 'BLOQUEIO_HIERARQUIA: 5M estrutural neutro. O 2M não pode autorizar entrada isoladamente.'
+          : `BLOQUEIO_HIERARQUIA: Conflito estrutural (5M aponta ${structuralBias5m}, mas direção calculada foi ${dominantDirection}).`)
+      : null;
+
+    if (hierarchyBlockReason) {
+      reasons.push(hierarchyBlockReason);
+    }
+
     // Consulta do limite configurado dinamicamente para o ativo (definido pelo usuário)
     const probabilityFilterManager = require('./probability-filter-manager');
     const minThresholdRequired = probabilityFilterManager.getThreshold(ativo);
 
-    const passesStrictFilter = calculatedProbability >= minThresholdRequired;
+    const passesStrictFilter = calculatedProbability >= minThresholdRequired && isAuthorizedByHierarchy;
     const finalDecision = passesStrictFilter
       ? (dominantDirection === 'BUY' ? 'BUY_MARKET' : 'SELL_MARKET')
       : 'SEM_ENTRADA';
@@ -741,6 +851,13 @@ class ContextualTechnicalAnalyzer {
     const evaluation = {
       setupId: 'MATRIZ_TECNICA_RIGOROSA',
       ativo,
+      timeframeResponsible: '5M_ESTRUTURAL',
+      structuralBias5m,
+      macroBias15m,
+      regime15m,
+      triggerConfirmed2m,
+      confirmationsAvailable,
+      divergencesDetected,
       technicalConfluenceScore: calculatedProbability,
       qualitativeClassification: qualitativeClass,
       dominantDirection,
@@ -750,10 +867,10 @@ class ContextualTechnicalAnalyzer {
       reasons,
       thresholdRequired: minThresholdRequired,
       approved: passesStrictFilter,
-      status: passesStrictFilter ? 'APROVADO' : 'BLOQUEADO_POR_RISCO',
+      status: passesStrictFilter ? 'APROVADO' : (hierarchyBlockReason ? 'BLOQUEADO_POR_HIERARQUIA' : 'BLOQUEADO_POR_RISCO'),
       reason: passesStrictFilter
-        ? `Probabilidade calculada de acerto (${calculatedProbability}%) atinge o filtro do usuário de ${minThresholdRequired}%.`
-        : `Probabilidade calculada de acerto (${calculatedProbability}%) é inferior ao filtro do usuário de ${minThresholdRequired}%. Fatores de risco: ${reasons.join(' | ')}`
+        ? `Probabilidade calculada (${calculatedProbability}%) atinge o filtro do usuário de ${minThresholdRequired}% com confluência multitemporal (15M/5M/2M).`
+        : (hierarchyBlockReason || `Probabilidade calculada (${calculatedProbability}%) inferior ao filtro do usuário de ${minThresholdRequired}%.`)
     };
 
     const empiricalProbability = calculatedProbability;

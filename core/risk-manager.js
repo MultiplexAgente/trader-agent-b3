@@ -1,11 +1,31 @@
 /**
  * risk-manager.js
- * Gestão Dinâmica de Posição e Risco Operacional
+ * Gerenciador de Risco e Salvaguarda Operacional B3
  * 
- * - Breakeven Automático: Ao abrir lucro de +20 a +50 pontos (WIN), move Stop para o 0 a 0.
- * - Trailing Stop / Esticar Alvo: Se o fluxo institucional confirmar confluência, estica alvo na VWAP Band.
- * - Zerar Imediato: Se houver reversão abrupta do fluxo contrário com agressão violenta.
- * - Limite de perda diária e meta diária de ganho.
+ * REGRAS CRÍTICAS INVIOLÁVEIS:
+ * 1. STOP LOSS SOB CONTROLE EXCLUSIVO DO USUÁRIO NO PROFIT:
+ *    - O agente NÃO define o stop loss.
+ *    - O agente NÃO altera o stop loss.
+ *    - O agente NÃO desloca o stop loss.
+ *    - O agente NÃO aperta o stop loss (proibido breakeven automático ou trailing stop pelo agente).
+ *    - O agente NÃO substitui o stop da plataforma por um valor interno.
+ *    - O agente monitora o stop configurado pelo usuário quando disponibilizado pela plataforma.
+ *    - O agente emite ALERTA IMEDIATO se não conseguir confirmar a proteção da posição no Profit.
+ *    - Proibido presumir stop protegido apenas por existência de variável interna em memória.
+ * 
+ * 2. GAIN E GERENCIAMENTO DA POSIÇÃO:
+ *    - Alvo inicial de gain é 200 pontos no WIN.
+ *    - O agente reconhece alterações manuais do alvo realizadas pelo usuário no Profit.
+ *    - NÃO encerrar compulsoriamente a operação aos 200 pontos se o usuário tiver estendido o alvo no Profit.
+ *    - Monitoramento contínuo respeitando as configurações efetivamente existentes na plataforma.
+ *    - Execuções e encerramentos confirmados pela integração, não apenas por alteração interna.
+ * 
+ * 3. REGRAS OPERACIONAIS INALTERÁVEIS:
+ *    - Máximo de 1 contrato por operação.
+ *    - Exatamente 1 posição aberta por vez.
+ *    - Sem Gale ou Martingale. Sem recuperação automática de perdas.
+ *    - Cooldown obrigatório de 120 segundos após encerramento confirmado.
+ *    - Limites diários de ganho e perda definidos exclusivamente pelo usuário (o agente não altera).
  */
 
 const EventEmitter = require('events');
@@ -13,96 +33,109 @@ const EventEmitter = require('events');
 class RiskManager extends EventEmitter {
   constructor() {
     super();
-    this.currentPosition = null; // { side: 'BUY' | 'SELL', ativo: 'WIN', entryPrice: 128500, contracts: 1, stopLoss: 128350, takeProfit: 128800, breakevenHit: false }
-    this.tradesHistory = [];
-    this.dailyPnl = 0; // Resultado financeiro acumulado em R$
-    this.dailyMaxLoss = -500; // Limite de perda diária R$ 500
-    this.dailyTarget = 800; // Meta de ganho diário R$ 800
+
+    // Limites diários de proteção patrimonial (definidos pelo usuário)
+    this.dailyTarget = 500.00; // Meta diária de lucro (R$)
+    this.dailyMaxLoss = -300.00; // Limite máximo de perda diária (R$)
+    this.dailyPnl = 0.00;
     this.winCount = 0;
     this.lossCount = 0;
 
-    // REGRA DE COOLDOWN ANTI-ORDENS ALEATÓRIAS:
-    // Mínimo obrigatório de 2 minutos (120.000 ms) entre operações
-    this.minIntervalBetweenTradesMs = 120000;
-    this.lastTradeTime = 0;
+    // Trava de Execução: Exatamente 1 posição aberta por vez
+    this.currentPosition = null;
 
-    // Configurações por Ativo
+    // Cooldown obrigatório de 120 segundos (2 minutos) entre operações
+    this.lastTradeTime = null;
+    this.minIntervalBetweenTradesMs = 120 * 1000;
+
+    // Configuração base de referência para monitoramento
     this.config = {
       WIN: {
+        pointValue: 0.20,
         tickSize: 5,
-        pointValue: 0.20, // R$ 0,20 por ponto por minicontrato
-        breakevenTriggerPoints: 999999, // Desativado: o usuário decide manualmente se move o Stop Gain
-        defaultStopLossPoints: 200, // ESTRITAMENTE FIXO EM 200 PTS CONFORME DIRETRIZ SOBERANA DO USUÁRIO
-        defaultTakeProfitPoints: 200, // GAIN BASE EM 200 PTS (RELAÇÃO 1:1)
-        trailingStepPoints: 999999 // Desativado: usuário decide manualmente se estica o gain além de 200 pts
+        defaultTargetPoints: 200
       },
       WDO: {
+        pointValue: 10.0,
         tickSize: 0.5,
-        pointValue: 10.0, // R$ 10,00 por ponto por minicontrato
-        breakevenTriggerPoints: 2.0, // Ao atingir +2.0 pts, move para 0 a 0
-        defaultStopLossPoints: 5.0,
-        defaultTakeProfitPoints: 10.0,
-        trailingStepPoints: 1.5
+        defaultTargetPoints: 10
       }
     };
+
+    this.tradesHistory = [];
   }
 
-  /**
-   * Retorna os milissegundos restantes do cooldown de 2 minutos
-   */
   getCooldownRemainingMs() {
     if (!this.lastTradeTime) return 0;
     const elapsed = Date.now() - this.lastTradeTime;
     return Math.max(0, this.minIntervalBetweenTradesMs - elapsed);
   }
 
-  /**
-   * Verifica se o cooldown de 2 minutos ainda está ativo
-   */
   isCooldownActive() {
     return this.getCooldownRemainingMs() > 0;
   }
 
   /**
-   * Abre nova posição (Regra estrita: apenas se NÃO houver posição aberta e com intervalo >= 2 minutos)
+   * Abre nova posição com restrições invioláveis:
+   * - Exatamente 1 contrato
+   * - Apenas se não houver outra posição aberta
+   * - Respeito ao cooldown de 120s
    */
   openPosition(orderData) {
     if (this.currentPosition) {
-      const err = new Error('REGRA ESTRITA: Já existe uma posição aberta! É ESTRITAMENTE PROIBIDO abrir nova operação antes de encerrar a atual.');
+      const err = new Error('REGRA ESTRITA: Já existe uma posição aberta! É ESTRITAMENTE PROIBIDO abrir nova operação antes de confirmar o encerramento da atual.');
       console.warn(`[BLOQUEIO DE POSIÇÃO] ${err.message}`);
       throw err;
     }
 
     if (this.isCooldownActive()) {
       const remainingSec = Math.ceil(this.getCooldownRemainingMs() / 1000);
-      const err = new Error(`REGRA DE COOLDOWN (ANTI-ALEATÓRIO): Intervalo obrigatório de 2 minutos entre operações não concluído. Restam ${remainingSec}s.`);
+      const err = new Error(`REGRA DE COOLDOWN: Intervalo obrigatório de 120 segundos entre operações ativo. Restam ${remainingSec}s.`);
       console.warn(`[BLOQUEIO DE COOLDOWN] ${err.message}`);
       throw err;
     }
 
     this.lastTradeTime = Date.now();
-    const { side, ativo = 'WIN', entryPrice, contracts = 1, vwapTarget, strategyId, strategyName, indicatorSnapshot, multitimeframeStatus, predictedScenario } = orderData;
+
+    const {
+      side,
+      ativo = 'WIN',
+      entryPrice,
+      userPlatformStopLoss = null,
+      isStopConfirmedOnPlatform = false,
+      userPlatformTakeProfit = null,
+      strategyId,
+      strategyName,
+      indicatorSnapshot,
+      multitimeframeStatus,
+      predictedScenario
+    } = orderData;
+
     const cfg = this.config[ativo] || this.config.WIN;
+    const defaultTargetDistance = cfg.defaultTargetPoints;
 
-    const stopDistance = cfg.defaultStopLossPoints;
-    const profitDistance = cfg.defaultTakeProfitPoints;
+    // Alvo base de 200 pontos no WIN, respeitando o alvo que o usuário colocar na plataforma
+    const baseTargetPrice = userPlatformTakeProfit || (side === 'BUY' ? entryPrice + defaultTargetDistance : entryPrice - defaultTargetDistance);
 
-    const stopLoss = side === 'BUY' ? entryPrice - stopDistance : entryPrice + stopDistance;
-    const takeProfit = vwapTarget || (side === 'BUY' ? entryPrice + profitDistance : entryPrice - profitDistance);
-
+    // REQUISITO ESTRITO: O agente não define o Stop Loss.
+    // O stop loss é monitorado diretamente da plataforma.
     this.currentPosition = {
       id: `pos-${Date.now()}`,
       side,
       ativo,
       entryPrice,
       currentPrice: entryPrice,
-      contracts,
-      stopLoss,
-      takeProfit,
+      contracts: 1, // REGRA INALTERÁVEL: Máximo 1 contrato por operação
+      // Stop Loss sob controle exclusivo do usuário:
+      userPlatformStopLoss,
+      isStopConfirmedOnPlatform: Boolean(isStopConfirmedOnPlatform),
+      stopLossStatus: isStopConfirmedOnPlatform ? 'CONFIRMADO_NA_PLATAFORMA' : 'AGUARDANDO_CONFIRMACAO_PROFIT',
+      // Gain:
+      baseTargetPrice,
+      userPlatformTakeProfit: baseTargetPrice,
+      targetExtendedByUser: false,
       highestPrice: entryPrice,
       lowestPrice: entryPrice,
-      breakevenHit: false,
-      trailingActive: false,
       openTime: new Date().toISOString(),
       unrealizedPnl: 0,
       points: 0,
@@ -113,15 +146,25 @@ class RiskManager extends EventEmitter {
       predictedScenario: predictedScenario || null
     };
 
+    // Alerta imediato se o stop loss não foi confirmado na plataforma
+    if (!this.currentPosition.isStopConfirmedOnPlatform) {
+      this.emit('stop_unconfirmed_alert', {
+        positionId: this.currentPosition.id,
+        message: 'ALERTA DE SEGURANÇA: Proteção de Stop Loss não confirmada na plataforma ProfitChart! O agente não assume proteção fictícia na memória interna.'
+      });
+    }
+
     this.emit('position_opened', this.currentPosition);
     return this.currentPosition;
   }
 
   /**
-   * Atualiza a posição a cada variação de preço / snapshot técnico
-   * Avalia: Breakeven Automático, Trailing Stop e Zerar Imediato
+   * Atualização contínua da posição:
+   * - NÃO desloca o Stop Loss (proibido breakeven automático ou trailing stop pelo agente).
+   * - Detecta alterações manuais do alvo de gain realizadas pelo usuário no Profit.
+   * - Não encerra compulsoriamente aos 200 pontos se o usuário estendeu o alvo.
    */
-  updatePosition(currentPrice, technicalSnapshot = {}) {
+  updatePosition(currentPrice, platformSnapshot = {}) {
     if (!this.currentPosition) return null;
 
     const pos = this.currentPosition;
@@ -141,47 +184,55 @@ class RiskManager extends EventEmitter {
     pos.points = points;
     pos.unrealizedPnl = points * cfg.pointValue * pos.contracts;
 
-    // 1. REGRA: BREAKEVEN AUTOMÁTICO (+20 a +50 pontos no WIN)
-    if (!pos.breakevenHit && points >= cfg.breakevenTriggerPoints) {
-      pos.breakevenHit = true;
-      // Coloca Stop no preço de entrada (0 a 0)
-      pos.stopLoss = pos.entryPrice;
-      this.emit('breakeven_triggered', {
-        positionId: pos.id,
-        newStopLoss: pos.stopLoss,
-        pointsGain: points,
-        message: `BREAKEVEN ATIVADO (+${points} pts)! Stop Loss ajustado para 0 a 0 (${pos.stopLoss}).`
-      });
+    // Atualização e Monitoramento do Stop Loss do Usuário no Profit
+    if (platformSnapshot.userPlatformStopLoss !== undefined) {
+      pos.userPlatformStopLoss = platformSnapshot.userPlatformStopLoss;
+      pos.isStopConfirmedOnPlatform = true;
+      pos.stopLossStatus = 'CONFIRMADO_NA_PLATAFORMA';
     }
 
-    // 2. REGRA: TRAILING STOP / ESTICAR ALVO NA VWAP BAND
-    if (pos.breakevenHit && points >= cfg.breakevenTriggerPoints * 1.8) {
-      pos.trailingActive = true;
-      if (pos.side === 'BUY') {
-        const potentialNewStop = currentPrice - cfg.trailingStepPoints;
-        if (potentialNewStop > pos.stopLoss) {
-          pos.stopLoss = potentialNewStop;
-          this.emit('trailing_stop_moved', { positionId: pos.id, newStop: pos.stopLoss });
-        }
-      } else {
-        const potentialNewStop = currentPrice + cfg.trailingStepPoints;
-        if (potentialNewStop < pos.stopLoss) {
-          pos.stopLoss = potentialNewStop;
-          this.emit('trailing_stop_moved', { positionId: pos.id, newStop: pos.stopLoss });
-        }
+    // Monitoramento de Alterações Manuais de Alvo de Gain no Profit
+    if (platformSnapshot.userPlatformTakeProfit !== undefined && platformSnapshot.userPlatformTakeProfit !== pos.userPlatformTakeProfit) {
+      const oldTarget = pos.userPlatformTakeProfit;
+      pos.userPlatformTakeProfit = platformSnapshot.userPlatformTakeProfit;
+
+      const isExtended = pos.side === 'BUY'
+        ? pos.userPlatformTakeProfit > oldTarget
+        : pos.userPlatformTakeProfit < oldTarget;
+
+      if (isExtended) {
+        pos.targetExtendedByUser = true;
+        this.emit('target_extended_by_user', {
+          positionId: pos.id,
+          oldTarget,
+          newTarget: pos.userPlatformTakeProfit,
+          message: `O usuário estendeu manualmente o alvo de gain no ProfitChart para ${pos.userPlatformTakeProfit}. O agente não encerrará compulsoriamente nos 200 pontos originais.`
+        });
       }
     }
 
-    // 3. REGRA ESTRITA: O AGENTE NÃO TEM PERMISSÃO DE ENCERRAR OU ZERAR OPERAÇÕES!
-    // Abertura é a única autorização do agente.
-    // Todas as saídas e encerramentos são de controle exclusivo manual do usuário.
-    return { action: 'HOLD', position: pos, userControlsExit: true };
+    // Alerta de proteção: caso a plataforma relate perda de stop
+    if (!pos.isStopConfirmedOnPlatform) {
+      this.emit('stop_unconfirmed_alert', {
+        positionId: pos.id,
+        currentPrice,
+        message: 'ALERTA: Posição aberta sem Stop Loss confirmado no ProfitChart!'
+      });
+    }
+
+    return {
+      action: 'MONITORING',
+      position: pos,
+      userControlsStop: true,
+      stopLossConfirmed: pos.isStopConfirmedOnPlatform,
+      targetExtended: pos.targetExtendedByUser
+    };
   }
 
   /**
-   * Encerra a posição atual e arquiva no histórico
+   * Encerramento da posição: confirmado pela plataforma (ou solicitação explícita do usuário)
    */
-  closePosition(exitPrice, reason = 'Normal') {
+  closePosition(exitPrice, reason = 'Normal', platformConfirmed = true) {
     if (!this.currentPosition) return null;
 
     const pos = this.currentPosition;
@@ -207,20 +258,18 @@ class RiskManager extends EventEmitter {
       closedPnl: pnl,
       closedPoints: points,
       closeReason: reason,
+      platformConfirmed: Boolean(platformConfirmed),
       isWin: pnl > 0
     };
 
     this.tradesHistory.unshift(closedTrade);
     this.currentPosition = null;
-    this.lastTradeTime = Date.now(); // Inicia novo cooldown obrigatório de 2 minutos após encerramento
+    this.lastTradeTime = Date.now(); // Inicia novo cooldown obrigatório de 120 segundos
 
     this.emit('position_closed', closedTrade);
     return closedTrade;
   }
 
-  /**
-   * Resumo de métricas operacionais
-   */
   getTelemetryStats() {
     const totalTrades = this.winCount + this.lossCount;
     const winRate = totalTrades > 0 ? (this.winCount / totalTrades) * 100 : 0;

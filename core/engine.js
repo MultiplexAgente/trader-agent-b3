@@ -75,12 +75,12 @@ class TradingEngine extends EventEmitter {
   }
 
   setupRiskListeners() {
-    riskManager.on('breakeven_triggered', data => {
-      this.log('BREAKEVEN', data.message, 'SUCCESS');
+    riskManager.on('stop_unconfirmed_alert', data => {
+      this.log('ALERTA_SEGURANCA', data.message, 'ERROR');
     });
 
-    riskManager.on('trailing_stop_moved', data => {
-      this.log('TRAILING_STOP', `Stop movido dinamicamente para ${data.newStop} pts.`, 'INFO');
+    riskManager.on('target_extended_by_user', data => {
+      this.log('ALVO_ESTENDIDO', data.message, 'INFO');
     });
 
     riskManager.on('position_closed', trade => {
@@ -89,7 +89,7 @@ class TradingEngine extends EventEmitter {
       this.log('TRADE_FECHADO', `Saída em ${trade.exitPrice} (${pts} pts | R$ ${trade.closedPnl.toFixed(2)}). Motivo: ${trade.closeReason}`, type);
       strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
 
-      // Loop de Aprendizado Contínuo Pós-Trade (Reflexão e Ajuste Sináptico de Pesos)
+      // Loop de Aprendizado Adaptativo Real Pós-Trade (Avaliação individual e fatias estatísticas)
       const lesson = agentLearningMemory.learnFromClosedTrade(trade);
       if (lesson) {
         this.log('APRENDIZADO_CONTINUO', `[Lição #${agentLearningMemory.state.totalTradesLearned}] ${lesson.reflection}`, 'INFO');
