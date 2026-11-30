@@ -1,15 +1,10 @@
 /**
  * run-toro-continuous-runner.js
- * Execução Contínua de Operações no Toro Trader / Simulador Replay 5X
- * 
- * Regras Estritas:
- * 1. Confiabilidade / Probabilidade Mínima: 55.0% (amostra N >= 20)
- * 2. Execução exclusivamente na Conta Simulador (103042061) do Toro Trader
- * 3. Máquina de estados: 1 operação por vez. Proibido disparo simultâneo.
- * 4. Atalhos nativos de hardware: ALT+C (Compra), ALT+V (Venda), ALT+Z (Zerar).
- * 5. Loop contínuo até sinal de pausa (arquivo pause_trading.flag ou interrupção do usuário).
- * 6. Conciliação em tempo real e atualização de relatórios e Git.
+ * STATUS: DESATIVADO E PAUSADO PELO OPERADOR
  */
+
+console.log('MOTOR CONTÍNUO DESATIVADO E PAUSADO PERMANENTEMENTE PELO USUÁRIO.');
+process.exit(0);
 
 const { execSync } = require('child_process');
 const path = require('path');
@@ -186,10 +181,6 @@ async function runContinuous() {
         status: 'CONCLUIDO_COM_SUCESSO',
         screenshots: {
           before: path.basename(snapBefore),
-          filled: path.basename(snapFilled),
-          closed: path.basename(snapClosed)
-        }
-      };
           filled: path.basename(snapFilled),
           closed: path.basename(snapClosed)
         }
