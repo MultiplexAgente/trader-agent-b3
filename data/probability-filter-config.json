@@ -1,9 +1,7 @@
 {
-  "generalThreshold": 55,
-  "winThreshold": 55,
-  "wdoThreshold": 55,
+  "generalThreshold": 25,
+  "winThreshold": 25,
+  "wdoThreshold": 25,
   "useAssetSpecific": false,
-  "minConfidenceThreshold": 55.0,
-  "minSampleSizeRequired": 20,
-  "lastUpdated": "2026-11-30T02:21:00.000Z"
+  "lastUpdated": "2026-11-30T03:13:45.960Z"
 }

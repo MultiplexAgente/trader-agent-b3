@@ -12,7 +12,7 @@
 
 class ContextualTechnicalAnalyzer {
   constructor() {
-    this.minThreshold = 85.0; // Filtro de execução estrito
+    this.minThreshold = 25.0; // Filtro de execução estrito (ajustado para 25%)
   }
 
   // ==========================================

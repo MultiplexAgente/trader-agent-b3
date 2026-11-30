@@ -27,7 +27,7 @@ const TRADES_FILE  = path.join(DATA_DIR, 'trades-history.json');
 
 class StatisticalEngine {
   constructor() {
-    this.minThreshold = 85.0; // 85% mínimo obrigatório
+    this.minThreshold = 25.0; // 25% mínimo configurado
     this.signalsAudit = this.loadJSON(SIGNALS_FILE, []);
     this.tradesHistory = this.loadJSON(TRADES_FILE, []);
     
