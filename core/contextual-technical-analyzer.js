@@ -558,10 +558,67 @@ class ContextualTechnicalAnalyzer {
     // 3. Classificação Qualitativa
     const classification = this.classifyScenario(confluence);
 
-    // 4. Confluência Técnica & Avaliação Probabilística Estatística
-    const favCount = confluence.favorableFactors.length;
-    const totalFactors = Math.max(1, favCount + confluence.contraryFactors.length + confluence.alerts.length);
-    const technicalConfluenceScore = Math.round((favCount / totalFactors) * 100);
+    // 4. Confluência Técnica Ponderada Dinâmica (Pesos Aprendidos pelo Agente)
+    const agentLearningMemory = require('./agent-learning-memory');
+    const dynamicWeights = agentLearningMemory.state.indicatorWeights || {
+      vwapBands: 20, movingAverages: 18, frassonATR: 14, rsi: 14, ravi: 14, deltaVolume: 20
+    };
+
+    let weightedBullScore = 0;
+    let weightedBearScore = 0;
+
+    // 1. VWAP Bands
+    if (readings5m.vwapBands && readings5m.vwapBands.bands) {
+      const v = readings5m.vwapBands.bands.vwap;
+      if (currentPrice > v) weightedBullScore += dynamicWeights.vwapBands;
+      else if (currentPrice < v) weightedBearScore += dynamicWeights.vwapBands;
+      else { weightedBullScore += dynamicWeights.vwapBands * 0.5; weightedBearScore += dynamicWeights.vwapBands * 0.5; }
+    }
+
+    // 2. Médias Móveis (EMA 9 vs EMA 21)
+    if (readings5m.movingAverages) {
+      if (readings5m.movingAverages.ema9 > readings5m.movingAverages.ema21) weightedBullScore += dynamicWeights.movingAverages;
+      else if (readings5m.movingAverages.ema9 < readings5m.movingAverages.ema21) weightedBearScore += dynamicWeights.movingAverages;
+    }
+
+    // 3. Frasson ATR
+    if (readings5m.frassonATR) {
+      if (currentPrice > readings5m.frassonATR.upperBand) weightedBullScore += dynamicWeights.frassonATR;
+      else if (currentPrice < readings5m.frassonATR.lowerBand) weightedBearScore += dynamicWeights.frassonATR;
+      else { weightedBullScore += dynamicWeights.frassonATR * 0.5; weightedBearScore += dynamicWeights.frassonATR * 0.5; }
+    }
+
+    // 4. IFR/RSI (9)
+    if (readings5m.rsi) {
+      if (readings5m.rsi.value <= 30) weightedBullScore += dynamicWeights.rsi;
+      else if (readings5m.rsi.value >= 70) weightedBearScore += dynamicWeights.rsi;
+      else if (readings5m.rsi.value > 50) weightedBullScore += dynamicWeights.rsi * 0.6;
+      else weightedBearScore += dynamicWeights.rsi * 0.6;
+    }
+
+    // 5. RAVI (65,7)
+    if (readings5m.ravi) {
+      if (readings5m.movingAverages && readings5m.movingAverages.ema9 > readings5m.movingAverages.ema21) weightedBullScore += dynamicWeights.ravi;
+      else weightedBearScore += dynamicWeights.ravi;
+    }
+
+    // 6. Volume Delta & Agressão Institucional
+    if (readings2m.delta) {
+      if (readings2m.delta.aggressionRatio >= 55) weightedBullScore += dynamicWeights.deltaVolume;
+      else if (readings2m.delta.aggressionRatio <= 45) weightedBearScore += dynamicWeights.deltaVolume;
+      else { weightedBullScore += dynamicWeights.deltaVolume * 0.5; weightedBearScore += dynamicWeights.deltaVolume * 0.5; }
+    }
+
+    // Incorporação de Zonas Memorizadas pelo Agente
+    const memorizedZones = agentLearningMemory.state.memorizedPriceZones || [];
+    const nearbyZone = memorizedZones.find(z => Math.abs(z.price - currentPrice) <= 25);
+    if (nearbyZone) {
+      if (nearbyZone.type.includes('COMPRA')) weightedBullScore += 8;
+      else if (nearbyZone.type.includes('VENDA')) weightedBearScore += 8;
+    }
+
+    const dominantScore = Math.max(weightedBullScore, weightedBearScore);
+    const technicalConfluenceScore = Math.min(100, Math.round(dominantScore));
 
     // Consulta do limite configurado dinamicamente para o ativo
     const probabilityFilterManager = require('./probability-filter-manager');

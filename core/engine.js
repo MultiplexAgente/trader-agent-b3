@@ -20,6 +20,7 @@ const strategyManager = require('./strategy-manager');
 const macroRadar = require('./macro-radar');
 const riskManager = require('./risk-manager');
 const probabilityFilterManager = require('./probability-filter-manager');
+const agentLearningMemory = require('./agent-learning-memory');
 
 class TradingEngine extends EventEmitter {
   constructor() {
@@ -87,6 +88,12 @@ class TradingEngine extends EventEmitter {
       const pts = trade.closedPoints > 0 ? `+${trade.closedPoints}` : `${trade.closedPoints}`;
       this.log('TRADE_FECHADO', `Saída em ${trade.exitPrice} (${pts} pts | R$ ${trade.closedPnl.toFixed(2)}). Motivo: ${trade.closeReason}`, type);
       strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
+
+      // Loop de Aprendizado Contínuo Pós-Trade (Reflexão e Ajuste Sináptico de Pesos)
+      const lesson = agentLearningMemory.learnFromClosedTrade(trade);
+      if (lesson) {
+        this.log('APRENDIZADO_CONTINUO', `[Lição #${agentLearningMemory.state.totalTradesLearned}] ${lesson.reflection}`, 'INFO');
+      }
     });
   }
 
@@ -276,7 +283,14 @@ class TradingEngine extends EventEmitter {
 
     this.lastEvaluation = technicalReport;
 
-    // 5. Avaliação Controlada dos 3 Setups Quantitativos Validados
+    // Atualização da Memória Cognitiva e Adaptação dos Pesos do Agente
+    agentLearningMemory.updateMarketContext({
+      currentPrice: this.currentPrice,
+      detailedReadings: technicalReport.detailedReadings,
+      confluenceAnalysis: technicalReport.confluenceAnalysis
+    });
+
+    // 5. Avaliação Controlada dos Setups e Confluência Técnica
     const strategyResult = strategyManager.evaluateStrategies({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
@@ -345,6 +359,7 @@ class TradingEngine extends EventEmitter {
       lastEvaluation: this.lastEvaluation,
       strategyStatus: strategyManager.getStatus(),
       probabilityFilter: probabilityFilterManager.getState(),
+      learningState: agentLearningMemory.getDashboardData(),
       auditLogs: this.auditLogs.slice(0, 50),
       timestamp: new Date().toISOString()
     };

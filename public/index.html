@@ -85,6 +85,11 @@
       <span>Rotina Pré-Operacional & Calendário</span>
       <span class="tab-count-pill" id="pill-routine-count">5/5</span>
     </button>
+    <button class="nav-tab" data-tab="tab-learning">
+      <i data-lucide="cpu"></i>
+      <span>Memória & Aprendizado Cognitivo</span>
+      <span class="tab-bias-pill" id="pill-learning-status">Aprendendo</span>
+    </button>
   </div>
 
   <!-- CONTEÚDO PRINCIPAL: ABA 1 (VISÃO OPERACIONAL) -->
@@ -662,6 +667,110 @@
               <!-- Renderizado dinamicamente -->
             </tbody>
           </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTEÚDO: ABA 5 (MEMÓRIA & APRENDIZADO COGNITIVO DO AGENTE) -->
+  <section id="tab-learning" class="tab-pane">
+    <div class="learning-container">
+      <!-- HEADER COGNITIVO -->
+      <div class="learning-header-grid">
+        <div class="learning-stat-card">
+          <div class="stat-card-top">
+            <span class="stat-label">Regime de Mercado Ativo</span>
+            <i data-lucide="activity"></i>
+          </div>
+          <div class="stat-big-val text-accent" id="learn-active-regime">CONSOLIDAÇÃO LATERAL</div>
+          <div class="stat-sub-val" id="learn-regime-desc">Adaptação automática para reversão à média e suporte/resistência</div>
+        </div>
+
+        <div class="learning-stat-card">
+          <div class="stat-card-top">
+            <span class="stat-label">Confiança Cognitiva do Agente</span>
+            <i data-lucide="shield-check"></i>
+          </div>
+          <div class="stat-big-val" id="learn-confidence">75.0%</div>
+          <div class="stat-sub-val">Clareza contextual baseada em confluência multitemporal</div>
+        </div>
+
+        <div class="learning-stat-card">
+          <div class="stat-card-top">
+            <span class="stat-label">Lições & Reflexões Acumuladas</span>
+            <i data-lucide="book-open"></i>
+          </div>
+          <div class="stat-big-val" id="learn-total-lessons">0</div>
+          <div class="stat-sub-val">Auto-ajuste sináptico de parâmetros pós-trade</div>
+        </div>
+
+        <div class="learning-stat-card">
+          <div class="stat-card-top">
+            <span class="stat-label">Zonas Institucionais Memorizadas</span>
+            <i data-lucide="database"></i>
+          </div>
+          <div class="stat-big-val" id="learn-total-zones">0</div>
+          <div class="stat-sub-val">Níveis com absorção de fluxo ativo detectada</div>
+        </div>
+      </div>
+
+      <!-- CORPO PRINCIPAL DO APRENDIZADO -->
+      <div class="learning-content-grid">
+        <!-- COLUNA 1: PESOS DINÂMICOS DOS 6 INDICADORES -->
+        <div class="learning-card">
+          <div class="card-header">
+            <div class="card-title">
+              <i data-lucide="sliders"></i>
+              <span>Ponderação Adaptativa dos 6 Indicadores (Pesos em Tempo Real)</span>
+            </div>
+            <span class="badge-auto-learn">Auto-Calibrado</span>
+          </div>
+          <p class="learning-card-desc">
+            O agente não utiliza regras fixas engessadas. Os pesos dos indicadores aumentam ou diminuem continuamente de acordo com o regime detectado e os resultados auferidos no pregão:
+          </p>
+
+          <div class="dynamic-weights-list" id="dynamic-weights-container">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+        <!-- COLUNA 2: ZONAS DE PREÇO MEMORIZADAS -->
+        <div class="learning-card">
+          <div class="card-header">
+            <div class="card-title">
+              <i data-lucide="target"></i>
+              <span>Memória Episódica de Preço (Defesa & Absorção B3)</span>
+            </div>
+            <span class="badge-memory-count" id="badge-zones-count">0 zonas</span>
+          </div>
+          <p class="learning-card-desc">
+            Zonas de briga onde os grandes players absorveram lotes agressivos durante a sessão. O agente consulta essas zonas antes de validar novas entradas:
+          </p>
+
+          <div class="memorized-zones-list" id="memorized-zones-container">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO INFERIOR: DIÁRIO DE AUTO-REFLEXÕES PÓS-TRADE -->
+      <div class="learning-card full-width-card">
+        <div class="card-header">
+          <div class="card-title">
+            <i data-lucide="file-text"></i>
+            <span>Diário Cognitivo do Agente: Auto-Reflexões e Lições Aprendidas no Pregão</span>
+          </div>
+          <button id="btn-reset-memory" class="btn-secondary" title="Reinicializar memória sináptica">
+            <i data-lucide="rotate-ccw"></i>
+            <span>Reiniciar Memória</span>
+          </button>
+        </div>
+        <p class="learning-card-desc">
+          A cada encerramento de operação (gain ou loss), o agente executa uma retrospectiva causal, diagnosticando se o mercado respeitou o fluxo ou sofreu exaustão, calibrando a sensibilidade para as próximas entradas:
+        </p>
+
+        <div class="learning-journal-feed" id="learning-journal-container">
+          <!-- Renderizado dinamicamente -->
         </div>
       </div>
     </div>

@@ -240,6 +240,16 @@ function bindUIEvents() {
       }
     })
     .catch(() => {});
+
+  // 8. Botão de Reset da Memória Cognitiva do Agente
+  const btnResetMem = document.getElementById('btn-reset-memory');
+  if (btnResetMem) {
+    btnResetMem.addEventListener('click', async () => {
+      if (confirm('Deseja realmente reinicializar a memória de mercado e aprendizado do agente?')) {
+        await fetch('/api/agent/learning/reset', { method: 'POST' });
+      }
+    });
+  }
 }
 
 function refreshScreenPreview() {
@@ -500,6 +510,11 @@ function renderState(state) {
     renderAuditLogs(state.auditLogs);
   }
 
+  // 7. Memória & Aprendizado Cognitivo do Agente
+  if (state.learningState) {
+    renderLearningState(state.learningState);
+  }
+
   lucide.createIcons();
 }
 
@@ -631,4 +646,116 @@ function appendLogEntry(l) {
     <span class="log-msg">${l.message}</span>
   `;
   terminal.insertBefore(row, terminal.firstChild);
+}
+
+function renderLearningState(learning) {
+  if (!learning) return;
+
+  const regimeEl = document.getElementById('learn-active-regime');
+  const regimeDescEl = document.getElementById('learn-regime-desc');
+  const confEl = document.getElementById('learn-confidence');
+  const lessonsEl = document.getElementById('learn-total-lessons');
+  const zonesEl = document.getElementById('learn-total-zones');
+  const badgeZonesEl = document.getElementById('badge-zones-count');
+  const pillStatusEl = document.getElementById('pill-learning-status');
+
+  if (regimeEl) {
+    const formattedRegime = (learning.activeRegime || 'CONSOLIDACAO_LATERAL').replace(/_/g, ' ');
+    regimeEl.textContent = formattedRegime;
+  }
+
+  if (regimeDescEl) {
+    const r = learning.activeRegime;
+    if (r === 'TENDENCIA_ALTA') regimeDescEl.textContent = 'Fluxo comprador dominante (MM9 > MM21 & ADX forte). Pesos de Delta e Médias ampliados.';
+    else if (r === 'TENDENCIA_BAIXA') regimeDescEl.textContent = 'Pressão vendedora institucional ativa. Pesos de Delta e Médias em máxima sensibilidade.';
+    else if (r === 'ROMPIMENTO_EXPANSAO') regimeDescEl.textContent = 'Expansão de volatilidade fora de VAH/VAL. Frasson ATR e Delta comandam a leitura.';
+    else regimeDescEl.textContent = 'Mercado lateral em equilíbrio. VWAP Bands e RSI têm maior relevância para reversões.';
+  }
+
+  if (confEl) confEl.textContent = `${learning.epistemicConfidence ? learning.epistemicConfidence.toFixed(1) : '75.0'}%`;
+  if (lessonsEl) lessonsEl.textContent = learning.totalTradesLearned || (learning.learningJournal ? learning.learningJournal.length : 0);
+  if (zonesEl) zonesEl.textContent = learning.memorizedPriceZones ? learning.memorizedPriceZones.length : 0;
+  if (badgeZonesEl) badgeZonesEl.textContent = `${learning.memorizedPriceZones ? learning.memorizedPriceZones.length : 0} zonas`;
+  if (pillStatusEl) pillStatusEl.textContent = learning.cognitiveStatus ? 'Ativo' : 'Calibrando';
+
+  // Renderiza pesos dinâmicos dos 6 indicadores
+  const weightsContainer = document.getElementById('dynamic-weights-container');
+  if (weightsContainer && learning.indicatorWeights) {
+    const w = learning.indicatorWeights;
+    const indicatorLabels = {
+      vwapBands: 'VWAP Bands (±1, ±2, ±3)',
+      movingAverages: 'Médias Móveis (EMA 9 / 21)',
+      frassonATR: 'Frasson ATR (Volatilidade)',
+      rsi: 'IFR / RSI [9] (Exaustão)',
+      ravi: 'RAVI (65,7) (Tendência)',
+      deltaVolume: 'Volume Delta & Agressão'
+    };
+
+    weightsContainer.innerHTML = Object.keys(indicatorLabels).map(key => {
+      const val = w[key] !== undefined ? w[key] : 16.6;
+      return `
+        <div class="weight-row">
+          <div class="weight-row-header">
+            <span>${indicatorLabels[key]}</span>
+            <span class="weight-val">${val.toFixed(1)}%</span>
+          </div>
+          <div class="weight-bar-bg">
+            <div class="weight-bar-fill" style="width: ${Math.min(100, val * 2.5)}%;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Renderiza zonas de preço memorizadas
+  const zonesContainer = document.getElementById('memorized-zones-container');
+  if (zonesContainer) {
+    const zones = learning.memorizedPriceZones || [];
+    if (zones.length === 0) {
+      zonesContainer.innerHTML = '<div style="color:#64748b; font-size:12px; padding:10px;">Nenhuma zona extrema absorvida ainda nesta sessão. O agente mapeia absorções conforme ocorrem.</div>';
+    } else {
+      zonesContainer.innerHTML = zones.map(z => {
+        const isCompra = z.type.includes('COMPRA');
+        const tagClass = isCompra ? 'compra' : 'venda';
+        const tagText = isCompra ? 'Suporte Institucional' : 'Resistência Defendida';
+        const timeStr = z.lastSeen ? new Date(z.lastSeen).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '--';
+        return `
+          <div class="zone-row">
+            <div class="zone-left">
+              <span class="zone-tag ${tagClass}">${tagText}</span>
+              <span class="zone-price">${z.price} pts</span>
+            </div>
+            <div class="zone-right">
+              <span>Testes: <span class="zone-touches">${z.touchCount}x</span></span>
+              <span>Último: ${timeStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Renderiza diário cognitivo de auto-reflexões
+  const journalContainer = document.getElementById('learning-journal-container');
+  if (journalContainer) {
+    const journal = learning.learningJournal || [];
+    if (journal.length === 0) {
+      journalContainer.innerHTML = '<div style="color:#64748b; font-size:12px; padding:10px;">Nenhuma reflexão pós-trade registrada ainda. As lições são gravadas a cada encerramento.</div>';
+    } else {
+      journalContainer.innerHTML = journal.map(item => {
+        const timeStr = new Date(item.timestamp).toLocaleTimeString('pt-BR');
+        const outcomeClass = item.isWin === true ? 'win' : (item.isWin === false ? 'loss' : '');
+        return `
+          <div class="journal-entry ${outcomeClass}">
+            <div class="journal-entry-header">
+              <span class="journal-entry-title">${item.title || (item.isWin ? 'Lição Pós-Trade: Ganho Consolidado' : (item.isWin === false ? 'Lição Pós-Trade: Ajuste Defensivo' : 'Registro de Inicialização'))}</span>
+              <span class="journal-entry-time">${timeStr}</span>
+            </div>
+            <div class="journal-reflection">${item.reflection}</div>
+            ${item.impact ? `<div class="journal-impact">${item.impact}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+  }
 }

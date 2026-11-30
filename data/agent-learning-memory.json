@@ -1,0 +1,95 @@
+{
+  "version": "2.0.0",
+  "lastUpdated": "2026-11-30T03:34:32.842Z",
+  "cognitiveStatus": "APRENDENDO_ATIVAMENTE",
+  "indicatorWeights": {
+    "vwapBands": 20,
+    "movingAverages": 18,
+    "frassonATR": 14,
+    "rsi": 14,
+    "ravi": 14,
+    "deltaVolume": 20
+  },
+  "indicatorStats": {
+    "vwapBands": {
+      "correctCalls": 0,
+      "totalCalls": 0,
+      "currentEfficacy": 72
+    },
+    "movingAverages": {
+      "correctCalls": 0,
+      "totalCalls": 0,
+      "currentEfficacy": 68
+    },
+    "frassonATR": {
+      "correctCalls": 0,
+      "totalCalls": 0,
+      "currentEfficacy": 70
+    },
+    "rsi": {
+      "correctCalls": 0,
+      "totalCalls": 0,
+      "currentEfficacy": 65
+    },
+    "ravi": {
+      "correctCalls": 0,
+      "totalCalls": 0,
+      "currentEfficacy": 67
+    },
+    "deltaVolume": {
+      "correctCalls": 0,
+      "totalCalls": 0,
+      "currentEfficacy": 76
+    }
+  },
+  "regimeMemory": {
+    "TENDENCIA_ALTA": {
+      "observedTicks": 0,
+      "tradesExecuted": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRate": 0,
+      "dominantIndicator": "deltaVolume"
+    },
+    "TENDENCIA_BAIXA": {
+      "observedTicks": 0,
+      "tradesExecuted": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRate": 0,
+      "dominantIndicator": "movingAverages"
+    },
+    "CONSOLIDACAO_LATERAL": {
+      "observedTicks": 0,
+      "tradesExecuted": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRate": 0,
+      "dominantIndicator": "vwapBands"
+    },
+    "ROMPIMENTO_EXPANSAO": {
+      "observedTicks": 0,
+      "tradesExecuted": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRate": 0,
+      "dominantIndicator": "frassonATR"
+    }
+  },
+  "activeRegime": "CONSOLIDACAO_LATERAL",
+  "epistemicConfidence": 75,
+  "memorizedPriceZones": [],
+  "learningJournal": [
+    {
+      "id": "lesson-init",
+      "timestamp": "2026-11-30T03:34:32.842Z",
+      "tradeId": null,
+      "type": "SISTEMA_INICIADO",
+      "title": "Agente Trader Autônomo com Aprendizado Contínuo Inicializado",
+      "reflection": "Memória sináptica e matriz de pesos ponderados ativadas. O agente agora rastreia a eficácia de cada um dos 6 indicadores em tempo real.",
+      "impact": "Pesos calibrados no padrão institucional inicial."
+    }
+  ],
+  "totalTradesLearned": 0,
+  "accumulatedInsights": 1
+}

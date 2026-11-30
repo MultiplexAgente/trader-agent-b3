@@ -15,6 +15,7 @@ const macroRadar = require('./core/macro-radar');
 const riskManager = require('./core/risk-manager');
 const statisticalEngine = require('./core/statistical-engine');
 const probabilityFilterManager = require('./core/probability-filter-manager');
+const agentLearningMemory = require('./core/agent-learning-memory');
 
 const app = express();
 const server = http.createServer(app);
@@ -183,6 +184,18 @@ app.post('/api/probability-filter', (req, res) => {
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
+});
+
+// --- APRENDIZADO CONTÍNUO & MEMÓRIA DO AGENTE ---
+app.get('/api/agent/learning', (req, res) => {
+  res.json(agentLearningMemory.getDashboardData());
+});
+
+app.post('/api/agent/learning/reset', (req, res) => {
+  agentLearningMemory.state = agentLearningMemory.loadMemory();
+  engine.log('MEMORIA_RESET', 'Memória sináptica e diário de aprendizado do agente reinicializados.', 'INFO');
+  broadcastTelemetry();
+  res.json({ success: true, message: 'Memória reinicializada' });
 });
 
 // --- ESTATÍSTICAS E AUDITORIA DE SINAIS ---
