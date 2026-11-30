@@ -247,4 +247,5 @@ server.listen(PORT, async () => {
   console.log(`=======================================================`);
 
   await engine.initialize();
+  engine.start();
 });
