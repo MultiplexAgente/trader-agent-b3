@@ -1,45 +1,63 @@
 {
-  "version": "2.0.0",
-  "lastUpdated": "2026-11-30T03:48:09.130Z",
+  "version": "3.0.0",
+  "lastUpdated": "2026-11-30T04:08:03.161Z",
   "cognitiveStatus": "APRENDENDO_ATIVAMENTE",
   "indicatorWeights": {
-    "vwapBands": 14,
-    "movingAverages": 13,
-    "frassonATR": 21,
-    "rsi": 9,
+    "vwapBands": 20,
+    "movingAverages": 18,
+    "frassonATR": 14,
+    "rsi": 14,
     "ravi": 14,
-    "deltaVolume": 29
+    "deltaVolume": 20
   },
   "indicatorStats": {
     "vwapBands": {
-      "correctCalls": 0,
+      "helpedTrades": 0,
+      "hurtTrades": 0,
+      "neutralTrades": 0,
       "totalCalls": 0,
-      "currentEfficacy": 72
+      "currentEfficacy": 72,
+      "recentTrend": "ESTAVEL"
     },
     "movingAverages": {
-      "correctCalls": 0,
+      "helpedTrades": 0,
+      "hurtTrades": 0,
+      "neutralTrades": 0,
       "totalCalls": 0,
-      "currentEfficacy": 68
+      "currentEfficacy": 68,
+      "recentTrend": "ESTAVEL"
     },
     "frassonATR": {
-      "correctCalls": 0,
+      "helpedTrades": 0,
+      "hurtTrades": 0,
+      "neutralTrades": 0,
       "totalCalls": 0,
-      "currentEfficacy": 70
+      "currentEfficacy": 70,
+      "recentTrend": "ESTAVEL"
     },
     "rsi": {
-      "correctCalls": 0,
+      "helpedTrades": 0,
+      "hurtTrades": 0,
+      "neutralTrades": 0,
       "totalCalls": 0,
-      "currentEfficacy": 65
+      "currentEfficacy": 65,
+      "recentTrend": "ESTAVEL"
     },
     "ravi": {
-      "correctCalls": 0,
+      "helpedTrades": 0,
+      "hurtTrades": 0,
+      "neutralTrades": 0,
       "totalCalls": 0,
-      "currentEfficacy": 67
+      "currentEfficacy": 67,
+      "recentTrend": "ESTAVEL"
     },
     "deltaVolume": {
-      "correctCalls": 0,
+      "helpedTrades": 0,
+      "hurtTrades": 0,
+      "neutralTrades": 0,
       "totalCalls": 0,
-      "currentEfficacy": 76
+      "currentEfficacy": 76,
+      "recentTrend": "ESTAVEL"
     }
   },
   "regimeMemory": {
@@ -49,7 +67,15 @@
       "wins": 0,
       "losses": 0,
       "winRate": 0,
-      "dominantIndicator": "deltaVolume"
+      "bestCombinations": [
+        "deltaVolume + movingAverages",
+        "movingAverages + ravi"
+      ],
+      "dominantIndicators": [
+        "deltaVolume",
+        "movingAverages",
+        "ravi"
+      ]
     },
     "TENDENCIA_BAIXA": {
       "observedTicks": 0,
@@ -57,7 +83,15 @@
       "wins": 0,
       "losses": 0,
       "winRate": 0,
-      "dominantIndicator": "movingAverages"
+      "bestCombinations": [
+        "deltaVolume + movingAverages",
+        "movingAverages + ravi"
+      ],
+      "dominantIndicators": [
+        "deltaVolume",
+        "movingAverages",
+        "ravi"
+      ]
     },
     "CONSOLIDACAO_LATERAL": {
       "observedTicks": 0,
@@ -65,31 +99,109 @@
       "wins": 0,
       "losses": 0,
       "winRate": 0,
-      "dominantIndicator": "vwapBands"
+      "bestCombinations": [
+        "vwapBands + rsi",
+        "frassonATR + vwapBands"
+      ],
+      "dominantIndicators": [
+        "vwapBands",
+        "rsi",
+        "frassonATR"
+      ]
     },
     "ROMPIMENTO_EXPANSAO": {
-      "observedTicks": 10,
+      "observedTicks": 0,
       "tradesExecuted": 0,
       "wins": 0,
       "losses": 0,
       "winRate": 0,
-      "dominantIndicator": "frassonATR"
+      "bestCombinations": [
+        "deltaVolume + frassonATR",
+        "deltaVolume + vwapBands"
+      ],
+      "dominantIndicators": [
+        "deltaVolume",
+        "frassonATR"
+      ]
+    },
+    "REVERSAO_EXAUSTAO": {
+      "observedTicks": 0,
+      "tradesExecuted": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRate": 0,
+      "bestCombinations": [
+        "rsi + vwapBands",
+        "frassonATR + deltaVolume"
+      ],
+      "dominantIndicators": [
+        "rsi",
+        "vwapBands",
+        "deltaVolume"
+      ]
     }
   },
-  "activeRegime": "ROMPIMENTO_EXPANSAO",
-  "epistemicConfidence": 46,
+  "activeRegime": "CONSOLIDACAO_LATERAL",
+  "multitimeframeMemory": {
+    "activeAlignment": "PARCIALMENTE_ALINHADO",
+    "patterns": {
+      "ALINHAMENTO_TOTAL_15_5_2": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "winRate": 0,
+        "avgGainPoints": 0
+      },
+      "PULLBACK_2M_COM_15_5_ALINHADOS": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "winRate": 0,
+        "avgGainPoints": 0
+      },
+      "DIVERGENCIA_MACRO_15M": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "winRate": 0,
+        "stopsAnticipated": 0
+      },
+      "CONSOLIDACAO_15M_ROMPE_5M": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "winRate": 0,
+        "falseBreakoutsAvoided": 0
+      }
+    }
+  },
   "memorizedPriceZones": [],
   "learningJournal": [
     {
       "id": "lesson-init",
-      "timestamp": "2026-11-30T03:34:32.842Z",
+      "timestamp": "2026-11-30T04:08:03.160Z",
       "tradeId": null,
       "type": "SISTEMA_INICIADO",
-      "title": "Agente Trader Autônomo com Aprendizado Contínuo Inicializado",
-      "reflection": "Memória sináptica e matriz de pesos ponderados ativadas. O agente agora rastreia a eficácia de cada um dos 6 indicadores em tempo real.",
-      "impact": "Pesos calibrados no padrão institucional inicial."
+      "title": "Agente Cognitivo B3 Inicializado com Aprendizado em 5 Dimensões",
+      "reflection": "Memória episódica ativada para Indicadores, Regimes, Multi-Timeframe, Zonas de Preço e Análise Pós-Operação com Rastreamento Contrafatual.",
+      "impact": "Modelos e pesos calibrados para alvo e stop de 200 pontos no WIN."
     }
   ],
+  "shadowTracking": {
+    "activeShadowTrades": [],
+    "completedShadowTrades": [],
+    "metrics": {
+      "totalBlocked": 0,
+      "falseNegatives": 0,
+      "filtersSavedStop": 0,
+      "neutralExpired": 0,
+      "excessiveConservatismRate": 0,
+      "conservatismStatus": "EQUILIBRADO",
+      "advice": "Aguardando amostragem de oportunidades bloqueadas para calibrar conservadorismo."
+    }
+  },
+  "epistemicConfidence": 75,
   "totalTradesLearned": 0,
-  "accumulatedInsights": 1
+  "accumulatedInsights": 1,
+  "fiveDimensions": true
 }

@@ -653,12 +653,15 @@ function renderLearningState(learning) {
 
   const regimeEl = document.getElementById('learn-active-regime');
   const regimeDescEl = document.getElementById('learn-regime-desc');
-  const confEl = document.getElementById('learn-confidence');
-  const lessonsEl = document.getElementById('learn-total-lessons');
+  const mtfEl = document.getElementById('learn-mtf-status');
+  const mtfDescEl = document.getElementById('learn-mtf-desc');
+  const conservStatusEl = document.getElementById('learn-conservatism-status');
+  const conservRateEl = document.getElementById('learn-conservatism-rate');
   const zonesEl = document.getElementById('learn-total-zones');
   const badgeZonesEl = document.getElementById('badge-zones-count');
   const pillStatusEl = document.getElementById('pill-learning-status');
 
+  // 1. Dimensão 2: Regimes
   if (regimeEl) {
     const formattedRegime = (learning.activeRegime || 'CONSOLIDACAO_LATERAL').replace(/_/g, ' ');
     regimeEl.textContent = formattedRegime;
@@ -666,22 +669,93 @@ function renderLearningState(learning) {
 
   if (regimeDescEl) {
     const r = learning.activeRegime;
-    if (r === 'TENDENCIA_ALTA') regimeDescEl.textContent = 'Fluxo comprador dominante (MM9 > MM21 & ADX forte). Pesos de Delta e Médias ampliados.';
-    else if (r === 'TENDENCIA_BAIXA') regimeDescEl.textContent = 'Pressão vendedora institucional ativa. Pesos de Delta e Médias em máxima sensibilidade.';
-    else if (r === 'ROMPIMENTO_EXPANSAO') regimeDescEl.textContent = 'Expansão de volatilidade fora de VAH/VAL. Frasson ATR e Delta comandam a leitura.';
-    else regimeDescEl.textContent = 'Mercado lateral em equilíbrio. VWAP Bands e RSI têm maior relevância para reversões.';
+    if (r === 'TENDENCIA_ALTA') regimeDescEl.textContent = 'Fluxo comprador dominante (MM9 > MM21 & ADX forte). Delta e Médias ampliados.';
+    else if (r === 'TENDENCIA_BAIXA') regimeDescEl.textContent = 'Pressão vendedora institucional ativa. Delta e Médias em máxima sensibilidade.';
+    else if (r === 'ROMPIMENTO_EXPANSAO') regimeDescEl.textContent = 'Expansão fora de VAH/VAL. Frasson ATR e Delta comandam a leitura.';
+    else if (r === 'REVERSAO_EXAUSTAO') regimeDescEl.textContent = 'Preço em banda extrema ou RSI em sobrecompra/sobrevenda. VWAP e RSI prioritários.';
+    else regimeDescEl.textContent = 'Mercado lateral em equilíbrio. VWAP Bands e RSI operando reversões à média.';
   }
 
-  if (confEl) confEl.textContent = `${learning.epistemicConfidence ? learning.epistemicConfidence.toFixed(1) : '75.0'}%`;
-  if (lessonsEl) lessonsEl.textContent = learning.totalTradesLearned || (learning.learningJournal ? learning.learningJournal.length : 0);
+  // 2. Dimensão 3: Contexto Multitemporal
+  if (mtfEl && learning.multitimeframeMemory) {
+    const mtfAlign = learning.multitimeframeMemory.activeAlignment || 'ALINHAMENTO_TOTAL_15_5_2';
+    mtfEl.textContent = mtfAlign.replace(/_/g, ' ');
+    if (mtfAlign.includes('TOTAL')) mtfEl.style.color = '#10b981';
+    else if (mtfAlign.includes('DIVERGENCIA')) mtfEl.style.color = '#ef4444';
+    else mtfEl.style.color = '#f59e0b';
+  }
+
+  if (mtfDescEl && learning.multitimeframeMemory) {
+    const mtfAlign = learning.multitimeframeMemory.activeAlignment || '';
+    if (mtfAlign.includes('TOTAL')) mtfDescEl.textContent = '15M, 5M e 2M confluem na mesma direção técnica.';
+    else if (mtfAlign.includes('PULLBACK')) mtfDescEl.textContent = '15M e 5M em tendência com 2M fazendo respiro/pullback saudável.';
+    else if (mtfAlign.includes('DIVERGENCIA_MACRO')) mtfDescEl.textContent = 'Alerta: 5M e 2M operando contra a tendência do 15M (risco aumentado).';
+    else mtfDescEl.textContent = 'Oscilação dentro da consolidação do gráfico de 15 minutos.';
+  }
+
+  // 3. Shadow Tracking & Conservadorismo
+  const shadow = learning.shadowTracking || {};
+  const shadowMetrics = shadow.metrics || {};
+
+  if (conservStatusEl) {
+    const st = shadowMetrics.conservatismStatus || 'EQUILIBRADO';
+    conservStatusEl.textContent = st.replace(/_/g, ' ');
+    if (st === 'EXCESSIVAMENTE_CONSERVADOR') conservStatusEl.className = 'stat-big-val text-warning';
+    else if (st === 'FILTRO_MUITO_EFICIENTE') conservStatusEl.className = 'stat-big-val text-success';
+    else conservStatusEl.className = 'stat-big-val text-accent';
+  }
+
+  if (conservRateEl) {
+    conservRateEl.textContent = `${shadowMetrics.excessiveConservatismRate ? shadowMetrics.excessiveConservatismRate.toFixed(1) : '0.0'}% falsos negativos`;
+  }
+
+  const sTotal = document.getElementById('shadow-total-blocked');
+  const sStops = document.getElementById('shadow-saved-stops');
+  const sFalseNeg = document.getElementById('shadow-false-negatives');
+  const sAdvHeadline = document.getElementById('shadow-advice-headline');
+  const sAdvDetail = document.getElementById('shadow-advice-detail');
+
+  if (sTotal) sTotal.textContent = shadowMetrics.totalBlocked || 0;
+  if (sStops) sStops.textContent = shadowMetrics.filtersSavedStop || 0;
+  if (sFalseNeg) sFalseNeg.textContent = shadowMetrics.falseNegatives || 0;
+  if (sAdvHeadline) sAdvHeadline.textContent = (shadowMetrics.conservatismStatus || 'CALIBRADO').replace(/_/g, ' ');
+  if (sAdvDetail) sAdvDetail.textContent = shadowMetrics.advice || 'Aguardando mais amostras de bloqueio.';
+
+  // Shadow trades ativos
+  const shadowActiveCont = document.getElementById('shadow-active-container');
+  if (shadowActiveCont) {
+    const act = shadow.activeTrades || [];
+    if (act.length === 0) {
+      shadowActiveCont.innerHTML = '<div style="color:#64748b; font-size:11px; padding:4px 0;">Nenhuma oportunidade bloqueada sob monitoramento no momento.</div>';
+    } else {
+      shadowActiveCont.innerHTML = act.map(s => {
+        const isBuy = s.side === 'BUY';
+        const sideColor = isBuy ? '#10b981' : '#ef4444';
+        return `
+          <div style="background:#0f172a; padding:6px 10px; border-radius:4px; font-size:12px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center; border-left:3px solid ${sideColor};">
+            <div>
+              <strong style="color:${sideColor};">${s.side}</strong> em <strong>${s.entryPrice}</strong>
+              <span style="color:#64748b; margin-left:8px;">[Alvo: ${s.targetPrice} | Stop: ${s.stopPrice}]</span>
+            </div>
+            <div style="color:#94a3b8; font-size:11px;">
+              <span>Vela #${s.candlesMonitored} | Max Fav: +${s.maxFavorableExcursion} pts | Adv: -${s.maxAdverseExcursion} pts</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
   if (zonesEl) zonesEl.textContent = learning.memorizedPriceZones ? learning.memorizedPriceZones.length : 0;
   if (badgeZonesEl) badgeZonesEl.textContent = `${learning.memorizedPriceZones ? learning.memorizedPriceZones.length : 0} zonas`;
   if (pillStatusEl) pillStatusEl.textContent = learning.cognitiveStatus ? 'Ativo' : 'Calibrando';
 
-  // Renderiza pesos dinâmicos dos 6 indicadores
+  // 4. Dimensão 1: Pesos Dinâmicos e Eficácia dos 6 Indicadores
   const weightsContainer = document.getElementById('dynamic-weights-container');
   if (weightsContainer && learning.indicatorWeights) {
     const w = learning.indicatorWeights;
+    const stats = learning.indicatorStats || {};
+
     const indicatorLabels = {
       vwapBands: 'VWAP Bands (±1, ±2, ±3)',
       movingAverages: 'Médias Móveis (EMA 9 / 21)',
@@ -693,11 +767,19 @@ function renderLearningState(learning) {
 
     weightsContainer.innerHTML = Object.keys(indicatorLabels).map(key => {
       const val = w[key] !== undefined ? w[key] : 16.6;
+      const st = stats[key] || { helpedTrades: 0, hurtTrades: 0, currentEfficacy: 70.0, recentTrend: 'ESTAVEL' };
+      const eff = st.currentEfficacy !== undefined ? st.currentEfficacy : 70.0;
+      const effColor = eff >= 68 ? '#10b981' : (eff < 50 ? '#ef4444' : '#f59e0b');
+
       return `
         <div class="weight-row">
           <div class="weight-row-header">
             <span>${indicatorLabels[key]}</span>
-            <span class="weight-val">${val.toFixed(1)}%</span>
+            <div style="display:flex; gap:12px; align-items:center;">
+              <span style="font-size:11px; color:#94a3b8;">Ajudou: <strong style="color:#10b981;">${st.helpedTrades || 0}</strong> | Prejudicou: <strong style="color:#ef4444;">${st.hurtTrades || 0}</strong></span>
+              <span style="font-size:11px; color:${effColor}; font-weight:600;">Eficácia: ${eff.toFixed(1)}%</span>
+              <span class="weight-val">${val.toFixed(1)}%</span>
+            </div>
           </div>
           <div class="weight-bar-bg">
             <div class="weight-bar-fill" style="width: ${Math.min(100, val * 2.5)}%;"></div>
@@ -707,23 +789,30 @@ function renderLearningState(learning) {
     }).join('');
   }
 
-  // Renderiza zonas de preço memorizadas
+  // 5. Dimensão 4: Zonas de Preço Memorizadas (Absorção, Rejeição, Falsos Rompimentos)
   const zonesContainer = document.getElementById('memorized-zones-container');
   if (zonesContainer) {
     const zones = learning.memorizedPriceZones || [];
     if (zones.length === 0) {
-      zonesContainer.innerHTML = '<div style="color:#64748b; font-size:12px; padding:10px;">Nenhuma zona extrema absorvida ainda nesta sessão. O agente mapeia absorções conforme ocorrem.</div>';
+      zonesContainer.innerHTML = '<div style="color:#64748b; font-size:12px; padding:10px;">Nenhuma zona extrema absorvida ainda nesta sessão. O agente mapeia absorções e rejeições em tempo real.</div>';
     } else {
       zonesContainer.innerHTML = zones.map(z => {
-        const isCompra = z.type.includes('COMPRA');
+        const isCompra = (z.type && z.type.includes('COMPRA')) || (z.type && z.type.includes('SUPORTE'));
         const tagClass = isCompra ? 'compra' : 'venda';
         const tagText = isCompra ? 'Suporte Institucional' : 'Resistência Defendida';
+
+        let statusBadge = '<span style="color:#10b981; font-size:10px;">ABSORÇÃO ATIVA</span>';
+        if (z.status === 'REJEICAO_CONFIRMADA') statusBadge = '<span style="color:#38bdf8; font-size:10px;">REJEIÇÃO CONFIRMADA</span>';
+        else if (z.status === 'FALSO_ROMPIMENTO') statusBadge = '<span style="color:#f59e0b; font-size:10px;">FALSO ROMPIMENTO</span>';
+        else if (z.status === 'ZONA_ROMPIDA_INVALIDADA') statusBadge = '<span style="color:#64748b; font-size:10px;">INVALIDADA / ROMPIDA</span>';
+
         const timeStr = z.lastSeen ? new Date(z.lastSeen).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '--';
         return `
-          <div class="zone-row">
+          <div class="zone-row" style="${z.isStillValid === false ? 'opacity:0.5;' : ''}">
             <div class="zone-left">
               <span class="zone-tag ${tagClass}">${tagText}</span>
               <span class="zone-price">${z.price} pts</span>
+              ${statusBadge}
             </div>
             <div class="zone-right">
               <span>Testes: <span class="zone-touches">${z.touchCount}x</span></span>
@@ -735,20 +824,22 @@ function renderLearningState(learning) {
     }
   }
 
-  // Renderiza diário cognitivo de auto-reflexões
+  // 6. Dimensão 5: Diário Cognitivo de Auto-Reflexões Pós-Trade e Lições
   const journalContainer = document.getElementById('learning-journal-container');
   if (journalContainer) {
     const journal = learning.learningJournal || [];
     if (journal.length === 0) {
-      journalContainer.innerHTML = '<div style="color:#64748b; font-size:12px; padding:10px;">Nenhuma reflexão pós-trade registrada ainda. As lições são gravadas a cada encerramento.</div>';
+      journalContainer.innerHTML = '<div style="color:#64748b; font-size:12px; padding:10px;">Nenhuma reflexão registrada ainda. As lições são gravadas a cada encerramento.</div>';
     } else {
       journalContainer.innerHTML = journal.map(item => {
         const timeStr = new Date(item.timestamp).toLocaleTimeString('pt-BR');
         const outcomeClass = item.isWin === true ? 'win' : (item.isWin === false ? 'loss' : '');
+        const pointsBadge = item.points !== undefined && item.points !== null ? `(${item.points > 0 ? '+' : ''}${item.points} pts)` : '';
+
         return `
           <div class="journal-entry ${outcomeClass}">
             <div class="journal-entry-header">
-              <span class="journal-entry-title">${item.title || (item.isWin ? 'Lição Pós-Trade: Ganho Consolidado' : (item.isWin === false ? 'Lição Pós-Trade: Ajuste Defensivo' : 'Registro de Inicialização'))}</span>
+              <span class="journal-entry-title">${item.title || (item.isWin ? `Lição Pós-Trade: Ganho ${pointsBadge}` : (item.isWin === false ? `Lição Pós-Trade: Ajuste Defensivo ${pointsBadge}` : 'Registro do Sistema'))}</span>
               <span class="journal-entry-time">${timeStr}</span>
             </div>
             <div class="journal-reflection">${item.reflection}</div>

@@ -283,12 +283,18 @@ class TradingEngine extends EventEmitter {
 
     this.lastEvaluation = technicalReport;
 
-    // Atualização da Memória Cognitiva e Adaptação dos Pesos do Agente
+    // Atualização da Memória Cognitiva e Adaptação dos Pesos do Agente (5 Dimensões)
     agentLearningMemory.updateMarketContext({
       currentPrice: this.currentPrice,
       detailedReadings: technicalReport.detailedReadings,
       confluenceAnalysis: technicalReport.confluenceAnalysis
     });
+
+    // Atualiza o rastreamento contrafatual em segundo plano das oportunidades bloqueadas (Shadow Tracking)
+    const lastBar = this.simulatedCandles[this.simulatedCandles.length - 1];
+    const highPrice = lastBar ? lastBar.high : this.currentPrice;
+    const lowPrice = lastBar ? lastBar.low : this.currentPrice;
+    agentLearningMemory.updateShadowTrades(this.currentPrice, highPrice, lowPrice);
 
     // 5. Avaliação Controlada dos Setups e Confluência Técnica
     const strategyResult = strategyManager.evaluateStrategies({
@@ -308,8 +314,34 @@ class TradingEngine extends EventEmitter {
       await strategyManager.executeSignal(sig, this.contracts);
 
     } else {
-      if (strategyResult.blockedByProbabilityFilter) {
+      if (strategyResult.blockedByProbabilityFilter && strategyResult.signal) {
         this.log('FILTRO_PROBABILIDADE_BLOQUEIO', strategyResult.reason, 'WARNING');
+
+        // REGISTRA OPORTUNIDADE BLOQUEADA PARA SHADOW TRACKING CONTRAFATUAL
+        agentLearningMemory.registerBlockedOpportunity({
+          ativo: this.ativo,
+          side: strategyResult.signal.side,
+          currentPrice: this.currentPrice,
+          strategyId: strategyResult.signal.strategyId,
+          strategyName: strategyResult.signal.strategyName,
+          probabilityCalculated: strategyResult.signal.probabilityEvaluation ? strategyResult.signal.probabilityEvaluation.calculatedProbability : technicalReport.empiricalProbability,
+          blockedReason: strategyResult.reason,
+          indicatorSnapshot: strategyResult.signal.indicatorSnapshot || strategyResult.indicatorSnapshot || {},
+          multitimeframeStatus: agentLearningMemory.state.multitimeframeMemory.activeAlignment
+        });
+      } else if (technicalReport.dominantDirection && technicalReport.dominantDirection !== 'NEUTRO' && !technicalReport.approvedForExecution && technicalReport.empiricalProbability >= 30) {
+        // Registra oportunidade contextual que possuía viés porém ficou abaixo do filtro configurado
+        agentLearningMemory.registerBlockedOpportunity({
+          ativo: this.ativo,
+          side: technicalReport.dominantDirection,
+          currentPrice: this.currentPrice,
+          strategyId: 'CONFLUENCIA_CONTEXTUAL',
+          strategyName: 'Confluência Contextual',
+          probabilityCalculated: technicalReport.empiricalProbability,
+          blockedReason: `Probabilidade (${technicalReport.empiricalProbability}%) abaixo do limiar (${technicalReport.minThresholdRequired}%).`,
+          indicatorSnapshot: strategyResult.indicatorSnapshot || {},
+          multitimeframeStatus: agentLearningMemory.state.multitimeframeMemory.activeAlignment
+        });
       }
 
       // Modo Observação Técnica Ativo

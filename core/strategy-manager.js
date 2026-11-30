@@ -138,6 +138,34 @@ class StrategyManager extends EventEmitter {
     const candleDelta = m2.delta ? m2.delta.candleDelta : 0;
     const aggressionRatio = m2.delta ? m2.delta.aggressionRatio : 50.0;
 
+    // Snapshot individual dos 6 indicadores no instante da avaliação (Dimensão 1)
+    const indicatorSnapshot = {
+      vwapBands: {
+        signal: currentPrice > vwap ? 'BUY' : 'SELL',
+        value: vwap
+      },
+      movingAverages: {
+        signal: ema9 > ema21 ? 'BUY' : 'SELL',
+        value: `${ema9}/${ema21}`
+      },
+      frassonATR: {
+        signal: m5.frassonATR && currentPrice <= m5.frassonATR.lowerBand ? 'BUY' : (m5.frassonATR && currentPrice >= m5.frassonATR.upperBand ? 'SELL' : 'NEUTRAL'),
+        value: atr
+      },
+      rsi: {
+        signal: m5.rsi && m5.rsi.rsi <= 35 ? 'BUY' : (m5.rsi && m5.rsi.rsi >= 65 ? 'SELL' : 'NEUTRAL'),
+        value: m5.rsi ? m5.rsi.rsi : 50
+      },
+      ravi: {
+        signal: m5.ravi && m5.ravi.ravi > 0.15 ? (ema9 > ema21 ? 'BUY' : 'SELL') : 'NEUTRAL',
+        value: m5.ravi ? m5.ravi.ravi : 0
+      },
+      deltaVolume: {
+        signal: candleDelta > 0 && aggressionRatio >= 52 ? 'BUY' : (candleDelta < 0 && aggressionRatio <= 48 ? 'SELL' : 'NEUTRAL'),
+        value: `${candleDelta} / ${aggressionRatio.toFixed(1)}%`
+      }
+    };
+
     let triggeredSignal = null;
 
     // -------------------------------------------------------------
@@ -276,6 +304,8 @@ class StrategyManager extends EventEmitter {
     }
 
     if (triggeredSignal) {
+      triggeredSignal.indicatorSnapshot = indicatorSnapshot;
+
       // Validação estrita do filtro de probabilidade configurável
       const probEval = probabilityFilterManager.evaluateSetup({
         setupId: triggeredSignal.strategyId,
@@ -289,6 +319,7 @@ class StrategyManager extends EventEmitter {
           triggered: false,
           blockedByProbabilityFilter: true,
           signal: triggeredSignal,
+          indicatorSnapshot,
           reason: `Sinal [${triggeredSignal.strategyName}] BLOQUEADO pelo filtro de probabilidade: ${probEval.reason}`
         };
       }
@@ -327,7 +358,8 @@ class StrategyManager extends EventEmitter {
             ...conds,
             `Confluência Técnica (${technicalReport.technicalConfluenceScore}%) >= Limiar (${technicalReport.minThresholdRequired}%)`
           ],
-          probabilityEvaluation: technicalReport.evaluationDetails
+          probabilityEvaluation: technicalReport.evaluationDetails,
+          indicatorSnapshot
         };
 
         strat.stats.signals++;
@@ -340,7 +372,7 @@ class StrategyManager extends EventEmitter {
       }
     }
 
-    return { triggered: false, reason: 'Nenhum setup atingiu as condições exatas de gatilho.' };
+    return { triggered: false, indicatorSnapshot, reason: 'Nenhum setup atingiu as condições exatas de gatilho.' };
   }
 
   // ==========================================
@@ -377,13 +409,24 @@ class StrategyManager extends EventEmitter {
       await win32Bridge.sellMarket(contracts, ativo);
     }
 
-    // Registra no gerenciador dinâmico de risco
+    // Registra no gerenciador dinâmico de risco com metadados para Aprendizado em 5 Dimensões
     riskManager.openPosition({
       side,
       ativo,
       entryPrice: price,
       contracts,
-      vwapTarget: side === 'BUY' ? price + targetPoints : price - targetPoints
+      vwapTarget: side === 'BUY' ? price + targetPoints : price - targetPoints,
+      strategyId,
+      strategyName: signal.strategyName,
+      indicatorSnapshot: signal.indicatorSnapshot || {},
+      multitimeframeStatus: signal.multitimeframeStatus || null,
+      predictedScenario: {
+        side,
+        entryPrice: price,
+        targetPoints,
+        stopPoints,
+        estimatedProbability: signal.probabilityEvaluation ? signal.probabilityEvaluation.calculatedProbability : 55
+      }
     });
 
     this.emit('strategy_trade_opened', {

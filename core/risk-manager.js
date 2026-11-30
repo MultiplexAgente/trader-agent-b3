@@ -81,7 +81,7 @@ class RiskManager extends EventEmitter {
     }
 
     this.lastTradeTime = Date.now();
-    const { side, ativo = 'WIN', entryPrice, contracts = 1, vwapTarget } = orderData;
+    const { side, ativo = 'WIN', entryPrice, contracts = 1, vwapTarget, strategyId, strategyName, indicatorSnapshot, multitimeframeStatus, predictedScenario } = orderData;
     const cfg = this.config[ativo] || this.config.WIN;
 
     const stopDistance = cfg.defaultStopLossPoints;
@@ -105,7 +105,12 @@ class RiskManager extends EventEmitter {
       trailingActive: false,
       openTime: new Date().toISOString(),
       unrealizedPnl: 0,
-      points: 0
+      points: 0,
+      strategyId: strategyId || null,
+      strategyName: strategyName || null,
+      indicatorSnapshot: indicatorSnapshot || {},
+      multitimeframeStatus: multitimeframeStatus || null,
+      predictedScenario: predictedScenario || null
     };
 
     this.emit('position_opened', this.currentPosition);

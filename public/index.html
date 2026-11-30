@@ -672,14 +672,14 @@
     </div>
   </section>
 
-  <!-- CONTEÚDO: ABA 5 (MEMÓRIA & APRENDIZADO COGNITIVO DO AGENTE) -->
+  <!-- CONTEÚDO: ABA 5 (MEMÓRIA & APRENDIZADO COGNITIVO DO AGENTE EM 5 DIMENSÕES) -->
   <section id="tab-learning" class="tab-pane">
     <div class="learning-container">
-      <!-- HEADER COGNITIVO -->
+      <!-- HEADER COGNITIVO COM AS MÉTRICAS PRINCIPAIS -->
       <div class="learning-header-grid">
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Regime de Mercado Ativo</span>
+            <span class="stat-label">Regime Ativo (Dimensão 2)</span>
             <i data-lucide="activity"></i>
           </div>
           <div class="stat-big-val text-accent" id="learn-active-regime">CONSOLIDAÇÃO LATERAL</div>
@@ -688,63 +688,103 @@
 
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Confiança Cognitiva do Agente</span>
-            <i data-lucide="shield-check"></i>
+            <span class="stat-label">Alinhamento MTF (Dimensão 3)</span>
+            <i data-lucide="layers"></i>
           </div>
-          <div class="stat-big-val" id="learn-confidence">75.0%</div>
-          <div class="stat-sub-val">Clareza contextual baseada em confluência multitemporal</div>
+          <div class="stat-big-val" id="learn-mtf-status" style="font-size:16px;">ALINHAMENTO TOTAL</div>
+          <div class="stat-sub-val" id="learn-mtf-desc">Confluência entre gráficos de 15M, 5M e 2M</div>
         </div>
 
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Lições & Reflexões Acumuladas</span>
-            <i data-lucide="book-open"></i>
+            <span class="stat-label">Conservadorismo do Agente</span>
+            <i data-lucide="eye"></i>
           </div>
-          <div class="stat-big-val" id="learn-total-lessons">0</div>
-          <div class="stat-sub-val">Auto-ajuste sináptico de parâmetros pós-trade</div>
+          <div class="stat-big-val text-success" id="learn-conservatism-status">EQUILIBRADO</div>
+          <div class="stat-sub-val" id="learn-conservatism-rate">0% falsos negativos rastreados</div>
         </div>
 
         <div class="learning-stat-card">
           <div class="stat-card-top">
-            <span class="stat-label">Zonas Institucionais Memorizadas</span>
+            <span class="stat-label">Zonas Ativas (Dimensão 4)</span>
             <i data-lucide="database"></i>
           </div>
           <div class="stat-big-val" id="learn-total-zones">0</div>
-          <div class="stat-sub-val">Níveis com absorção de fluxo ativo detectada</div>
+          <div class="stat-sub-val">Níveis com absorção ou rejeição mapeada</div>
+        </div>
+      </div>
+
+      <!-- PAINEL DE OPORTUNIDADES BLOQUEADAS (SHADOW TRACKING & CONSERVADORISMO) -->
+      <div class="learning-card full-width-card" style="border-left: 3px solid #3b82f6;">
+        <div class="card-header">
+          <div class="card-title">
+            <i data-lucide="eye"></i>
+            <span>Aprendizado Contrafatual: Oportunidades Bloqueadas & Detecção de Conservadorismo</span>
+          </div>
+          <span class="badge-auto-learn" id="badge-shadow-tracking">Shadow Tracking Ativo</span>
+        </div>
+        <p class="learning-card-desc">
+          O agente monitora em segundo plano as operações que foram bloqueadas pelos filtros. Ele avalia se essas oportunidades teriam atingido o alvo (+200 pts) ou o stop (-200 pts), descobrindo se está sendo excessivamente conservador ou se o filtro protegeu o capital:
+        </p>
+
+        <div class="shadow-stats-grid">
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Total Bloqueadas</span>
+            <span class="shadow-metric-val" id="shadow-total-blocked">0</span>
+          </div>
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Stops Evitados (Filtro Salvou!)</span>
+            <span class="shadow-metric-val text-success" id="shadow-saved-stops">0</span>
+            <span class="shadow-sub text-success">Perdas de -200 pts prevenidas</span>
+          </div>
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Falsos Negativos (Teria dado Gain)</span>
+            <span class="shadow-metric-val text-warning" id="shadow-false-negatives">0</span>
+            <span class="shadow-sub text-warning">Alvo de +200 pts perdido</span>
+          </div>
+          <div class="shadow-metric-box">
+            <span class="shadow-metric-label">Diagnóstico de Sensibilidade</span>
+            <span class="shadow-metric-val" id="shadow-advice-headline" style="font-size:14px; color:#93c5fd;">Calibrado</span>
+            <span class="shadow-sub" id="shadow-advice-detail">Aguardando mais amostras de bloqueio.</span>
+          </div>
+        </div>
+
+        <div class="shadow-active-container" id="shadow-active-container" style="margin-top:10px;">
+          <!-- Oportunidades sendo rastreadas em tempo real -->
         </div>
       </div>
 
       <!-- CORPO PRINCIPAL DO APRENDIZADO -->
       <div class="learning-content-grid">
-        <!-- COLUNA 1: PESOS DINÂMICOS DOS 6 INDICADORES -->
+        <!-- COLUNA 1: DIMENSÃO 1 - INDICADORES E EFICÁCIA INDIVIDUAL -->
         <div class="learning-card">
           <div class="card-header">
             <div class="card-title">
               <i data-lucide="sliders"></i>
-              <span>Ponderação Adaptativa dos 6 Indicadores (Pesos em Tempo Real)</span>
+              <span>Dimensão 1: Indicadores (Eficácia e Pesos Sinápticos)</span>
             </div>
-            <span class="badge-auto-learn">Auto-Calibrado</span>
+            <span class="badge-auto-learn">Ajudou vs Prejudicou</span>
           </div>
           <p class="learning-card-desc">
-            O agente não utiliza regras fixas engessadas. Os pesos dos indicadores aumentam ou diminuem continuamente de acordo com o regime detectado e os resultados auferidos no pregão:
+            Avaliação individual de quando VWAP, EMA, Frasson ATR, RSI, RAVI e Delta realmente ajudam ou prejudicam cada operação:
           </p>
 
           <div class="dynamic-weights-list" id="dynamic-weights-container">
-            <!-- Renderizado dinamicamente -->
+            <!-- Renderizado dinamicamente com eficácia % e peso -->
           </div>
         </div>
 
-        <!-- COLUNA 2: ZONAS DE PREÇO MEMORIZADAS -->
+        <!-- COLUNA 2: DIMENSÃO 4 - ZONAS DE PREÇO -->
         <div class="learning-card">
           <div class="card-header">
             <div class="card-title">
               <i data-lucide="target"></i>
-              <span>Memória Episódica de Preço (Defesa & Absorção B3)</span>
+              <span>Dimensão 4: Zonas de Preço (Absorção & Rejeição)</span>
             </div>
             <span class="badge-memory-count" id="badge-zones-count">0 zonas</span>
           </div>
           <p class="learning-card-desc">
-            Zonas de briga onde os grandes players absorveram lotes agressivos durante a sessão. O agente consulta essas zonas antes de validar novas entradas:
+            Registra absorções de fluxo, rejeições em extremos, falsos rompimentos e zonas que deixam de funcionar (invalidadas):
           </p>
 
           <div class="memorized-zones-list" id="memorized-zones-container">
@@ -753,12 +793,12 @@
         </div>
       </div>
 
-      <!-- SEÇÃO INFERIOR: DIÁRIO DE AUTO-REFLEXÕES PÓS-TRADE -->
+      <!-- SEÇÃO INFERIOR: DIMENSÃO 5 - DIÁRIO DE AUTO-REFLEXÕES PÓS-TRADE -->
       <div class="learning-card full-width-card">
         <div class="card-header">
           <div class="card-title">
             <i data-lucide="file-text"></i>
-            <span>Diário Cognitivo do Agente: Auto-Reflexões e Lições Aprendidas no Pregão</span>
+            <span>Dimensão 5: Pós-Operação (Cenário Previsto vs Realizado & Causa Raiz)</span>
           </div>
           <button id="btn-reset-memory" class="btn-secondary" title="Reinicializar memória sináptica">
             <i data-lucide="rotate-ccw"></i>
@@ -766,7 +806,7 @@
           </button>
         </div>
         <p class="learning-card-desc">
-          A cada encerramento de operação (gain ou loss), o agente executa uma retrospectiva causal, diagnosticando se o mercado respeitou o fluxo ou sofreu exaustão, calibrando a sensibilidade para as próximas entradas:
+          A cada encerramento de operação (ou resolução de oportunidade bloqueada), o agente compara o cenário previsto (+200 pts / -200 pts) com o realizado, identifica a causa raiz e calibra os modelos para o próximo trade:
         </p>
 
         <div class="learning-journal-feed" id="learning-journal-container">

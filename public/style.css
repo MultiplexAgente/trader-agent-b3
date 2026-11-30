@@ -1675,6 +1675,43 @@ select:focus, input:focus {
   width: fit-content;
 }
 
+/* SHADOW TRACKING & CONSERVADORISMO */
+.shadow-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.shadow-metric-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.shadow-metric-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.shadow-metric-val {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.shadow-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
 .hidden {
   display: none !important;
 }
