@@ -154,6 +154,92 @@ function bindUIEvents() {
   document.getElementById('btn-refresh-macro').addEventListener('click', async () => {
     await fetch('/api/macro/refresh', { method: 'POST' });
   });
+
+  // 8. Controles do Filtro de Probabilidade Mínima
+  const chkAssetSpecific = document.getElementById('chk-asset-specific');
+  const panelGeneral = document.getElementById('filter-controls-general');
+  const panelAssets = document.getElementById('filter-controls-assets');
+  const selectPreset = document.getElementById('select-prob-preset');
+  const inputCustom = document.getElementById('input-prob-custom');
+  const inputWin = document.getElementById('input-prob-win');
+  const inputWdo = document.getElementById('input-prob-wdo');
+
+  if (chkAssetSpecific) {
+    chkAssetSpecific.addEventListener('change', (e) => {
+      const isSpecific = e.target.checked;
+      panelGeneral.style.display = isSpecific ? 'none' : 'flex';
+      panelAssets.style.display = isSpecific ? 'flex' : 'none';
+      panelAssets.classList.toggle('hidden', !isSpecific);
+      lucide.createIcons();
+    });
+  }
+
+  if (selectPreset) {
+    selectPreset.addEventListener('change', (e) => {
+      if (e.target.value) {
+        inputCustom.value = parseFloat(e.target.value).toFixed(1);
+      }
+    });
+  }
+
+  const saveProbFilter = async (payload) => {
+    try {
+      const res = await fetch('/api/probability-filter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert(`Erro ao salvar filtro: ${data.error}`);
+      } else {
+        console.log('[Filtro] Configuração atualizada:', data.config);
+      }
+    } catch (err) {
+      alert(`Falha na requisição: ${err.message}`);
+    }
+  };
+
+  const btnSaveGeneral = document.getElementById('btn-save-prob-filter');
+  if (btnSaveGeneral) {
+    btnSaveGeneral.addEventListener('click', () => {
+      saveProbFilter({
+        generalThreshold: parseFloat(inputCustom.value),
+        useAssetSpecific: false
+      });
+    });
+  }
+
+  const btnSaveAssets = document.getElementById('btn-save-prob-filter-assets');
+  if (btnSaveAssets) {
+    btnSaveAssets.addEventListener('click', () => {
+      saveProbFilter({
+        winThreshold: parseFloat(inputWin.value),
+        wdoThreshold: parseFloat(inputWdo.value),
+        useAssetSpecific: true
+      });
+    });
+  }
+
+  // Carrega configuração salva inicialmente
+  fetch('/api/probability-filter')
+    .then(r => r.json())
+    .then(data => {
+      if (data && data.config) {
+        const c = data.config;
+        if (inputCustom) inputCustom.value = c.generalThreshold.toFixed(1);
+        if (inputWin) inputWin.value = c.winThreshold.toFixed(1);
+        if (inputWdo) inputWdo.value = c.wdoThreshold.toFixed(1);
+        if (chkAssetSpecific) {
+          chkAssetSpecific.checked = c.useAssetSpecific;
+          panelGeneral.style.display = c.useAssetSpecific ? 'none' : 'flex';
+          panelAssets.style.display = c.useAssetSpecific ? 'flex' : 'none';
+          panelAssets.classList.toggle('hidden', !c.useAssetSpecific);
+        }
+        lucide.createIcons();
+      }
+    })
+    .catch(() => {});
 }
 
 function refreshScreenPreview() {
@@ -245,19 +331,75 @@ function renderState(state) {
 
   // 3. Matriz Técnica & Medidor de Confluência
   const evalData = state.lastEvaluation;
+  const probFilter = state.probabilityFilter;
+  const activeThreshold = probFilter ? (probFilter.activeThresholds[state.ativo] || probFilter.config.generalThreshold) : 85.0;
+
+  const badgeThresh = document.getElementById('badge-active-threshold');
+  if (badgeThresh) badgeThresh.textContent = `Filtro Mínimo: ${activeThreshold.toFixed(1)}%`;
+
+  const lineThresh = document.getElementById('line-threshold-marker');
+  const tagThresh = document.getElementById('tag-threshold-marker');
+  if (lineThresh) lineThresh.style.left = `${Math.min(100, Math.max(0, activeThreshold))}%`;
+  if (tagThresh) tagThresh.textContent = `${activeThreshold.toFixed(1)}%`;
+
   if (evalData) {
-    const pct = evalData.probability || 0;
-    document.getElementById('txt-confluence-pct').textContent = `${pct}%`;
+    const techScore = evalData.technicalConfluenceScore !== undefined ? evalData.technicalConfluenceScore : (evalData.probability || 0);
+    const probEmpirical = evalData.empiricalProbability !== undefined ? evalData.empiricalProbability : 0;
+    
+    document.getElementById('txt-confluence-pct').textContent = `${techScore}%`;
     const bar = document.getElementById('bar-confluence-fill');
-    bar.style.width = `${pct}%`;
+    bar.style.width = `${techScore}%`;
 
     const decisionEl = document.getElementById('txt-decision');
     const decisionDetailEl = document.getElementById('txt-decision-detail');
 
-    if (evalData.decision === 'BUY_MARKET') {
-      decisionEl.className = 'status-decision buy';
-      decisionEl.textContent = 'COMPRA A MERCADO';
-      bar.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+    if (evalData.approvedForExecution) {
+      if (evalData.finalDecision === 'BUY_MARKET') {
+        decisionEl.className = 'status-decision buy';
+        decisionEl.textContent = 'COMPRA AUTORIZADA';
+        bar.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+        decisionDetailEl.textContent = `Probabilidade estatística (${probEmpirical}%) atinge filtro de ${activeThreshold}%.`;
+      } else if (evalData.finalDecision === 'SELL_MARKET') {
+        decisionEl.className = 'status-decision sell';
+        decisionEl.textContent = 'VENDA AUTORIZADA';
+        bar.style.background = 'linear-gradient(90deg, #ef4444, #b91c1c)';
+        decisionDetailEl.textContent = `Probabilidade estatística (${probEmpirical}%) atinge filtro de ${activeThreshold}%.`;
+      }
+    } else {
+      decisionEl.className = 'status-decision';
+      decisionEl.textContent = 'AGUARDAR (BLOQUEADO)';
+      bar.style.background = 'linear-gradient(90deg, #3b82f6, #64748b)';
+      decisionDetailEl.textContent = evalData.technicalVerdict ? evalData.technicalVerdict.executionStatus : `Filtro mínimo de ${activeThreshold}% ativo.`;
+    }
+
+    // Painel de Transparência
+    const transDetails = evalData.evaluationDetails;
+    if (transDetails) {
+      const transProbEl = document.getElementById('trans-prob-val');
+      const transThreshEl = document.getElementById('trans-threshold-val');
+      const transSampleEl = document.getElementById('trans-sample-n');
+      const transWinRateEl = document.getElementById('trans-win-rate');
+      const transCiEl = document.getElementById('trans-ci-val');
+      const transStatusEl = document.getElementById('trans-status-badge');
+      const transReasonEl = document.getElementById('trans-reason-text');
+
+      if (transProbEl) transProbEl.textContent = `${transDetails.estimatedProbability.toFixed(1)}%`;
+      if (transThreshEl) transThreshEl.textContent = `${transDetails.thresholdRequired.toFixed(1)}%`;
+      if (transSampleEl) transSampleEl.textContent = `${transDetails.sampleSize_N} trades`;
+      if (transWinRateEl) transWinRateEl.textContent = `${transDetails.historicalWinRate.toFixed(1)}%`;
+      if (transCiEl) {
+        const ci = transDetails.confidenceInterval95 || [0, 0];
+        transCiEl.textContent = `[${ci[0]}%, ${ci[1]}%]`;
+      }
+      if (transStatusEl) {
+        transStatusEl.textContent = transDetails.status;
+        transStatusEl.className = 'trans-status-badge ' + (
+          transDetails.status === 'APROVADO' ? 'status-aprovado' :
+          transDetails.status === 'DADOS_INSUFICIENTES' ? 'status-insuficiente' : 'status-bloqueado'
+        );
+      }
+      if (transReasonEl) transReasonEl.textContent = transDetails.reason;
+    }
       decisionDetailEl.textContent = `Confluência forte de ${pct}% (> 65%). Sinais alinhados com o fluxo.`;
     } else if (evalData.decision === 'SELL_MARKET') {
       decisionEl.className = 'status-decision sell';

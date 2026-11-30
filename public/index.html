@@ -208,30 +208,130 @@
       </div>
     </section>
 
-    <!-- COLUNA 2: MATRIZ TÉCNICA DE CONFLUÊNCIA & TELA DO PROFITCHART -->
+    <!-- COLUNA 2: INTELIGÊNCIA CONTEXTUAL & FILTRO DE PROBABILIDADE CONFIGURÁVEL -->
     <section class="card col-center">
       <div class="card-header">
         <div class="card-title">
           <i data-lucide="bar-chart-3"></i>
-          <span>Matriz Técnica de Indicadores (Filtro > 65%)</span>
+          <span>Inteligência Contextual & Confluência</span>
         </div>
-        <div class="threshold-pill">Corte Mínimo: 65%</div>
+        <div class="threshold-pill" id="badge-active-threshold">Filtro Mínimo: 85.0%</div>
+      </div>
+
+      <!-- PAINEL EDITÁVEL: PROBABILIDADE MÍNIMA PARA AUTORIZAR OPERAÇÕES -->
+      <div class="probability-filter-panel">
+        <div class="filter-panel-top">
+          <div class="filter-panel-title">
+            <i data-lucide="sliders"></i>
+            <span>PROBABILIDADE MÍNIMA PARA AUTORIZAR OPERAÇÕES</span>
+          </div>
+          <label class="toggle-asset-label">
+            <input type="checkbox" id="chk-asset-specific">
+            <span>Limites separados por Ativo (WIN / WDO)</span>
+          </label>
+        </div>
+
+        <!-- Modo Limite Geral -->
+        <div class="filter-controls-row" id="filter-controls-general">
+          <div class="filter-input-group">
+            <label for="select-prob-preset">Predefinições Rápidas:</label>
+            <select id="select-prob-preset" class="filter-select">
+              <option value="">Personalizado...</option>
+              <option value="50">50%</option>
+              <option value="60">60%</option>
+              <option value="65">65%</option>
+              <option value="70">70%</option>
+              <option value="75">75%</option>
+              <option value="80">80%</option>
+              <option value="85" selected>85% (Recomendado)</option>
+              <option value="90">90%</option>
+              <option value="95">95%</option>
+              <option value="100">100%</option>
+            </select>
+          </div>
+          <div class="filter-input-group">
+            <label for="input-prob-custom">Valor Exato (0% a 100%):</label>
+            <div class="input-with-unit">
+              <input type="number" id="input-prob-custom" min="0" max="100" step="0.1" value="85.0" class="filter-input" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <button id="btn-save-prob-filter" class="btn-save-filter" title="Salvar e Aplicar Limite">
+            <i data-lucide="check"></i>
+            <span>Salvar Limite</span>
+          </button>
+        </div>
+
+        <!-- Modo Limites Separados por Ativo -->
+        <div class="filter-controls-asset-row hidden" id="filter-controls-assets">
+          <div class="asset-filter-item">
+            <label for="input-prob-win">WIN (Mini-Índice):</label>
+            <div class="input-with-unit">
+              <input type="number" id="input-prob-win" min="0" max="100" step="0.1" value="85.0" class="filter-input" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <div class="asset-filter-item">
+            <label for="input-prob-wdo">WDO (Mini-Dólar):</label>
+            <div class="input-with-unit">
+              <input type="number" id="input-prob-wdo" min="0" max="100" step="0.1" value="85.0" class="filter-input" />
+              <span class="unit">%</span>
+            </div>
+          </div>
+          <button id="btn-save-prob-filter-assets" class="btn-save-filter" title="Salvar Limites por Ativo">
+            <i data-lucide="check"></i>
+            <span>Salvar por Ativo</span>
+          </button>
+        </div>
+
+        <!-- PAINEL DE TRANSPARÊNCIA ANALÍTICA -->
+        <div class="transparency-audit-box">
+          <div class="transparency-grid">
+            <div class="trans-item">
+              <span class="trans-label">Probabilidade Validada</span>
+              <span class="trans-val" id="trans-prob-val">0.0%</span>
+            </div>
+            <div class="trans-item">
+              <span class="trans-label">Limite Mínimo Configurado</span>
+              <span class="trans-val" id="trans-threshold-val">85.0%</span>
+            </div>
+            <div class="trans-item">
+              <span class="trans-label">Amostra Histórica (N)</span>
+              <span class="trans-val" id="trans-sample-n">0 trades</span>
+            </div>
+            <div class="trans-item">
+              <span class="trans-label">Taxa Histórica de Acerto</span>
+              <span class="trans-val" id="trans-win-rate">0.0%</span>
+            </div>
+            <div class="trans-item">
+              <span class="trans-label">Intervalo de Confiança (Wilson 95%)</span>
+              <span class="trans-val" id="trans-ci-val">[0.0%, 0.0%]</span>
+            </div>
+            <div class="trans-item">
+              <span class="trans-label">Status do Filtro</span>
+              <span class="trans-status-badge status-bloqueado" id="trans-status-badge">BLOQUEADO</span>
+            </div>
+          </div>
+          <div class="trans-reason-text" id="trans-reason-text">
+            Aguardando sinal técnico com amostra histórica suficiente.
+          </div>
+        </div>
       </div>
 
       <div class="confluence-card">
         <div class="confluence-header">
-          <span class="confluence-label">Probabilidade Estatística de Entrada</span>
+          <span class="confluence-label">Confluência Técnica dos Indicadores</span>
           <span class="confluence-pct" id="txt-confluence-pct">0%</span>
         </div>
         <div class="confluence-bar-bg">
           <div class="confluence-bar-fill" id="bar-confluence-fill" style="width: 0%;"></div>
-          <div class="confluence-threshold-line" title="Linha de Corte 65%">
-            <span class="threshold-tag">65%</span>
+          <div class="confluence-threshold-line" id="line-threshold-marker" title="Linha de Corte">
+            <span class="threshold-tag" id="tag-threshold-marker">85%</span>
           </div>
         </div>
         <div class="confluence-status-row">
           <span class="status-decision" id="txt-decision">AGUARDAR</span>
-          <span class="status-detail" id="txt-decision-detail">Aguardando confluência superior a 65%</span>
+          <span class="status-detail" id="txt-decision-detail">Aguardando confluência e validação estatística.</span>
         </div>
       </div>
 

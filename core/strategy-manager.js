@@ -20,6 +20,7 @@ const EventEmitter = require('events');
 const win32Bridge = require('./win32-bridge');
 const riskManager = require('./risk-manager');
 const contextualAnalyzer = require('./contextual-technical-analyzer');
+const probabilityFilterManager = require('./probability-filter-manager');
 
 class StrategyManager extends EventEmitter {
   constructor() {
@@ -253,6 +254,23 @@ class StrategyManager extends EventEmitter {
     }
 
     if (triggeredSignal) {
+      // Validação estrita do filtro de probabilidade configurável
+      const probEval = probabilityFilterManager.evaluateSetup({
+        setupId: triggeredSignal.strategyId,
+        ativo: triggeredSignal.ativo
+      });
+
+      triggeredSignal.probabilityEvaluation = probEval;
+
+      if (!probEval.approved) {
+        return {
+          triggered: false,
+          blockedByProbabilityFilter: true,
+          signal: triggeredSignal,
+          reason: `Sinal [${triggeredSignal.strategyName}] BLOQUEADO pelo filtro de probabilidade: ${probEval.reason}`
+        };
+      }
+
       this.strategies[triggeredSignal.strategyId].stats.signals++;
       this.signalsLog.push({
         id: `sig-${Date.now()}`,

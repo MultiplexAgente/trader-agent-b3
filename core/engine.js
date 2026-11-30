@@ -19,6 +19,7 @@ const contextualTechnicalAnalyzer = require('./contextual-technical-analyzer');
 const strategyManager = require('./strategy-manager');
 const macroRadar = require('./macro-radar');
 const riskManager = require('./risk-manager');
+const probabilityFilterManager = require('./probability-filter-manager');
 
 class TradingEngine extends EventEmitter {
   constructor() {
@@ -259,6 +260,10 @@ class TradingEngine extends EventEmitter {
       await strategyManager.executeSignal(sig, this.contracts);
 
     } else {
+      if (strategyResult.blockedByProbabilityFilter) {
+        this.log('FILTRO_PROBABILIDADE_BLOQUEIO', strategyResult.reason, 'WARNING');
+      }
+
       // Modo Observação Técnica Ativo
       this.emit('waiting_observation', {
         classification: technicalReport.classification,
@@ -300,6 +305,7 @@ class TradingEngine extends EventEmitter {
       riskStats: riskManager.getTelemetryStats(),
       lastEvaluation: this.lastEvaluation,
       strategyStatus: strategyManager.getStatus(),
+      probabilityFilter: probabilityFilterManager.getState(),
       auditLogs: this.auditLogs.slice(0, 50),
       timestamp: new Date().toISOString()
     };

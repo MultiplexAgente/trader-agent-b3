@@ -297,7 +297,10 @@ class StatisticalEngine {
       ).toISOString();
 
       if (!currentBucket || currentBucket.time !== bucketTimestamp) {
-        if (currentBucket) resampled.push(currentBucket);
+        if (currentBucket) {
+          currentBucket.isClosed = currentBucket.barsCount >= intervalMinutes;
+          resampled.push(currentBucket);
+        }
         currentBucket = {
           time: bucketTimestamp,
           open: c.open,
@@ -307,7 +310,9 @@ class StatisticalEngine {
           volume: c.volume || 0,
           buyerVolume: c.buyerVolume || Math.round((c.volume || 0) * 0.5),
           sellerVolume: c.sellerVolume || Math.round((c.volume || 0) * 0.5),
-          delta: c.delta || 0
+          delta: c.delta || 0,
+          barsCount: 1,
+          isClosed: false
         };
       } else {
         if (c.high > currentBucket.high) currentBucket.high = c.high;
@@ -317,9 +322,13 @@ class StatisticalEngine {
         currentBucket.buyerVolume += (c.buyerVolume || Math.round((c.volume || 0) * 0.5));
         currentBucket.sellerVolume += (c.sellerVolume || Math.round((c.volume || 0) * 0.5));
         currentBucket.delta += (c.delta || 0);
+        currentBucket.barsCount = (currentBucket.barsCount || 0) + 1;
       }
     }
-    if (currentBucket) resampled.push(currentBucket);
+    if (currentBucket) {
+      currentBucket.isClosed = currentBucket.barsCount >= intervalMinutes;
+      resampled.push(currentBucket);
+    }
     return resampled;
   }
 

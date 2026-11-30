@@ -88,18 +88,27 @@ class ContextualTechnicalAnalyzer {
     return Math.round(ravi * 100) / 100;
   }
 
-  calculateVWAPBands(candles) {
+  calculateVWAPBands(candles, filterSameDay = true) {
     if (!candles || candles.length === 0) return { vwap: 0, upper1: 0, upper2: 0, upper3: 0, lower1: 0, lower2: 0, lower3: 0, stdDev: 0 };
+    let list = candles;
+    if (filterSameDay && candles.length > 1) {
+      const lastTime = candles[candles.length - 1].time;
+      if (lastTime) {
+        const lastDay = lastTime.split('T')[0];
+        const dayCandles = candles.filter(c => c.time && c.time.split('T')[0] === lastDay);
+        if (dayCandles.length > 0) list = dayCandles;
+      }
+    }
     let cumPV = 0, cumVol = 0;
     const pvs = [];
-    candles.forEach(c => {
+    list.forEach(c => {
       const tp = (c.high + c.low + c.close) / 3;
       const vol = c.volume || 1;
       cumPV += tp * vol;
       cumVol += vol;
       pvs.push({ tp, vol });
     });
-    const vwap = cumVol > 0 ? cumPV / cumVol : candles[candles.length - 1].close;
+    const vwap = cumVol > 0 ? cumPV / cumVol : list[list.length - 1].close;
 
     let varSum = 0;
     pvs.forEach(p => {
@@ -122,25 +131,35 @@ class ContextualTechnicalAnalyzer {
   // SampleVWAP com janela móvel (ex: 60 períodos conforme visto no Profit)
   calculateSampleVWAP(candles, period = 60) {
     const slice = candles.slice(-period);
-    return this.calculateVWAPBands(slice);
+    return this.calculateVWAPBands(slice, false);
   }
 
-  calculateFrassonATR(candles, period = 14, multiplier = 2.0) {
+  calculateFrassonATR(candles, period = 14, multiplier = 2.0, anchorPrice = null) {
     const atr = this.calculateATR(candles, period);
-    const lastClose = candles[candles.length - 1].close;
+    const center = anchorPrice !== null ? anchorPrice : candles[candles.length - 1].close;
     return {
       atr,
-      upperBand: Math.round(lastClose + (atr * multiplier)),
-      lowerBand: Math.round(lastClose - (atr * multiplier))
+      center: Math.round(center),
+      upperBand: Math.round(center + (atr * multiplier)),
+      lowerBand: Math.round(center - (atr * multiplier))
     };
   }
 
-  calculateVolumeProfile(candles, step = 5) {
+  calculateVolumeProfile(candles, step = 5, filterSameDay = true) {
     if (!candles || candles.length === 0) return { poc: 0, vah: 0, val: 0, totalVolume: 0 };
+    let list = candles;
+    if (filterSameDay && candles.length > 1) {
+      const lastTime = candles[candles.length - 1].time;
+      if (lastTime) {
+        const lastDay = lastTime.split('T')[0];
+        const dayCandles = candles.filter(c => c.time && c.time.split('T')[0] === lastDay);
+        if (dayCandles.length > 0) list = dayCandles;
+      }
+    }
     const bins = {};
     let totalVol = 0;
 
-    candles.forEach(c => {
+    list.forEach(c => {
       const minP = Math.floor(c.low / step) * step;
       const maxP = Math.floor(c.high / step) * step;
       const levels = Math.max(1, Math.round((maxP - minP) / step) + 1);
@@ -257,7 +276,7 @@ class ContextualTechnicalAnalyzer {
     const ema21 = this.calculateEMA(closes, 21);
     const ema9Prev = this.calculateEMA(closes.slice(0, -1), 9);
     const ema21Prev = this.calculateEMA(closes.slice(0, -1), 21);
-    const frasson = this.calculateFrassonATR(timeframeCandles, 14, 2.0);
+    const frasson = this.calculateFrassonATR(timeframeCandles, 14, 2.0, ema21);
     const ravi = this.calculateRavi(closes, 7, 65);
     const rsi = this.calculateRSI(closes, 9);
     const rsiPrev = this.calculateRSI(closes.slice(0, -1), 9);
@@ -513,17 +532,58 @@ class ContextualTechnicalAnalyzer {
     // 3. Classificação Qualitativa
     const classification = this.classifyScenario(confluence);
 
-    // 4. Validação Probabilística Empírica Rigorosa (Baseada na frequência real B3)
-    // Conforme comprovado na auditoria com 40.787 candles reais da B3:
-    // Nenhuma confluência alcança >= 85% de probabilidade empírica sob o payoff 1:1.67.
-    let empiricalProbability = 0;
-    if (classification === 'COMPRA_FORTE') empiricalProbability = 36.1; // Frequência empírica máxima no WIN real
-    else if (classification === 'COMPRA') empiricalProbability = 34.3;
-    else if (classification === 'VENDA_FORTE') empiricalProbability = 34.8;
-    else if (classification === 'VENDA') empiricalProbability = 29.8;
-    else empiricalProbability = 20.0;
+    // 4. Confluência Técnica & Avaliação Probabilística Estatística
+    const favCount = confluence.favorableFactors.length;
+    const totalFactors = Math.max(1, favCount + confluence.contraryFactors.length + confluence.alerts.length);
+    const technicalConfluenceScore = Math.round((favCount / totalFactors) * 100);
 
-    const passesStrictFilter = empiricalProbability >= this.minThreshold;
+    // Consulta do limite configurado dinamicamente para o ativo
+    const probabilityFilterManager = require('./probability-filter-manager');
+    const minThresholdRequired = probabilityFilterManager.getThreshold(ativo);
+
+    // Detecção se o cenário corresponde a um dos setups quantitativos validados
+    let matchedSetupId = null;
+    if (ativo === 'WIN') {
+      const vah = readings15m.volumeProfile.vah;
+      const val = readings15m.volumeProfile.val;
+      const agg = readings2m.delta.aggressionRatio;
+      const cDelta = readings2m.delta.candleDelta;
+      if ((currentPrice > vah && agg >= 62.0 && cDelta > 0) || (currentPrice < val && agg <= 38.0 && cDelta < 0)) {
+        matchedSetupId = 'STRAT_WIN_BREAKOUT_VAH_VAL';
+      } else {
+        const lastCandle = base1mCandles[base1mCandles.length - 1];
+        const dateObj = new Date(lastCandle.time);
+        const hour = dateObj.getUTCHours();
+        const minute = dateObj.getUTCMinutes();
+        const inWindow = (hour === 9 && minute >= 15) || hour === 10 || (hour === 11 && minute <= 30);
+        const ema9 = readings5m.movingAverages.ema9;
+        const ema21 = readings5m.movingAverages.ema21;
+        const vwap = readings5m.vwapBands.bands.vwap;
+        if (inWindow && ((currentPrice > vwap && ema9 > ema21 && agg >= 60.0) || (currentPrice < vwap && ema9 < ema21 && agg <= 40.0))) {
+          matchedSetupId = 'STRAT_WIN_MORNING_MOMENTUM';
+        }
+      }
+    } else if (ativo === 'WDO') {
+      const poc = readings15m.volumeProfile.poc;
+      const atr = readings5m.frassonATR.atr;
+      const distPoc = Math.abs(currentPrice - poc);
+      const agg = readings2m.delta.aggressionRatio;
+      const cDelta = readings2m.delta.candleDelta;
+      if (distPoc <= atr * 0.3 && ((currentPrice >= poc && agg >= 58.0 && cDelta > 0) || (currentPrice <= poc && agg <= 42.0 && cDelta < 0))) {
+        matchedSetupId = 'STRAT_WDO_POC_REJECTION';
+      }
+    }
+
+    // Avaliação estatística empírica verdadeira
+    const evaluation = probabilityFilterManager.evaluateSetup({
+      setupId: matchedSetupId,
+      ativo,
+      technicalConfluenceScore,
+      qualitativeClassification: classification
+    });
+
+    const empiricalProbability = evaluation.estimatedProbability;
+    const passesStrictFilter = evaluation.approved;
 
     let finalDecision = 'SEM_ENTRADA';
     if (passesStrictFilter) {
@@ -537,8 +597,10 @@ class ContextualTechnicalAnalyzer {
       classification,
       finalDecision,
       empiricalProbability,
-      minThresholdRequired: this.minThreshold,
+      technicalConfluenceScore,
+      minThresholdRequired,
       approvedForExecution: passesStrictFilter,
+      evaluationDetails: evaluation,
       detailedReadings: {
         timeframe15m: {
           adx: readings15m.adx,
@@ -563,10 +625,12 @@ class ContextualTechnicalAnalyzer {
       },
       confluenceAnalysis: confluence,
       technicalVerdict: {
-        summary: `Classificação: ${classification}. Fatores a favor: ${confluence.favorableFactors.length} | Contras: ${confluence.contraryFactors.length} | Alertas: ${confluence.alerts.length}.`,
+        summary: `Classificação: ${classification} | Score Técnico: ${technicalConfluenceScore}% | Probabilidade Estatística: ${empiricalProbability}%.`,
         executionStatus: passesStrictFilter 
-          ? `EXECUÇÃO AUTORIZADA: Probabilidade (${empiricalProbability}%) supera filtro de ${this.minThreshold}%.`
-          : `ORDEM BLOQUEADA: Probabilidade empírica real (${empiricalProbability}%) inferior ao filtro estrito de ${this.minThreshold}%. Proteção patrimonial ativa.`
+          ? `EXECUÇÃO AUTORIZADA: Probabilidade (${empiricalProbability}%) atinge ou supera filtro de ${minThresholdRequired}%.`
+          : (evaluation.status === 'DADOS_INSUFICIENTES'
+              ? `ORDEM BLOQUEADA: Dados insuficientes para estimativa de probabilidade (N=${evaluation.sampleSize_N}). Proteção patrimonial ativa.`
+              : `ORDEM BLOQUEADA: Probabilidade empírica real (${empiricalProbability}%) inferior ao filtro de ${minThresholdRequired}%. Proteção patrimonial ativa.`)
       }
     };
   }

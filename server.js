@@ -14,6 +14,7 @@ const win32Bridge = require('./core/win32-bridge');
 const macroRadar = require('./core/macro-radar');
 const riskManager = require('./core/risk-manager');
 const statisticalEngine = require('./core/statistical-engine');
+const probabilityFilterManager = require('./core/probability-filter-manager');
 
 const app = express();
 const server = http.createServer(app);
@@ -145,6 +146,22 @@ app.post('/api/macro/checklist', (req, res) => {
 app.get('/api/macro/summary', (req, res) => {
   const ativo = req.query.ativo || engine.ativo;
   res.json(macroRadar.getAssetSummary(ativo));
+});
+
+// --- FILTRO DE PROBABILIDADE CONFIGURÁVEL ---
+app.get('/api/probability-filter', (req, res) => {
+  res.json(probabilityFilterManager.getState());
+});
+
+app.post('/api/probability-filter', (req, res) => {
+  try {
+    const updated = probabilityFilterManager.updateConfig(req.body);
+    engine.log('FILTRO_CONFIGURADO', `Filtro de probabilidade atualizado: Geral=${updated.generalThreshold}%, WIN=${updated.winThreshold}%, WDO=${updated.wdoThreshold}%, Específico=${updated.useAssetSpecific}`, 'INFO');
+    broadcastTelemetry();
+    res.json({ success: true, config: updated, state: probabilityFilterManager.getState() });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
 });
 
 // --- ESTATÍSTICAS E AUDITORIA DE SINAIS ---

@@ -1,0 +1,94 @@
+{
+  "timestamp": "2026-11-30T00:29:47.239Z",
+  "totalTests": 9,
+  "passedTests": 9,
+  "failedTests": 0,
+  "verdict": "TODOS OS 9 TESTES DA ETAPA 3 FORAM APROVADOS COM SUCESSO",
+  "tests": [
+    {
+      "testNumber": 1,
+      "description": "Alteração do limite de 85% para 70%",
+      "status": "APROVADO",
+      "details": {
+        "thresholdObtido": 70
+      }
+    },
+    {
+      "testNumber": 2,
+      "description": "Alteração de 70% para 90%",
+      "status": "APROVADO",
+      "details": {
+        "thresholdObtido": 90
+      }
+    },
+    {
+      "testNumber": 3,
+      "description": "Alteração para valor decimal customizado (72.5%)",
+      "status": "APROVADO",
+      "details": {
+        "thresholdObtido": 72.5
+      }
+    },
+    {
+      "testNumber": 4,
+      "description": "Persistência em disco após reinicialização do sistema",
+      "status": "APROVADO",
+      "details": {
+        "thresholdRecarregado": 72.5
+      }
+    },
+    {
+      "testNumber": 5,
+      "description": "Bloqueio estrito quando probabilidade (76.2%) < limite (85.0%)",
+      "status": "APROVADO",
+      "details": {
+        "probabilidadeValidada": 76.2,
+        "limiteExigido": 85,
+        "status": "BLOQUEADO",
+        "motivo": "Probabilidade estatística validada (76.2% em N=122) é inferior ao limite configurado de 85%."
+      }
+    },
+    {
+      "testNumber": 6,
+      "description": "Autorização imediata quando probabilidade (76.2%) >= limite (70.0%)",
+      "status": "APROVADO",
+      "details": {
+        "probabilidadeValidada": 76.2,
+        "limiteExigido": 70,
+        "status": "APROVADO",
+        "motivo": "Probabilidade estatística validada (76.2% em N=122) atinge ou supera o limite configurado de 70%."
+      }
+    },
+    {
+      "testNumber": 7,
+      "description": "Bloqueio incondicional com status DADOS_INSUFICIENTES mesmo com limite 0%",
+      "status": "APROVADO",
+      "details": {
+        "amostraN": 0,
+        "status": "DADOS_INSUFICIENTES",
+        "motivo": "Amostra histórica insuficiente (0 trades < 20 mínimo). Operação bloqueada para proteção patrimonial."
+      }
+    },
+    {
+      "testNumber": 8,
+      "description": "Funcionamento independente e desacoplado entre WIN e WDO",
+      "status": "APROVADO",
+      "details": {
+        "limiteWIN": 75,
+        "limiteWDO": 70,
+        "winAprovado": true,
+        "wdoAprovado": false
+      }
+    },
+    {
+      "testNumber": 9,
+      "description": "Ausência absoluta de ordens enviadas ao mercado durante os testes",
+      "status": "APROVADO",
+      "details": {
+        "contaRealHabilitada": false,
+        "ordensEnviadas": 0,
+        "modoOperacao": "AUDITORIA_SIMULADA"
+      }
+    }
+  ]
+}
