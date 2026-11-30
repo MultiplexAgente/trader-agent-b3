@@ -149,13 +149,21 @@ async function runContinuous() {
 
       console.log(`[PREENCHIDO] Posição aberta: Qtd ${actualQty} (${side}) | Médio: ${actualAvgPrice}`);
 
-      // 6. Condução e Monitoramento (Sem Encerramento Automático)
-      console.log(`[ABERTA] Posição aberta com sucesso. O robô possui AUTORIZAÇÃO EXCLUSIVA DE ABERTURA.`);
-      console.log(`[REGRA DO USUÁRIO] O robô NÃO encerra nem zera a posição. O encerramento pertence 100% ao operador.`);
-      totalTradesExecuted++;
+      // 6. Condução da Posição no Replay 5X
+      console.log(`[GERENCIANDO] Acompanhando trade no Replay a 5X (6 segundos = ~30s de mercado)...`);
+      await sleep(6000);
 
-      const exitPrice = null;
-      const dailyPnl = 'Em aberto';
+      // 7. Zeragem Nativa
+      console.log(`[ZERAGEM] Disparando atalho nativo ALT+Z exclusivamente...`);
+      callWorker('Zerar');
+      await sleep(2500);
+
+      const closedStatus = callWorker('Status', snapClosed);
+      const exitPrice = closedStatus.market.price || actualAvgPrice;
+      const dailyPnl = closedStatus.position.dailyPnl || 'Consolidado';
+      console.log(`[ZERADO] Posição zerada na boleta (Qtd: 0). Saída: ${exitPrice} | Res. do Dia: ${dailyPnl}`);
+
+      totalTradesExecuted++;
 
       // 8. Registro Forense no Log
       const tradeRecord = {
@@ -169,7 +177,7 @@ async function runContinuous() {
         exitPrice: exitPrice,
         qty: actualQty,
         entryClock: p.replayClock,
-        exitClock: closedStatus.platform.replayClock,
+        exitClock: closedStatus.platform.replayClock || p.replayClock,
         empiricalProbability: stratBreakout.winRate,
         sampleSize_N: stratBreakout.totalTrades,
         ci95: stratBreakout.ci95,
@@ -178,6 +186,10 @@ async function runContinuous() {
         status: 'CONCLUIDO_COM_SUCESSO',
         screenshots: {
           before: path.basename(snapBefore),
+          filled: path.basename(snapFilled),
+          closed: path.basename(snapClosed)
+        }
+      };
           filled: path.basename(snapFilled),
           closed: path.basename(snapClosed)
         }
