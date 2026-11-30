@@ -1,0 +1,44 @@
+﻿{
+    "screenshots":  {
+                        "filled":  "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\trade_03_filled.png",
+                        "before":  "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\trade_01_before.png",
+                        "closed":  "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\trade_04_closed.png"
+                    },
+    "timestamp":  "2026-11-29T21:27:17-04:00",
+    "stateBefore":  {
+                        "openPnl":  "",
+                        "isReplay":  true,
+                        "isReal":  false,
+                        "price":  169265,
+                        "avgPrice":  0,
+                        "posQty":  0,
+                        "asset":  "WINZ26",
+                        "hasOpenPosition":  false,
+                        "dailyPnl":  "",
+                        "isSim":  true
+                    },
+    "stateFilled":  {
+                        "openPnl":  "",
+                        "isReplay":  true,
+                        "isReal":  false,
+                        "price":  169275,
+                        "avgPrice":  0,
+                        "posQty":  0,
+                        "asset":  "WINZ26",
+                        "hasOpenPosition":  false,
+                        "dailyPnl":  "",
+                        "isSim":  true
+                    },
+    "stateClosed":  {
+                        "openPnl":  "",
+                        "isReplay":  true,
+                        "isReal":  false,
+                        "price":  169365,
+                        "avgPrice":  0,
+                        "posQty":  0,
+                        "asset":  "WINZ26",
+                        "hasOpenPosition":  false,
+                        "dailyPnl":  "",
+                        "isSim":  true
+                    }
+}
