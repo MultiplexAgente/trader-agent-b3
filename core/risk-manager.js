@@ -43,9 +43,14 @@ class RiskManager extends EventEmitter {
   }
 
   /**
-   * Abre nova posição
+   * Abre nova posição (Regra estrita: apenas se NÃO houver posição aberta)
    */
   openPosition(orderData) {
+    if (this.currentPosition) {
+      const err = new Error('REGRA ESTRITA: Já existe uma posição aberta! É ESTRITAMENTE PROIBIDO abrir nova operação antes de encerrar a atual.');
+      console.warn(`[BLOQUEIO DE POSIÇÃO] ${err.message}`);
+      throw err;
+    }
     const { side, ativo = 'WIN', entryPrice, contracts = 1, vwapTarget } = orderData;
     const cfg = this.config[ativo] || this.config.WIN;
 

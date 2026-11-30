@@ -1,10 +1,8 @@
 /**
  * run-toro-continuous-runner.js
- * STATUS: DESATIVADO E PAUSADO PELO OPERADOR
+ * Execução Contínua de Operações no Toro Trader / Simulador Replay 5X
+ * Confiabilidade Mínima: >= 55.0%
  */
-
-console.log('MOTOR CONTÍNUO DESATIVADO E PAUSADO PERMANENTEMENTE PELO USUÁRIO.');
-process.exit(0);
 
 const { execSync } = require('child_process');
 const path = require('path');
