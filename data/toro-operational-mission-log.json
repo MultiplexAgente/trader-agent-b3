@@ -1,0 +1,55 @@
+{
+  "trades": [
+    {
+      "tradeId": "TRADE_1796005049487",
+      "asset": "WINZ26",
+      "strategy": "WIN: Rompimento VAH/VAL",
+      "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+      "side": "BUY",
+      "entryPrice": 169210,
+      "exitPrice": 169280,
+      "qty": 1,
+      "entryClock": "12:25",
+      "exitClock": "12:25",
+      "empiricalProbability": 76.2,
+      "sampleSize_N": 122,
+      "ci95": [
+        67.9,
+        82.9
+      ],
+      "dailyPnlBoleta": "Atualizado",
+      "status": "CONCLUIDO_COM_SUCESSO",
+      "screenshots": {
+        "before": "trade_cycle_1796005049487_01_before.png",
+        "filled": "trade_cycle_1796005049487_02_filled.png",
+        "closed": "trade_cycle_1796005049487_03_closed.png"
+      }
+    },
+    {
+      "tradeId": "TRADE_1796005085530",
+      "asset": "WINZ26",
+      "strategy": "WIN: Rompimento VAH/VAL",
+      "strategyId": "STRAT_WIN_BREAKOUT_VAH_VAL",
+      "side": "SELL",
+      "entryPrice": 169400,
+      "exitPrice": 169255,
+      "qty": 1,
+      "entryClock": "12:30",
+      "exitClock": "12:30",
+      "empiricalProbability": 76.2,
+      "sampleSize_N": 122,
+      "ci95": [
+        67.9,
+        82.9
+      ],
+      "dailyPnlBoleta": "Atualizado",
+      "status": "CONCLUIDO_COM_SUCESSO",
+      "screenshots": {
+        "before": "trade_cycle_1796005085530_01_before.png",
+        "filled": "trade_cycle_1796005085530_02_filled.png",
+        "closed": "trade_cycle_1796005085530_03_closed.png"
+      }
+    }
+  ],
+  "lastUpdated": "2026-11-30T02:18:30.166Z"
+}
