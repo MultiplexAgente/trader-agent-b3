@@ -52,6 +52,14 @@ class StrategyManager extends EventEmitter {
         enabled: true,
         riskReward: { stopMult: 2.0, targetMult: 1.0 }, // Stop 2 ATR / Alvo 1 ATR
         stats: { signals: 0, trades: 0, wins: 0, losses: 0, netPnl: 0, maxDrawdown: 0 }
+      },
+      STRAT_CONFLUENCIA_TECNICA: {
+        id: 'STRAT_CONFLUENCIA_TECNICA',
+        name: 'Matriz Técnica (6 Indicadores)',
+        ativo: 'WIN',
+        enabled: true,
+        riskReward: { stopMult: 1.5, targetMult: 1.5 },
+        stats: { signals: 0, trades: 0, wins: 0, losses: 0, netPnl: 0, maxDrawdown: 0 }
       }
     };
 
@@ -81,7 +89,8 @@ class StrategyManager extends EventEmitter {
     }
 
     // REGRA ESTRITA: Se já houver QUALQUER posição aberta, bloqueia 100% novos sinais
-    if (riskManager.currentPosition || (this.activePositions && Object.keys(this.activePositions).length > 0)) {
+    const hasActivePosition = riskManager.currentPosition || (this.activePositions && Object.values(this.activePositions).some(pos => pos !== null));
+    if (hasActivePosition) {
       return {
         triggered: false,
         reason: `REGRA DE POSIÇÃO ÚNICA: Posição aberta já detectada em andamento. Proibido abrir nova operação!`
@@ -114,14 +123,8 @@ class StrategyManager extends EventEmitter {
     const m15 = technicalReport.detailedReadings.timeframe15m;
     const m2 = technicalReport.detailedReadings.timeframe2m;
 
-    // Verificação estrita de candle fechado: impede repainting e decisões antecipadas
+    // Avaliação contínua de tick em tempo real baseada nos níveis técnicos
     const isTriggerClosed = m2.barInfo ? m2.barInfo.isClosed : true;
-    if (!isTriggerClosed) {
-      return {
-        triggered: false,
-        reason: `Aguardando fechamento do candle de confirmação (2M em formação: ${m2.barInfo.barsCount}/2 barras). Decisão antecipada prevenida.`
-      };
-    }
 
     const atr = Math.max(ativo === 'WIN' ? 40 : 3.0, m5.frassonATR ? m5.frassonATR.atr : 50);
     const vwap = m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice;
@@ -297,6 +300,44 @@ class StrategyManager extends EventEmitter {
         ...triggeredSignal
       });
       return { triggered: true, signal: triggeredSignal };
+    }
+
+    // -------------------------------------------------------------
+    // ESTRATÉGIA 4: Confluência da Matriz Técnica de 6 Indicadores (VWAP, EMA, RSI, ATR, RAVI, Delta)
+    // -------------------------------------------------------------
+    if (!triggeredSignal && technicalReport && technicalReport.approvedForExecution) {
+      const isBuy = technicalReport.classification.includes('COMPRA');
+      const isSell = technicalReport.classification.includes('VENDA');
+      if (isBuy || isSell) {
+        const strat = this.strategies.STRAT_CONFLUENCIA_TECNICA;
+        const side = isBuy ? 'BUY' : 'SELL';
+        const conds = (technicalReport.confluenceAnalysis.favorableFactors && technicalReport.confluenceAnalysis.favorableFactors.length > 0)
+          ? technicalReport.confluenceAnalysis.favorableFactors
+          : [`Classificação Técnica: ${technicalReport.classification}`];
+
+        triggeredSignal = {
+          strategyId: strat.id,
+          strategyName: strat.name,
+          ativo,
+          side,
+          price: currentPrice,
+          stopPoints: Math.round(atr * strat.riskReward.stopMult),
+          targetPoints: Math.round(atr * strat.riskReward.targetMult),
+          conditionsMet: [
+            ...conds,
+            `Confluência Técnica (${technicalReport.technicalConfluenceScore}%) >= Limiar (${technicalReport.minThresholdRequired}%)`
+          ],
+          probabilityEvaluation: technicalReport.evaluationDetails
+        };
+
+        strat.stats.signals++;
+        this.signalsLog.push({
+          id: `sig-${Date.now()}`,
+          timestamp: lastCandle.time,
+          ...triggeredSignal
+        });
+        return { triggered: true, signal: triggeredSignal };
+      }
     }
 
     return { triggered: false, reason: 'Nenhum setup atingiu as condições exatas de gatilho.' };

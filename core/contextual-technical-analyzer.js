@@ -501,6 +501,10 @@ class ContextualTechnicalAnalyzer {
       return 'VENDA_FORTE';
     } else if (contCount >= 4 && favCount <= 1) {
       return 'VENDA';
+    } else if (favCount > contCount) {
+      return 'COMPRA_MODERADA';
+    } else if (contCount > favCount) {
+      return 'VENDA_MODERADA';
     } else {
       return 'SEM_ENTRADA';
     }
