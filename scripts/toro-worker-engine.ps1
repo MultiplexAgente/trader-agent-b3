@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet("Status", "BuyMarket", "SellMarket", "Zerar", "Capture")]
     [string]$Action = "Status",
     [string]$ImagePath = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots\engine_snapshot.png"
@@ -125,6 +125,12 @@ public class ToroNativeBridge {
             SetThreadDesktop(hDesk);
             RECT r;
             GetWindowRect(hWnd, out r);
+            if (r.Left < -10000 || (r.Right - r.Left) <= 100) {
+                ShowWindow(hWnd, 9); // SW_RESTORE
+                ShowWindow(hWnd, 3); // SW_MAXIMIZE
+                Thread.Sleep(300);
+                GetWindowRect(hWnd, out r);
+            }
             int w = r.Right - r.Left;
             int h = r.Bottom - r.Top;
             if (w <= 0 || h <= 0) { w = 1280; h = 680; }
