@@ -12,6 +12,7 @@
 
 class ContextualTechnicalAnalyzer {
   constructor() {
+    this.minThreshold = 25.0; // Filtro de execução estrito (ajustado para 25%)
     this.minThreshold = 55.0; // Filtro de execução definido pelo usuário (55%)
   }
 
@@ -314,16 +315,16 @@ class ContextualTechnicalAnalyzer {
         priceVsVwap: price >= vwapBands.vwap ? 'ACIMA' : 'ABAIXO',
         distancePts: Math.abs(price - vwapBands.vwap),
         bias: price >= vwapBands.vwap ? 'COMPRADOR' : 'VENDEDOR',
-        interpretation: price >= vwapBands.vwap 
-          ? `Preço sustentado acima da VWAP diária (${vwapBands.vwap}), viés institucional comprador.` 
+        interpretation: price >= vwapBands.vwap
+          ? `Preço sustentado acima da VWAP diária (${vwapBands.vwap}), viés institucional comprador.`
           : `Preço trabalhando abaixo da VWAP diária (${vwapBands.vwap}), pressão vendedora predominante.`
       },
       vwapBands: {
         bands: vwapBands,
         position: price >= vwapBands.upper2 ? 'BANDA_SUPERIOR_2_3 (Sobrecomprado)' :
-                  price <= vwapBands.lower2 ? 'BANDA_INFERIOR_2_3 (Sobrevendido)' :
-                  price >= vwapBands.upper1 ? 'BANDA_SUPERIOR_1' :
-                  price <= vwapBands.lower1 ? 'BANDA_INFERIOR_1' : 'ZONA_CENTRAL_VWAP',
+          price <= vwapBands.lower2 ? 'BANDA_INFERIOR_2_3 (Sobrevendido)' :
+            price >= vwapBands.upper1 ? 'BANDA_SUPERIOR_1' :
+              price <= vwapBands.lower1 ? 'BANDA_INFERIOR_1' : 'ZONA_CENTRAL_VWAP',
         bias: price >= vwapBands.upper2 ? 'EXAUSTAO_COMPRA' : price <= vwapBands.lower2 ? 'EXAUSTAO_VENDA' : 'NEUTRO'
       },
       sampleVWAP: {
@@ -371,8 +372,8 @@ class ContextualTechnicalAnalyzer {
         vah: vp.vah,
         val: vp.val,
         location: price > vp.vah ? 'ACIMA_VAH (Região de Rompimento Comprador)' :
-                  price < vp.val ? 'ABAIXO_VAL (Região de Rompimento Vendedor)' :
-                  Math.abs(price - vp.poc) <= 30 ? 'NO_POC (Ponto de Máxima Liquidez / Equilíbrio)' : 'DENTRO_VALUE_AREA',
+          price < vp.val ? 'ABAIXO_VAL (Região de Rompimento Vendedor)' :
+            Math.abs(price - vp.poc) <= 30 ? 'NO_POC (Ponto de Máxima Liquidez / Equilíbrio)' : 'DENTRO_VALUE_AREA',
         bias: price > vp.vah ? 'BULLISH_EXPANSION' : price < vp.val ? 'BEARISH_EXPANSION' : 'BALANCE_ROTATION'
       },
       delta: {
@@ -382,7 +383,7 @@ class ContextualTechnicalAnalyzer {
         aggressionRatio: Math.round(buyerRatio * 10) / 10,
         flowDominance: buyerRatio >= 60.0 ? 'COMPRADORES_DOMINANTES' : buyerRatio <= 40.0 ? 'VENDEDORES_DOMINANTES' : 'FLUXO_EQUILIBRADO',
         bias: candleDelta > 0 && cumDelta > 0 && buyerRatio >= 55 ? 'COMPRADOR' :
-              candleDelta < 0 && cumDelta < 0 && buyerRatio <= 45 ? 'VENDEDOR' : 'NEUTRO'
+          candleDelta < 0 && cumDelta < 0 && buyerRatio <= 45 ? 'VENDEDOR' : 'NEUTRO'
       },
       adx: {
         adx: adx.adx,
@@ -391,9 +392,9 @@ class ContextualTechnicalAnalyzer {
         trend: adx.trend,
         bias: adx.trend.includes('ALTA') ? 'COMPRADOR' : adx.trend.includes('BAIXA') ? 'VENDEDOR' : 'NEUTRO',
         regimeCategory: adx.adx < 9 ? 'INCONCLUSIVO_AMOSTRA_REDUZIDA' :
-                        adx.adx < 15 ? 'TENDENCIA_FRACA' :
-                        adx.adx < 25 ? 'TRANSICAO' : 'TENDENCIA_FORTE',
-        sampleConfidence: adx.adx < 9 
+          adx.adx < 15 ? 'TENDENCIA_FRACA' :
+            adx.adx < 25 ? 'TRANSICAO' : 'TENDENCIA_FORTE',
+        sampleConfidence: adx.adx < 9
           ? { status: 'INCONCLUSIVO', reason: 'Amostra insuficiente (N <= 1 em 40.787 barras)' }
           : { status: 'VALIDADO', sampleSize_N: asset === 'WIN' ? (adx.adx < 15 ? 45 : 183) : (adx.adx < 15 ? 36 : 92) }
       }
@@ -584,6 +585,41 @@ class ContextualTechnicalAnalyzer {
       reasonsBuy.push(`IFR(9) em sobrecompra extrema (${rsi_5m.toFixed(1)} >= 70) (-25%)`);
     }
 
+    // 6. AVALIAÇÃO DO ALVO DE 200 PTS X STOP DE 200 PTS (DIRETRIZ SOBERANA DO USUÁRIO)
+    if (ativo === 'WIN') {
+      const TARGET_PTS = 200;
+
+      // Para COMPRA: verificar se há espaço de pelo menos 200 pts livres até resistência
+      let nextRes = Infinity;
+      if (currentPrice < vwap_5m) nextRes = Math.min(nextRes, vwap_5m);
+      if (vwapBands && currentPrice < vwapBands.upper2) nextRes = Math.min(nextRes, vwapBands.upper2);
+      if (m15.volumeProfile && currentPrice < m15.volumeProfile.vah) nextRes = Math.min(nextRes, m15.volumeProfile.vah);
+
+      const spaceBuy = nextRes !== Infinity ? (nextRes - currentPrice) : 300;
+      if (spaceBuy >= TARGET_PTS) {
+        pBuy += 12;
+        reasonsBuy.push(`Pista livre de ${Math.round(spaceBuy)} pts até a próxima resistência (Alvo de 200 pts viável) (+12%)`);
+      } else if (spaceBuy < 160) {
+        pBuy -= 25;
+        reasonsBuy.push(`Barreira institucional a apenas ${Math.round(spaceBuy)} pts acima (Bloqueia alvo de 200 pts) (-25%)`);
+      }
+
+      // Para VENDA: verificar se há espaço de pelo menos 200 pts livres até suporte
+      let nextSup = -Infinity;
+      if (currentPrice > vwap_5m) nextSup = Math.max(nextSup, vwap_5m);
+      if (vwapBands && currentPrice > vwapBands.lower2) nextSup = Math.max(nextSup, vwapBands.lower2);
+      if (m15.volumeProfile && currentPrice > m15.volumeProfile.val) nextSup = Math.max(nextSup, m15.volumeProfile.val);
+
+      const spaceSell = nextSup !== -Infinity ? (currentPrice - nextSup) : 300;
+      if (spaceSell >= TARGET_PTS) {
+        pSell += 12;
+        reasonsSell.push(`Pista livre de ${Math.round(spaceSell)} pts de queda até o próximo suporte (Alvo de 200 pts viável) (+12%)`);
+      } else if (spaceSell < 160) {
+        pSell -= 25;
+        reasonsSell.push(`Suporte institucional a apenas ${Math.round(spaceSell)} pts abaixo (Bloqueia alvo de 200 pts) (-25%)`);
+      }
+    }
+
     // Limites de probabilidade (5% a 95%)
     pBuy = Math.max(5.0, Math.min(95.0, Math.round(pBuy * 10) / 10));
     pSell = Math.max(5.0, Math.min(95.0, Math.round(pSell * 10) / 10));
@@ -694,11 +730,11 @@ class ContextualTechnicalAnalyzer {
     const minThresholdRequired = probabilityFilterManager.getThreshold(ativo);
 
     const passesStrictFilter = calculatedProbability >= minThresholdRequired;
-    const finalDecision = passesStrictFilter 
+    const finalDecision = passesStrictFilter
       ? (dominantDirection === 'BUY' ? 'BUY_MARKET' : 'SELL_MARKET')
       : 'SEM_ENTRADA';
 
-    const qualitativeClass = passesStrictFilter 
+    const qualitativeClass = passesStrictFilter
       ? (dominantDirection === 'BUY' ? 'COMPRA' : 'VENDA')
       : 'SEM_ENTRADA';
 
@@ -762,11 +798,11 @@ class ContextualTechnicalAnalyzer {
       confluenceAnalysis: confluence,
       technicalVerdict: {
         summary: `Classificação: ${classification} | Score Técnico: ${technicalConfluenceScore}% | Probabilidade Estatística: ${empiricalProbability}%.`,
-        executionStatus: passesStrictFilter 
+        executionStatus: passesStrictFilter
           ? `EXECUÇÃO AUTORIZADA: Probabilidade (${empiricalProbability}%) atinge ou supera filtro de ${minThresholdRequired}%.`
           : (evaluation.status === 'DADOS_INSUFICIENTES'
-              ? `ORDEM BLOQUEADA: Dados insuficientes para estimativa de probabilidade (N=${evaluation.sampleSize_N}). Proteção patrimonial ativa.`
-              : `ORDEM BLOQUEADA: Probabilidade empírica real (${empiricalProbability}%) inferior ao filtro de ${minThresholdRequired}%. Proteção patrimonial ativa.`)
+            ? `ORDEM BLOQUEADA: Dados insuficientes para estimativa de probabilidade (N=${evaluation.sampleSize_N}). Proteção patrimonial ativa.`
+            : `ORDEM BLOQUEADA: Probabilidade empírica real (${empiricalProbability}%) inferior ao filtro de ${minThresholdRequired}%. Proteção patrimonial ativa.`)
       }
     };
   }

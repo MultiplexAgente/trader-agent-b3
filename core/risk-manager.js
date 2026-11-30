@@ -31,10 +31,10 @@ class RiskManager extends EventEmitter {
       WIN: {
         tickSize: 5,
         pointValue: 0.20, // R$ 0,20 por ponto por minicontrato
-        breakevenTriggerPoints: 35, // Ao atingir +35 pts, move para 0 a 0
-        defaultStopLossPoints: 120,
-        defaultTakeProfitPoints: 200,
-        trailingStepPoints: 25
+        breakevenTriggerPoints: 999999, // Desativado: o usuário decide manualmente se move o Stop Gain
+        defaultStopLossPoints: 200, // ESTRITAMENTE FIXO EM 200 PTS CONFORME DIRETRIZ SOBERANA DO USUÁRIO
+        defaultTakeProfitPoints: 200, // GAIN BASE EM 200 PTS (RELAÇÃO 1:1)
+        trailingStepPoints: 999999 // Desativado: usuário decide manualmente se estica o gain além de 200 pts
       },
       WDO: {
         tickSize: 0.5,

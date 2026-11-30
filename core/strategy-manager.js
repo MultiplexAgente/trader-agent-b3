@@ -154,8 +154,8 @@ class StrategyManager extends EventEmitter {
           ativo,
           side: 'BUY',
           price: currentPrice,
-          stopPoints: Math.round(atr * strat.riskReward.stopMult),
-          targetPoints: Math.round(atr * strat.riskReward.targetMult),
+          stopPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.stopMult),
+          targetPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.targetMult),
           conditionsMet: [
             `Rompimento acima do VAH (${vah})`,
             `Agressão Compradora institucional (${aggressionRatio.toFixed(1)}% >= 62%)`,
@@ -171,8 +171,8 @@ class StrategyManager extends EventEmitter {
           ativo,
           side: 'SELL',
           price: currentPrice,
-          stopPoints: Math.round(atr * strat.riskReward.stopMult),
-          targetPoints: Math.round(atr * strat.riskReward.targetMult),
+          stopPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.stopMult),
+          targetPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.targetMult),
           conditionsMet: [
             `Rompimento abaixo do VAL (${val})`,
             `Agressão Vendedora institucional (${(100 - aggressionRatio).toFixed(1)}% >= 62%)`,
@@ -321,8 +321,8 @@ class StrategyManager extends EventEmitter {
           ativo,
           side,
           price: currentPrice,
-          stopPoints: Math.round(atr * strat.riskReward.stopMult),
-          targetPoints: Math.round(atr * strat.riskReward.targetMult),
+          stopPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.stopMult),
+          targetPoints: ativo === 'WIN' ? 200 : Math.round(atr * strat.riskReward.targetMult),
           conditionsMet: [
             ...conds,
             `Confluência Técnica (${technicalReport.technicalConfluenceScore}%) >= Limiar (${technicalReport.minThresholdRequired}%)`
