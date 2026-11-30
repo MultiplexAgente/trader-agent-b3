@@ -151,6 +151,12 @@ class AgentLearningMemory extends EventEmitter {
     // Cálculo da Confiança Cognitiva
     this.calculateEpistemicConfidence(confluenceAnalysis, m15, m5);
 
+    // Persistência periódica em disco a cada 10 ciclos
+    this.tickCounter = (this.tickCounter || 0) + 1;
+    if (this.tickCounter % 10 === 0) {
+      this.saveMemory();
+    }
+
     return {
       activeRegime: this.state.activeRegime,
       weights: this.state.indicatorWeights,
@@ -289,6 +295,17 @@ class AgentLearningMemory extends EventEmitter {
     }
 
     this.state.totalTradesLearned++;
+
+    // Atualização da taxa de assertividade individual de cada indicador
+    const indicators = ['vwapBands', 'movingAverages', 'frassonATR', 'rsi', 'ravi', 'deltaVolume'];
+    indicators.forEach(ind => {
+      const stat = this.state.indicatorStats[ind];
+      if (stat) {
+        stat.totalCalls++;
+        if (isWin) stat.correctCalls++;
+        stat.currentEfficacy = Math.round((stat.correctCalls / Math.max(1, stat.totalCalls)) * 1000) / 10;
+      }
+    });
 
     // Reflexão Semântica do Agente
     let reflectionText = '';
