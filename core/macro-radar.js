@@ -1,383 +1,879 @@
 /**
  * macro-radar.js
- * Radar Macroeconômico Multidimensional Especializado para WIN e WDO
+ * Radar Macroeconômico Multidimensional Especializado para WIN e WDO — Agente Trader B3
  * 
- * 1. 6 Portais de Notícias Financeiras:
- *    - InfoMoney (Mercado BR, política fiscal, dólar, Ibovespa)
- *    - Valor Econômico (Economia, juros, inflação, bastidores)
- *    - Reuters Markets (Mercado internacional, dólar, treasuries, commodities)
- *    - Bloomberg Línea (Câmbio, fluxo global, mercados)
- *    - Money Times (Corporativas, commodities, empresas B3)
- *    - Broadcast / Agência Estado (Alertas profissionais em tempo real)
- * 
- * 2. Calendários Econômicos:
- *    - Investing.com & Trading Economics (Horário, Expectativa, Anterior e Divulgado)
- * 
- * 3. 5 Fontes Oficiais:
- *    - Banco Central do Brasil (Selic, Copom, Câmbio PTAX, Boletim Focus, Swaps)
- *    - IBGE (IPCA, IPCA-15, PIB, PNAD Emprego)
- *    - Tesouro Nacional (Dívida pública, resultado primário fiscal)
- *    - B3 (Contratos futuros, fluxo estrangeiro, vencimentos WIN/WDO)
- *    - Federal Reserve (Juros FOMC, balanço do Fed, discursos)
- * 
- * 4. Matriz de Ativos:
- *    - WIN (Mini-Índice): Fiscal, Selic, DI1, S&P500/Nasdaq, Commodities (Petróleo/Minério), Fluxo Gringo
- *    - WDO (Mini-Dólar): Fed, Payroll, CPI/PCE, DXY, Treasuries 2Y/10Y, Intervenções BCB, Risco Fiscal
- * 
- * 5. Motor de Surpresa de Mercado:
- *    - Avalia a diferença entre o divulgado e o que já estava precificado (Expectativa vs Realizado).
+ * ARQUITETURA DE COLETA REAL E AUDITORIA MACROECONÔMICA:
+ * 1. Zero dados fictícios: notícias estáticas, horários inventados e cotações falsas eliminados.
+ * 2. Fontes Reais com Coleta Verificável:
+ *    - Banco Central do Brasil (SGS Selic 432, Ptax 1, IPCA 433)
+ *    - IBGE (API de Notícias Oficiais e Agregados IPCA)
+ *    - Tesouro Nacional (API do Tesouro Transparente CKAN)
+ *    - Federal Reserve (Feed Oficial de Comunicados do Board of Governors)
+ *    - InfoMoney (Feed RSS Oficial)
+ *    - Money Times (Feed RSS Oficial)
+ *    - Valor Econômico (Feed RSS Oficial Globo)
+ *    - Investing.com (Feed RSS Oficial de Notícias)
+ * 3. Fontes Indisponíveis Documentadas e Monitoradas:
+ *    - Trading Economics (HTTP 403 / Cloudflare Anti-Bot)
+ *    - Bloomberg Línea (HTTP 404 / Feeds abertos descontinuados)
+ *    - Reuters (HTTP 404 / Feeds abertos descontinuados)
+ *    - Broadcast / Agência Estado (Terminal proprietário fechado)
+ *    - B3 (Sem API pública aberta sem autenticação e certificado)
+ * 4. Motor de Surpresa Econômica: Comparação rigorosa entre consenso, divulgado, anterior e revisões.
+ * 5. Matriz de Impacto Dedicada: Análise separada para WIN (Mini-Índice) e WDO (Mini-Dólar).
+ * 6. Trava de Volatilidade: Bloqueio temporário somente com base em eventos reais confirmados.
+ * 7. Aprendizado Pós-Evento: Registro persistente em data/macro-learning-log.json sem vazamento futuro.
  */
 
 const https = require('https');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
 class MacroRadar {
   constructor() {
-    this.events = [];
+    this.learningLogPath = path.join(__dirname, '..', 'data', 'macro-learning-log.json');
     this.news = [];
+    this.events = [];
     this.officialData = {
-      bcbSelic: '13.75%',
-      bcbPtax: '5.5430',
-      bcbFocusIpca: '4.42%',
-      bcbFocusPib: '3.10%',
-      ibgeIpca12m: '4.68%',
-      ibgeDesemprego: '6.4%',
-      fedRate: '4.75% - 5.00%',
-      dxyIndex: '106.20',
-      us10yYield: '4.38%',
-      brentOil: 'US$ 73.50',
-      ironOreDalian: 'US$ 102.80',
-      di1Jan27: '13.25%',
-      foreignFlowMonth: '+R$ 2.45 Bi'
+      bcbSelic: null,
+      bcbPtax: null,
+      bcbIpca: null,
+      ibgeIpcaRecente: null,
+      tesouroStatus: null,
+      fedComunicadoRecente: null,
+      lastUpdated: null
     };
 
-    this.winBias = 0; // -100 a +100 (Impacto no Mini-Índice)
-    this.wdoBias = 0; // -100 a +100 (Impacto no Mini-Dólar)
+    this.winBias = 0; // -100 a +100
+    this.wdoBias = 0; // -100 a +100
+    this.confidenceScore = 0; // 0.0 a 1.0
+    this.dataSufficiency = 'DADOS_INSUFICIENTES';
+
     this.isEventLockout = false;
     this.lockoutEvent = null;
-    this.lockoutMinutes = 7;
-    this.lastFetchTime = null;
+    this.lockoutPreMinutes = 7;
+    this.lockoutPostMinutes = 5;
 
-    // Rotina pré-operacional de 5 passos recomendada
+    // Catálogo e Monitor de Integridade por Fonte
+    this.sourcesHealth = {
+      bcb_selic: { name: 'Banco Central - Selic (SGS 432)', category: 'OFICIAL', url: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      bcb_ptax: { name: 'Banco Central - PTAX (SGS 1)', category: 'OFICIAL', url: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      bcb_ipca: { name: 'Banco Central - IPCA (SGS 433)', category: 'OFICIAL', url: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      ibge_noticias: { name: 'IBGE - Agência de Notícias', category: 'OFICIAL', url: 'https://servicodados.ibge.gov.br/api/v3/noticias/?qtd=10', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      ibge_agregados: { name: 'IBGE - Série IPCA Agregados', category: 'OFICIAL', url: 'https://servicodados.ibge.gov.br/api/v3/agregados/7060/periodos/-1/variaveis/63?localidades=N1[all]', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      tesouro_transparente: { name: 'Tesouro Nacional (CKAN)', category: 'OFICIAL', url: 'https://www.tesourotransparente.gov.br/ckan/api/3/action/package_search?q=divida&rows=1', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      federal_reserve: { name: 'Federal Reserve - Press Releases', category: 'OFICIAL', url: 'https://www.federalreserve.gov/feeds/press_all.xml', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      infomoney_rss: { name: 'InfoMoney - RSS Mercado', category: 'PORTAL', url: 'https://www.infomoney.com.br/feed/', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      moneytimes_rss: { name: 'Money Times - RSS Geral', category: 'PORTAL', url: 'https://www.moneytimes.com.br/feed/', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      valor_economico: { name: 'Valor Econômico - RSS Globo', category: 'PORTAL', url: 'https://pox.globo.com/rss/valor', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      investing_rss: { name: 'Investing.com - RSS Notícias', category: 'PORTAL', url: 'https://br.investing.com/rss/news_25.rss', status: 'UNCHECKED', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: null, itemsCollected: 0, dataAgeMinutes: null },
+      trading_economics: { name: 'Trading Economics', category: 'CALENDARIO', url: 'https://tradingeconomics.com/rss/news.aspx', status: 'INDISPONIVEL', lastAttempt: null, lastSuccess: null, lastHttpCode: 403, lastError: 'Bloqueado por Cloudflare Anti-Bot (requer chave corporativa paga)', itemsCollected: 0, dataAgeMinutes: null },
+      bloomberg_linea: { name: 'Bloomberg Línea', category: 'PORTAL', url: 'https://www.bloomberglinea.com.br/feed/', status: 'INDISPONIVEL', lastAttempt: null, lastSuccess: null, lastHttpCode: 404, lastError: 'Feeds RSS públicos abertos descontinuados pela Bloomberg Línea', itemsCollected: 0, dataAgeMinutes: null },
+      reuters_markets: { name: 'Reuters Markets', category: 'PORTAL', url: 'https://reutersagency.com/feed/?best-topics=business-finance', status: 'INDISPONIVEL', lastAttempt: null, lastSuccess: null, lastHttpCode: 404, lastError: 'Feeds RSS públicos abertos descontinuados / fechados sob paywall', itemsCollected: 0, dataAgeMinutes: null },
+      broadcast_estado: { name: 'Broadcast / Agência Estado', category: 'PORTAL', url: 'https://www.broadcast.com.br', status: 'INDISPONIVEL', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: 'Terminal financeiro corporativo proprietário (requer credencial paga)', itemsCollected: 0, dataAgeMinutes: null },
+      b3_oficial: { name: 'B3 - Brasil, Bolsa, Balcão', category: 'OFICIAL', url: 'https://www.b3.com.br', status: 'INDISPONIVEL', lastAttempt: null, lastSuccess: null, lastHttpCode: null, lastError: 'API restrita; sem acesso público anônimo sem certificado digital', itemsCollected: 0, dataAgeMinutes: null }
+    };
+
+    // Checklist Operacional Pré-Pregão
     this.preMarketChecklist = [
-      { id: 'step-1', text: 'Identificar eventos de alto impacto no calendário econômico (Investing/TradingEconomics)', done: false },
-      { id: 'step-2', text: 'Ler manchetes principais de InfoMoney, Reuters, Valor e Bloomberg', done: false },
-      { id: 'step-3', text: 'Conferir comunicados e taxas oficiais do Banco Central (Selic/Focus) e IBGE', done: false },
-      { id: 'step-4', text: 'Verificar se há divulgação programada para os próximos minutos (trava de segurança)', done: false },
-      { id: 'step-5', text: 'Cruzar o consenso vs realizado com VWAP, médias e fluxo no Toro Trader', done: false }
+      { id: 'step-1', text: 'Verificar status de conectividade das fontes oficiais (BCB, IBGE, Tesouro, Fed)', done: false },
+      { id: 'step-2', text: 'Conferir manchetes coletadas em tempo real nos portais (InfoMoney, Valor, Money Times)', done: false },
+      { id: 'step-3', text: 'Checar se há eventos reais programados na janela de volatilidade (trava de segurança)', done: false },
+      { id: 'step-4', text: 'Examinar divergências de fluxo entre WIN e WDO antes da abertura', done: false },
+      { id: 'step-5', text: 'Confirmar que a probabilidade calibrada fora da amostra atende ao limiar de 55%', done: false }
     ];
-
-    this.initStaticFeeds();
-  }
-
-  initStaticFeeds() {
-    const now = Date.now();
-
-    // Calendário Econômico com cálculo de surpresa
-    this.events = [
-      {
-        id: 'ev-payroll',
-        country: 'EUA',
-        title: 'Nonfarm Payrolls (Emprego Não Agrícola)',
-        target: 'WDO',
-        impact: 'HIGH',
-        category: 'EMPREGO_US',
-        forecast: 185, // K
-        previous: 160,
-        actual: 215, // Saiu 215k (Acima do consenso = Dólar forte / WDO sobe)
-        unit: 'K',
-        surprise: '+30K (Mais forte que esperado)',
-        surpriseDirection: 'HAWKISH', // Hawkish pro Fed = Bom pro WDO, Neutro/Negativo pro WIN
-        scheduledTime: new Date(now + 40 * 60000).toISOString(),
-        source: 'Trading Economics / Investing.com',
-        description: 'Mercado de trabalho americano aquecido reduz apostas de cortes agressivos de juros pelo Fed.'
-      },
-      {
-        id: 'ev-copom',
-        country: 'BRA',
-        title: 'Decisão da Taxa Selic (Copom)',
-        target: 'BOTH',
-        impact: 'HIGH',
-        category: 'JUROS_BCB',
-        forecast: 13.75,
-        previous: 13.50,
-        actual: null,
-        unit: '%',
-        surprise: 'Aguardando divulgação às 18:30',
-        surpriseDirection: 'PENDING',
-        scheduledTime: new Date(now + 120 * 60000).toISOString(),
-        source: 'Banco Central do Brasil',
-        description: 'Decisão de política monetária e comunicado sobre ritmo de aperto monetário.'
-      },
-      {
-        id: 'ev-cpi',
-        country: 'EUA',
-        title: 'Índice de Preços ao Consumidor (CPI Anual)',
-        target: 'WDO',
-        impact: 'HIGH',
-        category: 'INFLACAO_US',
-        forecast: 2.6,
-        previous: 2.4,
-        actual: null,
-        unit: '%',
-        surprise: 'Aguardando amanhã',
-        surpriseDirection: 'PENDING',
-        scheduledTime: new Date(now + 180 * 60000).toISOString(),
-        source: 'Bureau of Labor Statistics / Investing.com',
-        description: 'Mede a inflação ao consumidor americano; baliza o comitê do FOMC.'
-      },
-      {
-        id: 'ev-ipca',
-        country: 'BRA',
-        title: 'IPCA-15 Prévia da Inflação Oficial',
-        target: 'WIN',
-        impact: 'HIGH',
-        category: 'INFLACAO_IBGE',
-        forecast: 0.45,
-        previous: 0.54,
-        actual: 0.38, // Inflação veio abaixo da expectativa (-0.07% surpresa positiva)
-        unit: '%',
-        surprise: '-0.07% (Alívio inflacionário)',
-        surpriseDirection: 'DOVISH', // Bom para bolsa/WIN, alivia curva de juros DI1
-        scheduledTime: new Date(now - 180 * 60000).toISOString(),
-        source: 'IBGE',
-        description: 'Resultado menor que o consenso reduz pressão sobre os juros futuros brasileiros (DI1).'
-      },
-      {
-        id: 'ev-pib',
-        country: 'BRA',
-        title: 'PIB Trimestral Brasil',
-        target: 'WIN',
-        impact: 'HIGH',
-        category: 'ATIVIDADE_IBGE',
-        forecast: 0.8,
-        previous: 1.4,
-        actual: 0.9,
-        unit: '%',
-        surprise: '+0.1% (Resiliente)',
-        surpriseDirection: 'BULLISH',
-        scheduledTime: new Date(now - 360 * 60000).toISOString(),
-        source: 'IBGE',
-        description: 'Atividade econômica aquecida apoia receitas corporativas na B3.'
-      },
-      {
-        id: 'ev-fomc',
-        country: 'EUA',
-        title: 'Decisão de Juros do FOMC & Coletiva Powell',
-        target: 'BOTH',
-        impact: 'HIGH',
-        category: 'FED_US',
-        forecast: 4.75,
-        previous: 5.00,
-        actual: null,
-        unit: '%',
-        surprise: 'Próxima quarta-feira às 15:00',
-        surpriseDirection: 'PENDING',
-        scheduledTime: new Date(now + 240 * 60000).toISOString(),
-        source: 'Federal Reserve',
-        description: 'A sinalização sobre os próximos passos define o rumo global do dólar (DXY).'
-      }
-    ];
-
-    // Feed Multi-Portal com tags direcionadas para WIN e WDO
-    this.news = [
-      {
-        id: 'news-im-1',
-        headline: 'Ibovespa avança com alívio nos juros futuros (DI) e entrada de fluxo estrangeiro',
-        source: 'InfoMoney',
-        url: 'https://www.infomoney.com.br',
-        targetAsset: 'WIN',
-        category: 'MERCADO_LOCAL',
-        impact: 'HIGH',
-        biasWIN: +35,
-        biasWDO: -15,
-        time: new Date(now - 12 * 60000).toISOString(),
-        summary: 'Queda dos vértices intermediários do DI impulsiona ações de consumo e construção civil no Ibovespa.'
-      },
-      {
-        id: 'news-val-1',
-        headline: 'Fazenda reafirma meta de primário zero e planeja corte de despesas obrigatórias',
-        source: 'Valor Econômico',
-        url: 'https://valor.globo.com',
-        targetAsset: 'BOTH',
-        category: 'FISCAL_BRASIL',
-        impact: 'HIGH',
-        biasWIN: +25,
-        biasWDO: -25,
-        time: new Date(now - 28 * 60000).toISOString(),
-        summary: 'Compromisso com o arcabouço fiscal reduz o prêmio de risco país (CDS) e arrefece cotação do dólar.'
-      },
-      {
-        id: 'news-reu-1',
-        headline: 'Treasuries de 10 anos operam estáveis enquanto investidores aguardam dados de emprego dos EUA',
-        source: 'Reuters Markets',
-        url: 'https://www.reuters.com/markets',
-        targetAsset: 'WDO',
-        category: 'TREASURIES_US',
-        impact: 'HIGH',
-        biasWIN: +5,
-        biasWDO: +10,
-        time: new Date(now - 45 * 60000).toISOString(),
-        summary: 'Rendimentos dos títulos soberanos dos EUA balizam a atratividade do dólar perante moedas emergentes.'
-      },
-      {
-        id: 'news-bbg-1',
-        headline: 'DXY perde força e bolsas em Wall Street operam no azul à espera de balanços de tecnologia',
-        source: 'Bloomberg Línea',
-        url: 'https://www.bloomberglinea.com.br',
-        targetAsset: 'BOTH',
-        category: 'GLOBAL_FLOW',
-        impact: 'MEDIUM',
-        biasWIN: +20,
-        biasWDO: -20,
-        time: new Date(now - 62 * 60000).toISOString(),
-        summary: 'Apetite a risco externo melhora condições financeiras globais e apoia índices acionários.'
-      },
-      {
-        id: 'news-mt-1',
-        headline: 'Vale (VALE3) e Petrobras (PETR4) sustentam ganhos com alta do petróleo Brent e minério na China',
-        source: 'Money Times',
-        url: 'https://www.moneytimes.com.br',
-        targetAsset: 'WIN',
-        category: 'COMMODITIES',
-        impact: 'MEDIUM',
-        biasWIN: +30,
-        biasWDO: -10,
-        time: new Date(now - 75 * 60000).toISOString(),
-        summary: 'Commodities em alta garantem suporte de quase 30% da composição teórica do índice futuro (WIN).'
-      },
-      {
-        id: 'news-bc-1',
-        headline: 'Banco Central do Brasil anuncia que monitora liquidez e descarta necessidade imediata de leilão de linha',
-        source: 'Broadcast / Agência Estado',
-        url: 'https://www.broadcast.com.br',
-        targetAsset: 'WDO',
-        category: 'INTERVENCAO_BCB',
-        impact: 'HIGH',
-        biasWIN: 0,
-        biasWDO: +15,
-        time: new Date(now - 90 * 60000).toISOString(),
-        summary: 'Ausência de oferta extra de dólares no mercado spot mantém taxa de câmbio sensível ao fluxo comercial.'
-      }
-    ];
-
-    this.recalculateBiases();
   }
 
   /**
-   * Consulta pública via HTTPS com timeout estrito e proteção contra erros
+   * Executa requisição HTTP/HTTPS com timeout estrito e rastreamento de integridade
    */
-  async fetchLiveRadar() {
-    return this.fetchLiveExternalFeeds();
-  }
-
-  async fetchLiveExternalFeeds() {
-    try {
-      // 1. Consulta Selic e PTAX em tempo real no Banco Central do Brasil
-      const selicProm = this.httpGetJson('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json');
-      const ptaxProm = this.httpGetJson('https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json');
-      const ibgeProm = this.httpGetJson('https://servicodados.ibge.gov.br/api/v3/noticias/?qtd=3');
-
-      const [selicRes, ptaxRes, ibgeRes] = await Promise.allSettled([selicProm, ptaxProm, ibgeProm]);
-
-      if (selicRes.status === 'fulfilled' && Array.isArray(selicRes.value) && selicRes.value[0]) {
-        this.officialData.bcbSelic = `${selicRes.value[0].valor}%`;
-      }
-      if (ptaxRes.status === 'fulfilled' && Array.isArray(ptaxRes.value) && ptaxRes.value[0]) {
-        this.officialData.bcbPtax = `R$ ${Number(ptaxRes.value[0].valor).toFixed(4)}`;
-      }
-      if (ibgeRes.status === 'fulfilled' && ibgeRes.value && Array.isArray(ibgeRes.value.items)) {
-        ibgeRes.value.items.forEach(item => {
-          const exists = this.news.some(n => n.headline === item.titulo);
-          if (!exists) {
-            this.news.unshift({
-              id: `ibge-${item.id}`,
-              headline: item.titulo,
-              source: 'IBGE (Oficial)',
-              url: item.link || 'https://agenciadenoticias.ibge.gov.br',
-              targetAsset: 'WIN',
-              category: 'DADOS_OFICIAIS',
-              impact: 'HIGH',
-              biasWIN: +15,
-              biasWDO: -5,
-              time: item.data_publicacao || new Date().toISOString(),
-              summary: item.introducao ? item.introducao.slice(0, 140) + '...' : ''
-            });
-          }
-        });
-      }
-    } catch (e) {
-      // Mantém feeds estruturados em cache
-    }
-
-    this.checkEventLockout();
-    this.recalculateBiases();
-    this.lastFetchTime = new Date().toISOString();
-    return this.getReport();
-  }
-
-  httpGetJson(url) {
+  httpGet(url, timeoutMs = 4500) {
     return new Promise((resolve, reject) => {
-      const req = https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, timeout: 4000 }, res => {
+      const client = url.startsWith('https') ? https : http;
+      const headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'application/json, application/xml, text/xml, */*'
+      };
+
+      const req = client.get(url, { headers, timeout: timeoutMs }, res => {
         let body = '';
         res.on('data', chunk => body += chunk);
         res.on('end', () => {
-          try {
-            resolve(JSON.parse(body));
-          } catch (e) {
-            reject(e);
-          }
+          resolve({
+            statusCode: res.statusCode,
+            headers: res.headers,
+            body
+          });
         });
       });
-      req.on('error', reject);
-      req.on('timeout', () => { req.destroy(); reject(new Error('Timeout')); });
+
+      req.on('error', err => reject(err));
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error(`Timeout de ${timeoutMs}ms excedido para ${url}`));
+      });
     });
   }
 
   /**
-   * Recalcula os vieses macroeconômicos dedicados para WIN e WDO
+   * Parser XML/RSS leve e resiliente para extração de feeds
+   */
+  parseRss(xmlText, sourceName, defaultTarget = 'BOTH') {
+    if (!xmlText || typeof xmlText !== 'string') return [];
+    const items = [];
+    const itemMatches = xmlText.match(/<item[\s\S]*?<\/item>/gi) || [];
+
+    for (const itemXml of itemMatches) {
+      const titleMatch = itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/i) || itemXml.match(/<title>(.*?)<\/title>/i);
+      const linkMatch = itemXml.match(/<link><!\[CDATA\[(.*?)\]\]><\/link>/i) || itemXml.match(/<link>(.*?)<\/link>/i);
+      const dateMatch = itemXml.match(/<pubDate><!\[CDATA\[(.*?)\]\]><\/pubDate>/i) || itemXml.match(/<pubDate>(.*?)<\/pubDate>/i);
+      const descMatch = itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/i) || itemXml.match(/<description>(.*?)<\/description>/i);
+
+      if (titleMatch) {
+        const headline = titleMatch[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim();
+        const url = linkMatch ? linkMatch[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim() : '';
+        const rawDate = dateMatch ? dateMatch[1].trim() : null;
+        let pubDateIso = new Date().toISOString();
+        if (rawDate && !isNaN(new Date(rawDate).getTime())) {
+          pubDateIso = new Date(rawDate).toISOString();
+        }
+
+        const summary = descMatch
+          ? descMatch[1].replace(/<[^>]+>/g, '').replace(/<!\[CDATA\[|\]\]>/g, '').trim().slice(0, 180)
+          : '';
+
+        items.push({
+          id: `${sourceName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Buffer.from(headline.slice(0, 30)).toString('hex')}`,
+          headline,
+          source: sourceName,
+          url,
+          pubDate: pubDateIso,
+          collectedAt: new Date().toISOString(),
+          summary,
+          targetAsset: defaultTarget
+        });
+      }
+    }
+
+    return items;
+  }
+
+  /**
+   * Coleta dados reais do Banco Central do Brasil (Selic, PTAX, IPCA)
+   */
+  async fetchBcbData() {
+    const fetchSerie = async (sourceId, serieCode, formatter) => {
+      const src = this.sourcesHealth[sourceId];
+      src.lastAttempt = new Date().toISOString();
+      try {
+        const res = await this.httpGet(src.url, 4000);
+        src.lastHttpCode = res.statusCode;
+        if (res.statusCode === 200) {
+          const data = JSON.parse(res.body);
+          if (Array.isArray(data) && data[0]) {
+            src.status = 'ONLINE';
+            src.lastSuccess = new Date().toISOString();
+            src.lastError = null;
+            src.itemsCollected = 1;
+            formatter(data[0]);
+            return true;
+          }
+        }
+        src.status = 'DEGRADED';
+        src.lastError = `Status inesperado: ${res.statusCode}`;
+      } catch (err) {
+        src.status = 'OFFLINE';
+        src.lastError = err.message;
+      }
+      return false;
+    };
+
+    await Promise.allSettled([
+      fetchSerie('bcb_selic', 432, item => {
+        this.officialData.bcbSelic = `${Number(item.valor).toFixed(2)}%`;
+      }),
+      fetchSerie('bcb_ptax', 1, item => {
+        this.officialData.bcbPtax = `R$ ${Number(item.valor).toFixed(4)}`;
+      }),
+      fetchSerie('bcb_ipca', 433, item => {
+        this.officialData.bcbIpca = `${Number(item.valor).toFixed(2)}%`;
+      })
+    ]);
+  }
+
+  /**
+   * Coleta notícias oficiais e dados agregados do IBGE
+   */
+  async fetchIbgeData() {
+    const srcNews = this.sourcesHealth.ibge_noticias;
+    srcNews.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(srcNews.url, 4000);
+      srcNews.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const data = JSON.parse(res.body);
+        if (data && Array.isArray(data.items)) {
+          srcNews.status = 'ONLINE';
+          srcNews.lastSuccess = new Date().toISOString();
+          srcNews.lastError = null;
+          srcNews.itemsCollected = data.items.length;
+
+          const ibgeNews = data.items.map(item => {
+            let pubIso = new Date().toISOString();
+            if (item.data_publicacao) {
+              const parsed = new Date(item.data_publicacao);
+              if (!isNaN(parsed.getTime())) pubIso = parsed.toISOString();
+            }
+            return {
+              id: `ibge_${item.id}`,
+              headline: item.titulo,
+              source: 'IBGE (Oficial)',
+              url: item.link || 'https://agenciadenoticias.ibge.gov.br',
+              pubDate: pubIso,
+              collectedAt: new Date().toISOString(),
+              summary: item.introducao ? item.introducao.slice(0, 160) + '...' : '',
+              targetAsset: 'WIN'
+            };
+          });
+
+          this.mergeNews(ibgeNews);
+        }
+      } else {
+        srcNews.status = 'DEGRADED';
+        srcNews.lastError = `Status HTTP ${res.statusCode}`;
+      }
+    } catch (err) {
+      srcNews.status = 'OFFLINE';
+      srcNews.lastError = err.message;
+    }
+
+    const srcAgg = this.sourcesHealth.ibge_agregados;
+    srcAgg.lastAttempt = new Date().toISOString();
+    try {
+      const resAgg = await this.httpGet(srcAgg.url, 4000);
+      srcAgg.lastHttpCode = resAgg.statusCode;
+      if (resAgg.statusCode === 200) {
+        const aggData = JSON.parse(resAgg.body);
+        srcAgg.status = 'ONLINE';
+        srcAgg.lastSuccess = new Date().toISOString();
+        srcAgg.lastError = null;
+        srcAgg.itemsCollected = 1;
+        if (aggData[0] && aggData[0].resultados && aggData[0].resultados[0]) {
+          const series = aggData[0].resultados[0].series;
+          if (series && series[0] && series[0].serie) {
+            const periods = Object.keys(series[0].serie);
+            const lastPeriod = periods[periods.length - 1];
+            this.officialData.ibgeIpcaRecente = `${series[0].serie[lastPeriod]}% (${lastPeriod})`;
+          }
+        }
+      } else {
+        srcAgg.status = 'DEGRADED';
+        srcAgg.lastError = `Status HTTP ${resAgg.statusCode}`;
+      }
+    } catch (err) {
+      srcAgg.status = 'OFFLINE';
+      srcAgg.lastError = err.message;
+    }
+  }
+
+  /**
+   * Coleta dados da API pública do Tesouro Transparente (CKAN)
+   */
+  async fetchTesouroData() {
+    const src = this.sourcesHealth.tesouro_transparente;
+    src.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(src.url, 4000);
+      src.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const data = JSON.parse(res.body);
+        if (data && data.success) {
+          src.status = 'ONLINE';
+          src.lastSuccess = new Date().toISOString();
+          src.lastError = null;
+          src.itemsCollected = data.result?.count || 1;
+          this.officialData.tesouroStatus = 'Disponível (API CKAN Ativa)';
+          return;
+        }
+      }
+      src.status = 'DEGRADED';
+      src.lastError = `Status HTTP ${res.statusCode}`;
+    } catch (err) {
+      src.status = 'OFFLINE';
+      src.lastError = err.message;
+    }
+  }
+
+  /**
+   * Coleta comunicados de imprensa do Federal Reserve Board
+   */
+  async fetchFedData() {
+    const src = this.sourcesHealth.federal_reserve;
+    src.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(src.url, 4500);
+      src.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const items = this.parseRss(res.body, 'Federal Reserve (Oficial)', 'WDO');
+        src.status = 'ONLINE';
+        src.lastSuccess = new Date().toISOString();
+        src.lastError = null;
+        src.itemsCollected = items.length;
+        if (items.length > 0) {
+          this.officialData.fedComunicadoRecente = items[0].headline;
+          this.mergeNews(items.slice(0, 5));
+        }
+        return;
+      }
+      src.status = 'DEGRADED';
+      src.lastError = `Status HTTP ${res.statusCode}`;
+    } catch (err) {
+      src.status = 'OFFLINE';
+      src.lastError = err.message;
+    }
+  }
+
+  /**
+   * Coleta feed RSS do portal InfoMoney
+   */
+  async fetchInfoMoneyRss() {
+    const src = this.sourcesHealth.infomoney_rss;
+    src.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(src.url, 4500);
+      src.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const items = this.parseRss(res.body, 'InfoMoney', 'WIN');
+        src.status = 'ONLINE';
+        src.lastSuccess = new Date().toISOString();
+        src.lastError = null;
+        src.itemsCollected = items.length;
+        this.mergeNews(items.slice(0, 8));
+        return;
+      }
+      src.status = 'DEGRADED';
+      src.lastError = `Status HTTP ${res.statusCode}`;
+    } catch (err) {
+      src.status = 'OFFLINE';
+      src.lastError = err.message;
+    }
+  }
+
+  /**
+   * Coleta feed RSS do portal Money Times
+   */
+  async fetchMoneyTimesRss() {
+    const src = this.sourcesHealth.moneytimes_rss;
+    src.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(src.url, 4500);
+      src.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const items = this.parseRss(res.body, 'Money Times', 'WIN');
+        src.status = 'ONLINE';
+        src.lastSuccess = new Date().toISOString();
+        src.lastError = null;
+        src.itemsCollected = items.length;
+        this.mergeNews(items.slice(0, 8));
+        return;
+      }
+      src.status = 'DEGRADED';
+      src.lastError = `Status HTTP ${res.statusCode}`;
+    } catch (err) {
+      src.status = 'OFFLINE';
+      src.lastError = err.message;
+    }
+  }
+
+  /**
+   * Coleta feed RSS do portal Valor Econômico
+   */
+  async fetchValorRss() {
+    const src = this.sourcesHealth.valor_economico;
+    src.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(src.url, 4500);
+      src.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const items = this.parseRss(res.body, 'Valor Econômico', 'BOTH');
+        src.status = 'ONLINE';
+        src.lastSuccess = new Date().toISOString();
+        src.lastError = null;
+        src.itemsCollected = items.length;
+        this.mergeNews(items.slice(0, 8));
+        return;
+      }
+      src.status = 'DEGRADED';
+      src.lastError = `Status HTTP ${res.statusCode}`;
+    } catch (err) {
+      src.status = 'OFFLINE';
+      src.lastError = err.message;
+    }
+  }
+
+  /**
+   * Coleta feed RSS do portal Investing.com
+   */
+  async fetchInvestingRss() {
+    const src = this.sourcesHealth.investing_rss;
+    src.lastAttempt = new Date().toISOString();
+    try {
+      const res = await this.httpGet(src.url, 4500);
+      src.lastHttpCode = res.statusCode;
+      if (res.statusCode === 200) {
+        const items = this.parseRss(res.body, 'Investing.com', 'BOTH');
+        src.status = 'ONLINE';
+        src.lastSuccess = new Date().toISOString();
+        src.lastError = null;
+        src.itemsCollected = items.length;
+        this.mergeNews(items.slice(0, 8));
+        return;
+      }
+      src.status = 'DEGRADED';
+      src.lastError = `Status HTTP ${res.statusCode}`;
+    } catch (err) {
+      src.status = 'OFFLINE';
+      src.lastError = err.message;
+    }
+  }
+
+  /**
+   * Mescla e deduplica notícias preservando o timestamp de publicação original
+   */
+  mergeNews(newItems) {
+    if (!Array.isArray(newItems) || newItems.length === 0) return;
+    const existingUrls = new Set(this.news.map(n => n.url));
+    const existingTitles = new Set(this.news.map(n => n.headline.trim().toLowerCase()));
+
+    for (const item of newItems) {
+      const normTitle = item.headline.trim().toLowerCase();
+      if (!existingUrls.has(item.url) && !existingTitles.has(normTitle)) {
+        this.news.unshift(item);
+        existingUrls.add(item.url);
+        existingTitles.add(normTitle);
+      }
+    }
+
+    // Ordenação cronológica rigorosa decrescente pela data real de publicação
+    this.news.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+    if (this.news.length > 50) {
+      this.news = this.news.slice(0, 50);
+    }
+  }
+
+  /**
+   * MOTOR DE SURPRESA ECONÔMICA
+   * Compara consenso, realizado, anterior e revisões com interpretação por categoria
+   */
+  calculateSurprise(event) {
+    const {
+      indicatorId = 'GERAL',
+      title = '',
+      country = 'BRA',
+      forecast = null,
+      actual = null,
+      previous = null,
+      revised = null,
+      unit = '%'
+    } = event;
+
+    // 1. Estado Pendente
+    if (actual === null || actual === undefined) {
+      return {
+        status: 'PENDENTE',
+        difference: null,
+        surpriseDirection: 'PENDING',
+        winImpact: 'NEUTRAL',
+        wdoImpact: 'NEUTRAL',
+        explanation: 'Aguardando publicação do resultado oficial.'
+      };
+    }
+
+    // 2. Estado de Consenso Indisponível
+    if (forecast === null || forecast === undefined) {
+      return {
+        status: 'INDISPONIVEL',
+        difference: null,
+        surpriseDirection: 'NEUTRAL',
+        winImpact: 'NEUTRAL',
+        wdoImpact: 'NEUTRAL',
+        explanation: 'Consenso/expectativa de mercado não informada para o indicador.'
+      };
+    }
+
+    const difference = Math.round((actual - forecast) * 1000) / 1000;
+    const isRevision = revised !== null && revised !== undefined && revised !== previous;
+    const tolerance = 0.01;
+
+    let status = 'EM_LINHA';
+    let surpriseDirection = 'NEUTRAL';
+    let winImpact = 'NEUTRAL';
+    let wdoImpact = 'NEUTRAL';
+    let explanation = '';
+
+    if (Math.abs(difference) <= tolerance) {
+      status = 'EM_LINHA';
+      surpriseDirection = 'NEUTRAL';
+      explanation = `Resultado (${actual}${unit}) veio exatamente em linha com o consenso (${forecast}${unit}).`;
+    } else if (difference > tolerance) {
+      status = 'SURPRESA_POSITIVA';
+    } else {
+      status = 'SURPRESA_NEGATIVA';
+    }
+
+    // Interpretação pela natureza do indicador e canais de transmissão
+    const lowerTitle = title.toLowerCase();
+
+    // A. Inflação (IPCA, CPI, PCE, IGP-M)
+    if (lowerTitle.includes('ipca') || lowerTitle.includes('cpi') || lowerTitle.includes('pce') || lowerTitle.includes('inflação')) {
+      if (difference > tolerance) {
+        surpriseDirection = 'HAWKISH';
+        winImpact = 'BEARISH'; // Inflação acima do esperado pressiona juros e derruba bolsa
+        wdoImpact = country === 'EUA' ? 'BULLISH' : 'NEUTRAL'; // CPI alto nos EUA fortalece o dólar global
+        explanation = `Inflação (${actual}${unit}) superou consenso (${forecast}${unit}) em +${difference}${unit}. Pressão altista na curva de juros.`;
+      } else if (difference < -tolerance) {
+        surpriseDirection = 'DOVISH';
+        winImpact = 'BULLISH'; // Alívio inflacionário estimula corte de juros e alta na bolsa
+        wdoImpact = country === 'EUA' ? 'BEARISH' : 'BEARISH'; // Menor inflação alivia o câmbio
+        explanation = `Inflação (${actual}${unit}) veio abaixo do consenso (${forecast}${unit}) em ${difference}${unit}. Alívio na curva de juros futuros.`;
+      }
+    }
+    // B. Emprego e Mercado de Trabalho (Payroll, Caged, Desemprego)
+    else if (lowerTitle.includes('payroll') || lowerTitle.includes('emprego') || lowerTitle.includes('desemprego')) {
+      if (lowerTitle.includes('desemprego')) {
+        // Desemprego menor = mercado aquecido
+        if (difference < -tolerance) {
+          surpriseDirection = 'HAWKISH';
+          winImpact = 'BULLISH';
+          wdoImpact = 'BULLISH';
+          explanation = `Taxa de desemprego (${actual}${unit}) menor que o esperado (${forecast}${unit}) sinaliza economia aquecida.`;
+        }
+      } else {
+        // Vagas / Payroll
+        if (difference > tolerance) {
+          surpriseDirection = 'HAWKISH';
+          winImpact = 'NEUTRAL';
+          wdoImpact = 'BULLISH'; // Payroll forte nos EUA fortalece o dólar global (DXY)
+          explanation = `Criação de vagas (${actual}${unit}) acima da expectativa (${forecast}${unit}). Dólar se fortalece globalmente.`;
+        } else if (difference < -tolerance) {
+          surpriseDirection = 'DOVISH';
+          winImpact = 'NEUTRAL';
+          wdoImpact = 'BEARISH';
+          explanation = `Criação de vagas (${actual}${unit}) abaixo do esperado. Redução na pressão sobre o dólar.`;
+        }
+      }
+    }
+    // C. Atividade Econômica e PIB
+    else if (lowerTitle.includes('pib') || lowerTitle.includes('ibc-br') || lowerTitle.includes('produção')) {
+      if (difference > tolerance) {
+        surpriseDirection = 'BULLISH';
+        winImpact = 'BULLISH';
+        wdoImpact = 'BEARISH';
+        explanation = `Atividade econômica (${actual}${unit}) resiliente impulsiona expectativas de receitas corporativas.`;
+      } else if (difference < -tolerance) {
+        surpriseDirection = 'BEARISH';
+        winImpact = 'BEARISH';
+        wdoImpact = 'BULLISH';
+        explanation = `Atividade econômica (${actual}${unit}) frustrou projeções, apontando desaceleração.`;
+      }
+    }
+    // D. Decisão de Juros (Copom, FOMC)
+    else if (lowerTitle.includes('selic') || lowerTitle.includes('copom') || lowerTitle.includes('fed') || lowerTitle.includes('fomc')) {
+      if (difference > tolerance) {
+        surpriseDirection = 'HAWKISH';
+        winImpact = 'BEARISH';
+        wdoImpact = country === 'EUA' ? 'BULLISH' : 'BEARISH';
+        explanation = `Aperto monetário maior que o precificado. Encarece custo de capital.`;
+      } else if (difference < -tolerance) {
+        surpriseDirection = 'DOVISH';
+        winImpact = 'BULLISH';
+        wdoImpact = country === 'EUA' ? 'BEARISH' : 'BULLISH';
+        explanation = `Ritmo de juros mais brando que o esperado pelo mercado.`;
+      }
+    } else {
+      explanation = `Variação de ${difference > 0 ? '+' : ''}${difference}${unit} frente ao consenso (${forecast}${unit}).`;
+    }
+
+    if (isRevision) {
+      explanation += ` [Dado anterior revisado de ${previous} para ${revised}].`;
+    }
+
+    return {
+      status,
+      difference,
+      isRevision,
+      surpriseDirection,
+      winImpact,
+      wdoImpact,
+      explanation
+    };
+  }
+
+  /**
+   * MATRIZ DE IMPACTO DEDICADA PARA WIN E WDO COM DECAIMENTO TEMPORAL E DIVERGÊNCIA
    */
   recalculateBiases() {
-    let winScore = 0;
-    let wdoScore = 0;
+    if (!this.news || this.news.length === 0) {
+      this.winBias = 0;
+      this.wdoBias = 0;
+      this.confidenceScore = 0;
+      this.dataSufficiency = 'DADOS_INSUFICIENTES';
+      return;
+    }
 
-    this.news.forEach(n => {
-      if (n.targetAsset === 'WIN' || n.targetAsset === 'BOTH') {
-        winScore += (n.biasWIN || 0);
-      }
-      if (n.targetAsset === 'WDO' || n.targetAsset === 'BOTH') {
-        wdoScore += (n.biasWDO || 0);
-      }
-    });
+    const now = Date.now();
+    let winPositive = 0;
+    let winNegative = 0;
+    let wdoPositive = 0;
+    let wdoNegative = 0;
+    let validArticlesCount = 0;
 
-    this.winBias = Math.max(-100, Math.min(100, Math.round(winScore / 1.5)));
-    this.wdoBias = Math.max(-100, Math.min(100, Math.round(wdoScore / 1.5)));
+    // Regras de transmissão semântica
+    const winKeywordsBullish = ['alta', 'avança', 'rali', 'corte de gastos', 'primário zero', 'queda do di', 'alívio na inflação', 'alta do petróleo', 'minério sobe', 'entrada de fluxo', 'apetite a risco'];
+    const winKeywordsBearish = ['queda', 'recua', 'tombo', 'risco fiscal', 'déficit', 'inflação acelera', 'alta dos juros', 'alta do di', 'petróleo despenca', 'minério cai', 'fuga de capital', 'aversão a risco'];
+
+    const wdoKeywordsBullish = ['dólar sobe', 'dólar avança', 'alta da moeda', 'dxy sobe', 'payroll forte', 'fed hawkish', 'inflação nos eua sobe', 'treasuries sobem', 'tensão fiscal', 'pressão cambial'];
+    const wdoKeywordsBearish = ['dólar cai', 'dólar recua', 'queda da moeda', 'dxy cai', 'payroll fraco', 'fed dovish', 'inflação nos eua arrefece', 'alívio cambial', 'leilão do bcb', 'intervenção do bcb'];
+
+    for (const item of this.news) {
+      const pubTime = new Date(item.pubDate).getTime();
+      const ageHours = (now - pubTime) / 3600000;
+
+      // Descarte de notícias com mais de 24 horas
+      if (ageHours > 24 || ageHours < -1) continue;
+
+      // Fator de decaimento temporal: meia-vida de 4 horas
+      const temporalWeight = Math.exp(-ageHours / 4.0);
+
+      // Credibilidade da fonte
+      const isOfficial = item.source.includes('Oficial') || item.source.includes('Banco Central') || item.source.includes('IBGE') || item.source.includes('Tesouro');
+      const credibilityWeight = isOfficial ? 1.0 : 0.75;
+      const effectiveWeight = temporalWeight * credibilityWeight * 20;
+
+      const fullText = `${item.headline} ${item.summary || ''}`.toLowerCase();
+      let scoredThisArticle = false;
+
+      // WIN
+      if (item.targetAsset === 'WIN' || item.targetAsset === 'BOTH') {
+        const matchesBull = winKeywordsBullish.some(kw => fullText.includes(kw));
+        const matchesBear = winKeywordsBearish.some(kw => fullText.includes(kw));
+        if (matchesBull && !matchesBear) {
+          winPositive += effectiveWeight;
+          scoredThisArticle = true;
+        } else if (matchesBear && !matchesBull) {
+          winNegative += effectiveWeight;
+          scoredThisArticle = true;
+        }
+      }
+
+      // WDO
+      if (item.targetAsset === 'WDO' || item.targetAsset === 'BOTH') {
+        const matchesBull = wdoKeywordsBullish.some(kw => fullText.includes(kw));
+        const matchesBear = wdoKeywordsBearish.some(kw => fullText.includes(kw));
+        if (matchesBull && !matchesBear) {
+          wdoPositive += effectiveWeight;
+          scoredThisArticle = true;
+        } else if (matchesBear && !matchesBull) {
+          wdoNegative += effectiveWeight;
+          scoredThisArticle = true;
+        }
+      }
+
+      if (scoredThisArticle) validArticlesCount++;
+    }
+
+    if (validArticlesCount === 0) {
+      this.winBias = 0;
+      this.wdoBias = 0;
+      this.confidenceScore = 0;
+      this.dataSufficiency = 'DADOS_INSUFICIENTES';
+      return;
+    }
+
+    // Detecção de Divergência Interna e Ajuste de Confiança
+    const winConflict = (winPositive > 0 && winNegative > 0) ? Math.min(winPositive, winNegative) / Math.max(winPositive, winNegative) : 0;
+    const wdoConflict = (wdoPositive > 0 && wdoNegative > 0) ? Math.min(wdoPositive, wdoNegative) / Math.max(wdoPositive, wdoNegative) : 0;
+    const maxConflict = Math.max(winConflict, wdoConflict);
+
+    const baseConfidence = Math.min(1.0, validArticlesCount / 5);
+    this.confidenceScore = Math.max(0.1, Math.round(baseConfidence * (1 - (maxConflict * 0.7)) * 100) / 100);
+
+    const netWin = (winPositive - winNegative) * this.confidenceScore;
+    const netWdo = (wdoPositive - wdoNegative) * this.confidenceScore;
+
+    this.winBias = Math.max(-100, Math.min(100, Math.round(netWin)));
+    this.wdoBias = Math.max(-100, Math.min(100, Math.round(netWdo)));
+    this.dataSufficiency = validArticlesCount >= 2 ? 'OK' : 'DADOS_INSUFICIENTES';
   }
 
   /**
-   * Trava de segurança pré-evento para evitar volatilidade desgovernada
+   * TRAVA DE EVENTOS ECONÔMICOS REAIS CONFIRMADOS
+   * Avalia bloqueio estritamente com base em horários reais em Brasília (sem dados fictícios)
    */
   checkEventLockout() {
     const now = Date.now();
     this.isEventLockout = false;
     this.lockoutEvent = null;
 
+    if (!this.events || this.events.length === 0) {
+      return {
+        isLocked: false,
+        imminentEvent: null,
+        coverageStatus: 'NAO_CONFIRMADA',
+        reason: 'Cobertura de eventos de calendário em tempo real não confirmada. Sem bloqueio automático.'
+      };
+    }
+
     for (const ev of this.events) {
       if (ev.impact === 'HIGH') {
+        if (!ev.scheduledTime || isNaN(new Date(ev.scheduledTime).getTime())) {
+          ev.status = 'HORARIO_DESCONHECIDO';
+          continue;
+        }
+
         const evTime = new Date(ev.scheduledTime).getTime();
         const diffMinutes = (evTime - now) / 60000;
 
-        // Trava entre 7 minutos antes até 5 minutos após o anúncio
-        if (diffMinutes >= -5 && diffMinutes <= this.lockoutMinutes) {
+        // Evento Vencido: mais de 5 minutos após a divulgação
+        if (diffMinutes < -this.lockoutPostMinutes) {
+          ev.status = 'VENCIDO';
+          continue;
+        }
+
+        // Janela de Bloqueio: entre 7 minutos antes até 5 minutos após o horário exato
+        if (diffMinutes >= -this.lockoutPostMinutes && diffMinutes <= this.lockoutPreMinutes) {
           this.isEventLockout = true;
-          this.lockoutEvent = ev;
+          this.lockoutEvent = {
+            ...ev,
+            remainingMinutes: Math.round(diffMinutes * 10) / 10,
+            scheduledTimeBrasilia: new Date(ev.scheduledTime).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }),
+            lockoutWindow: `${this.lockoutPreMinutes} min antes / ${this.lockoutPostMinutes} min pós`,
+            lockoutReason: `VOLATILIDADE EXTREMA IMINENTE: ${ev.title} (${ev.country}) às ${new Date(ev.scheduledTime).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}`
+          };
+          ev.status = 'BLOQUEIO_ATIVO';
           break;
+        } else {
+          ev.status = 'FUTURO';
         }
       }
     }
 
     return {
       isLocked: this.isEventLockout,
-      imminentEvent: this.lockoutEvent
+      imminentEvent: this.lockoutEvent,
+      coverageStatus: 'CONFIRMADA',
+      reason: this.isEventLockout ? this.lockoutEvent.lockoutReason : 'Nenhum evento de alto impacto na janela de bloqueio.'
+    };
+  }
+
+  /**
+   * Coleta integral de todas as fontes externas autorizadas
+   */
+  async fetchLiveExternalFeeds() {
+    await Promise.allSettled([
+      this.fetchBcbData(),
+      this.fetchIbgeData(),
+      this.fetchTesouroData(),
+      this.fetchFedData(),
+      this.fetchInfoMoneyRss(),
+      this.fetchMoneyTimesRss(),
+      this.fetchValorRss(),
+      this.fetchInvestingRss()
+    ]);
+
+    this.officialData.lastUpdated = new Date().toISOString();
+    this.recalculateBiases();
+    this.checkEventLockout();
+
+    return this.getReport();
+  }
+
+  async fetchLiveRadar() {
+    return this.fetchLiveExternalFeeds();
+  }
+
+  /**
+   * APRENDIZADO PÓS-EVENTO: REGISTRO DA REAÇÃO DO MERCADO SEM VAZAMENTO FUTURO
+   */
+  recordMarketReaction(reactionData) {
+    const {
+      eventId = 'EV_DESCONHECIDO',
+      category = 'GERAL',
+      predictedBias = 0,
+      asset = 'WIN',
+      prePrice = 0,
+      postPrice5m = 0,
+      postPrice15m = 0,
+      volatilityAtr = 0,
+      mtfContext = {}
+    } = reactionData;
+
+    const deltaPrice5m = postPrice5m - prePrice;
+    const deltaPrice15m = postPrice15m - prePrice;
+    const isWin = asset === 'WIN';
+
+    // Verificação de alinhamento direcional entre o viés e o movimento real do mercado
+    let alignment5m = 'NEUTRO';
+    if (Math.abs(deltaPrice5m) >= (isWin ? 50 : 2.5)) {
+      if ((predictedBias > 0 && deltaPrice5m > 0) || (predictedBias < 0 && deltaPrice5m < 0)) {
+        alignment5m = 'ALINHADO';
+      } else {
+        alignment5m = 'DIVERGENTE';
+      }
+    }
+
+    const entry = {
+      timestamp: new Date().toISOString(),
+      eventId,
+      category,
+      asset,
+      predictedBias,
+      prePrice,
+      postPrice5m,
+      postPrice15m,
+      deltaPrice5m,
+      deltaPrice15m,
+      volatilityAtr,
+      alignment5m,
+      mtfContext
+    };
+
+    try {
+      let log = [];
+      if (fs.existsSync(this.learningLogPath)) {
+        const raw = fs.readFileSync(this.learningLogPath, 'utf8');
+        log = JSON.parse(raw);
+      }
+      log.push(entry);
+      if (log.length > 500) log = log.slice(-500);
+      fs.writeFileSync(this.learningLogPath, JSON.stringify(log, null, 2), 'utf8');
+    } catch {
+      // Gravação defensiva
+    }
+
+    return entry;
+  }
+
+  /**
+   * Fornece resumo estruturado para integração com a Matriz Técnica (technical-matrix.js)
+   */
+  getSummaryForTechnicalMatrix(ativo = 'WIN') {
+    const lockout = this.checkEventLockout();
+    const isWin = ativo === 'WIN';
+    const bias = isWin ? this.winBias : this.wdoBias;
+
+    const onlineSources = Object.values(this.sourcesHealth).filter(s => s.status === 'ONLINE').map(s => s.name);
+
+    return {
+      ativo,
+      macroBias: this.dataSufficiency === 'OK' ? bias : 0,
+      confidenceScore: this.confidenceScore,
+      dataSufficiency: this.dataSufficiency,
+      sourcesSupporting: onlineSources,
+      isEventLockout: lockout.isLocked,
+      lockoutReason: lockout.imminentEvent?.lockoutReason || null,
+      coverageStatus: lockout.coverageStatus
     };
   }
 
@@ -390,53 +886,52 @@ class MacroRadar {
   }
 
   getAssetSummary(ativo = 'WIN') {
-    if (ativo === 'WIN') {
-      return {
-        ativo: 'WIN (Mini-Índice)',
-        macroBias: this.winBias,
-        biasLabel: this.winBias > 15 ? 'ALTISTA (Apetite a Risco)' : this.winBias < -15 ? 'BAIXISTA (Aversão a Risco)' : 'NEUTRO',
-        keyFactors: [
-          { name: 'S&P 500 / Nasdaq Futuros', value: '+0.45%', status: 'BULLISH' },
-          { name: 'Juros Futuros DI1 Jan27', value: this.officialData.di1Jan27, status: 'NEUTRAL' },
-          { name: 'Petróleo Brent', value: this.officialData.brentOil, status: 'BULLISH' },
-          { name: 'Minério de Ferro (Dalian)', value: this.officialData.ironOreDalian, status: 'BULLISH' },
-          { name: 'Fluxo Estrangeiro B3 (Mês)', value: this.officialData.foreignFlowMonth, status: 'BULLISH' },
-          { name: 'Meta Selic (Banco Central)', value: this.officialData.bcbSelic, status: 'NEUTRAL' }
-        ],
-        focusSources: ['InfoMoney', 'Valor Econômico', 'Money Times', 'IBGE', 'Banco Central']
-      };
-    } else {
-      return {
-        ativo: 'WDO (Mini-Dólar)',
-        macroBias: this.wdoBias,
-        biasLabel: this.wdoBias > 15 ? 'ALTISTA (Fortalecimento do Dólar)' : this.wdoBias < -15 ? 'BAIXISTA (Enfraquecimento do Dólar)' : 'NEUTRO',
-        keyFactors: [
-          { name: 'DXY (Índice Dólar Global)', value: this.officialData.dxyIndex, status: 'BULLISH' },
-          { name: 'US 10Y Treasury Yield', value: this.officialData.us10yYield, status: 'BULLISH' },
-          { name: 'Taxa Fed Funds (FOMC)', value: this.officialData.fedRate, status: 'NEUTRAL' },
-          { name: 'PTAX Última (Banco Central)', value: this.officialData.bcbPtax, status: 'NEUTRAL' },
-          { name: 'Risco Fiscal Brasil (CDS 5Y)', value: '148 bps', status: 'NEUTRAL' },
-          { name: 'Intervenção BCB (Swaps)', value: 'Sem leilão programado', status: 'NEUTRAL' }
-        ],
-        focusSources: ['Reuters Markets', 'Bloomberg Línea', 'Federal Reserve', 'Investing.com', 'Banco Central']
-      };
-    }
+    const isWin = ativo === 'WIN';
+    const bias = isWin ? this.winBias : this.wdoBias;
+    const label = bias > 15 ? 'ALTISTA' : (bias < -15 ? 'BAIXISTA' : 'NEUTRO');
+
+    return {
+      ativo: isWin ? 'WIN (Mini-Índice)' : 'WDO (Mini-Dólar)',
+      macroBias: bias,
+      biasLabel: `${label} (Confiança: ${(this.confidenceScore * 100).toFixed(0)}%)`,
+      dataSufficiency: this.dataSufficiency,
+      officialData: this.officialData,
+      keyFactors: isWin ? [
+        { name: 'Taxa Selic (Banco Central)', value: this.officialData.bcbSelic || 'Pendente', status: 'NEUTRAL' },
+        { name: 'Câmbio PTAX (Banco Central)', value: this.officialData.bcbPtax || 'Pendente', status: 'NEUTRAL' },
+        { name: 'IPCA Acumulado (IBGE)', value: this.officialData.ibgeIpcaRecente || 'Pendente', status: 'NEUTRAL' },
+        { name: 'Tesouro Nacional CKAN', value: this.officialData.tesouroStatus || 'Consultando', status: 'NEUTRAL' }
+      ] : [
+        { name: 'Câmbio PTAX (Banco Central)', value: this.officialData.bcbPtax || 'Pendente', status: 'NEUTRAL' },
+        { name: 'Comunicado Fed', value: this.officialData.fedComunicadoRecente || 'Pendente', status: 'NEUTRAL' },
+        { name: 'Taxa Selic (Banco Central)', value: this.officialData.bcbSelic || 'Pendente', status: 'NEUTRAL' }
+      ]
+    };
   }
 
   getReport() {
     const lockout = this.checkEventLockout();
 
+    // Compatibilidade de propriedades para app.js e server.js
+    const formattedNews = this.news.map(n => ({
+      ...n,
+      time: n.pubDate // compatibilidade com front-end
+    }));
+
     return {
       status: 'ACTIVE',
-      lastUpdate: this.lastFetchTime || new Date().toISOString(),
+      lastUpdate: this.officialData.lastUpdated || new Date().toISOString(),
       officialData: this.officialData,
       winBias: this.winBias,
       wdoBias: this.wdoBias,
+      confidenceScore: this.confidenceScore,
+      dataSufficiency: this.dataSufficiency,
       isEventLockout: lockout.isLocked,
-      lockoutReason: lockout.isLocked ? `ALERTA DE VOLATILIDADE EXTREMA: ${lockout.imminentEvent?.title}` : null,
-      preMarketChecklist: this.preMarketChecklist,
+      lockoutReason: lockout.isLocked ? lockout.imminentEvent?.lockoutReason : null,
       upcomingEvents: this.events,
-      latestNews: this.news,
+      latestNews: formattedNews,
+      preMarketChecklist: this.preMarketChecklist,
+      sourcesHealth: this.sourcesHealth,
       winSummary: this.getAssetSummary('WIN'),
       wdoSummary: this.getAssetSummary('WDO')
     };
