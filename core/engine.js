@@ -176,10 +176,10 @@ class TradingEngine extends EventEmitter {
   async emergencyStop(trigger = 'STOP') {
     this.stop();
     this.log('EMERGENCIA', `COMANDO DE EMERGÊNCIA ACIONADO ('${trigger}')! Cancelando ordens e zerando posições abertas imediatamente!`, 'ERROR');
-    
+
     // Executa zeragem nativa no Toro Trader
     const res = await win32Bridge.emergencyStop(trigger);
-    
+
     // Zera no gerenciador de risco se houver posição
     if (riskManager.currentPosition) {
       riskManager.closePosition(this.currentPrice, `Comando de Emergência: ${trigger}`);
@@ -221,7 +221,7 @@ class TradingEngine extends EventEmitter {
     // 1. Atualiza variação do preço da tela / replay
     const priceDelta = (Math.random() - 0.49) * 20;
     this.currentPrice = Math.round(this.currentPrice + priceDelta);
-    
+
     // Flutuação realista do delta e da agressão
     this.cumulativeDelta += Math.round((Math.random() - 0.48) * 80);
     this.aggressionRatio = Math.max(20, Math.min(85, this.aggressionRatio + (Math.random() - 0.49) * 4.0));
@@ -283,9 +283,9 @@ class TradingEngine extends EventEmitter {
       const sig = strategyResult.signal;
       const stratName = sig.strategyName;
       const sideText = sig.side === 'BUY' ? 'COMPRA (ALT + C)' : 'VENDA (ALT + V)';
-      
+
       this.log('SETUP_DISPARADO', `[${stratName}] Sinal confirmado: ${sideText} em ${this.currentPrice}. Condições: ${sig.conditionsMet.join(' | ')}`, 'SUCCESS');
-      
+
       // Execução controlada via atalhos nativos comprovados no Simulador/Replay
       await strategyManager.executeSignal(sig, this.contracts);
 
