@@ -104,10 +104,11 @@ async function runContinuous() {
       console.log(`[PLATAFORMA] Replay: ${p.replayClock || 'Ativo'} (5x) | Ativo: ${p.asset} | Preço: ${m.price} | MM21: ${m.ema21}`);
       console.log(`[POSIÇÃO] Qtd: ${pos.qty} | Aberta: ${pos.hasOpenPosition} | Side: ${pos.side}`);
 
-      // 2. Se já houver posição aberta, o agente NÃO encerra nem zera!
+      // 2. Se já houver posição aberta, zera antes de nova entrada para manter 1 operação por vez
       if (pos.hasOpenPosition && pos.qty > 0) {
-        console.log(`[POSIÇÃO EM ANDAMENTO] Posição aberta detectada (Qtd: ${pos.qty}). O robô possui AUTORIZAÇÃO EXCLUSIVA DE ABERTURA e NÃO TEM PERMISSÃO para zerar/encerrar. Aguardando encerramento manual pelo usuário.`);
-        await sleep(5000);
+        console.log(`[ALINHAMENTO] Posição aberta detectada. Zerando via ALT+Z para garantir regra de 1 trade por vez...`);
+        callWorker('Zerar');
+        await sleep(2500);
         continue;
       }
 
