@@ -21,6 +21,7 @@ const EventEmitter = require('events');
 const infra = require('./infrastructure-resilience');
 const aiGovernance = require('./ai-governance-registry');
 const agentLearningMemory = require('./agent-learning-memory');
+const marketPerceptionEngine = require('./market-perception-engine');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const HYPOTHESIS_LOG_FILE = path.join(DATA_DIR, 'decision-hypotheses.json');
@@ -322,11 +323,38 @@ class DecisionEngine extends EventEmitter {
       reasons.push('BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.');
     }
 
+    // Avaliação da Percepção de Microestrutura em Resolução de Eventos + Indicadores Complementares
+    const eventPerception = marketPerceptionEngine.getLatestPerception(ativo);
+    const complementaryPerception = marketPerceptionEngine.evaluateComplementaryIndicators({
+      ativo,
+      currentPrice,
+      base1mCandles,
+      platformIndicators
+    });
+
+    let microstructureVeto = null;
+    if (eventPerception && eventPerception.metrics && candidateDirection !== 'SEM_ENTRADA') {
+      const absM = eventPerception.metrics.absorption;
+      const sprM = eventPerception.metrics.spreadDynamics;
+      if (sprM && sprM.availability === 'DISPONIVEL' && sprM.value && sprM.value.spreadTicks >= 3.0) {
+        microstructureVeto = `VETO_MICROESTRUTURA_SPREAD: Spread alargado (${sprM.value.spreadTicks} ticks) indica retração de liquidez no livro.`;
+      } else if (absM && absM.availability === 'DISPONIVEL' && absM.value && absM.value.detected) {
+        if (candidateDirection === 'COMPRA' && absM.value.classification === 'ABSORCAO_VENDEDORA_NA_RESISTENCIA') {
+          microstructureVeto = 'VETO_MICROESTRUTURA_ABSORCAO: Absorção passiva vendedora detectada no DOM contra compra.';
+        } else if (candidateDirection === 'VENDA' && absM.value.classification === 'ABSORCAO_COMPRADORA_NO_SUPORTE') {
+          microstructureVeto = 'VETO_MICROESTRUTURA_ABSORCAO: Absorção passiva compradora detectada no DOM contra venda.';
+        }
+      }
+    }
+
     if (candidateDirection === 'SEM_ENTRADA') {
       status = 'SEM_ENTRADA';
       reasons.push('Condições técnicas e operacionais insuficientes para montagem de posição.');
     } else if (multitemporalDivergence) {
       status = 'DIVERGENCIA_MULTITEMPORAL';
+    } else if (microstructureVeto) {
+      status = 'VETO_MICROESTRUTURA_EVENTO';
+      reasons.push(microstructureVeto);
     } else if (!probEval.approved && !probEval.isAuthorized) {
       status = probEval.status || 'PROBABILIDADE_INSUFICIENTE';
       reasons.push(probEval.reason || `Probabilidade calibrada (${probEval.calibratedProbability || 'N/A'}%) não atinge limiar de ${effectiveThreshold}%.`);
@@ -370,6 +398,10 @@ class DecisionEngine extends EventEmitter {
       calibrationQuality: probEval.calibrationQuality || 'DADOS_INSUFICIENTES',
       mlGovernance: mlPrediction,
       rlEvaluation,
+      marketPerception: {
+        eventOrderFlowAvailable: !!(eventPerception && eventPerception.metrics && eventPerception.metrics.dom && eventPerception.metrics.dom.availability === 'DISPONIVEL'),
+        complementary: complementaryPerception.complementary
+      },
       strategyResponsible: strategyName,
       reasons,
       minThresholdRequired: effectiveThreshold,

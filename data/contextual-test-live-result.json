@@ -25,6 +25,7 @@
         "time": "2026-11-27T21:15:00.000Z",
         "isClosed": false,
         "barState": "EM_FORMACAO",
+        "isProvisional": true,
         "barsCount": 10,
         "totalExpectedBars": 15,
         "progressPct": 67
@@ -34,6 +35,7 @@
         "priceVsVwap": "ABAIXO",
         "distancePts": 562,
         "bias": "VENDEDOR",
+        "isProvisional": true,
         "interpretation": "Preço trabalhando abaixo da VWAP diária (178162), pressão vendedora predominante."
       },
       "vwapBands": {
@@ -48,13 +50,15 @@
           "lower3": 177375
         },
         "position": "BANDA_INFERIOR_2_3 (Sobrevendido)",
-        "bias": "EXAUSTAO_VENDA"
+        "bias": "EXAUSTAO_VENDA",
+        "isProvisional": true
       },
       "sampleVWAP": {
         "value": 178162,
         "upper": 178424,
         "lower": 177900,
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "movingAverages": {
         "ema9": 177967,
@@ -63,47 +67,61 @@
         "alignment": "BULLISH (MM9 > MM21)",
         "spread": 367,
         "crossover": "NONE",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "frassonATR": {
         "atr": 437,
         "center": 177600,
         "upper": 178474,
+        "upperBand": 178474,
         "lower": 176726,
+        "lowerBand": 176726,
         "volatilityState": "ALTA_VOLATILIDADE",
-        "barrierTouch": "DENTRO_CANAL"
+        "barrierTouch": "DENTRO_CANAL",
+        "isProvisional": true
       },
       "ravi": {
         "value": 0.08,
+        "ravi": 0.08,
         "regime": "LATERALIDADE_CONSOLIDACAO",
-        "interpretation": "RAVI 0.08% aponta consolidação/lateralidade."
+        "interpretation": "RAVI 0.08% aponta consolidação/lateralidade.",
+        "isProvisional": true
       },
       "rsi": {
         "value": 30.2,
+        "rsiPrev": 34.5,
         "direction": "BAIXA",
         "zone": "MOMENTUM_BEARISH",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "volume": {
         "lastVolume": 2704732426,
         "avg20": 8497903638,
+        "volumeAvg20": 8497903638,
         "ratioVsAvg": 0.32,
-        "volumeState": "BAIXO_VOLUME_VAZIO"
+        "volumeRatio": 0.32,
+        "volumeState": "BAIXO_VOLUME_VAZIO",
+        "isProvisional": true
       },
       "volumeProfile": {
         "poc": 178280,
         "vah": 178430,
         "val": 177800,
         "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-        "bias": "BEARISH_EXPANSION"
+        "bias": "BEARISH_EXPANSION",
+        "isProvisional": true
       },
       "delta": {
         "candleDelta": -11293993,
         "cumulativeDelta": 0,
+        "cumDelta": 0,
         "cumDeltaSlope": "EXPANSAO_VENDEDORA",
         "aggressionRatio": 49.7,
         "flowDominance": "FLUXO_EQUILIBRADO",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "adx": {
         "adx": 20,
@@ -115,15 +133,17 @@
         "sampleConfidence": {
           "status": "VALIDADO",
           "sampleSize_N": 183
-        }
+        },
+        "isProvisional": true
       }
     },
     "readings5m": {
       "barInfo": {
         "timeframe": "5m",
         "time": "2026-11-27T21:20:00.000Z",
-        "isClosed": true,
-        "barState": "FECHADO",
+        "isClosed": false,
+        "barState": "EM_FORMACAO",
+        "isProvisional": true,
         "barsCount": 5,
         "totalExpectedBars": 5,
         "progressPct": 100
@@ -133,6 +153,7 @@
         "priceVsVwap": "ABAIXO",
         "distancePts": 588,
         "bias": "VENDEDOR",
+        "isProvisional": true,
         "interpretation": "Preço trabalhando abaixo da VWAP diária (178188), pressão vendedora predominante."
       },
       "vwapBands": {
@@ -147,13 +168,15 @@
           "lower3": 177270
         },
         "position": "BANDA_INFERIOR_1",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "sampleVWAP": {
         "value": 178188,
         "upper": 178494,
         "lower": 177882,
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "movingAverages": {
         "ema9": 177798,
@@ -162,47 +185,61 @@
         "alignment": "BEARISH (MM9 < MM21)",
         "spread": 149,
         "crossover": "NONE",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "frassonATR": {
         "atr": 280,
         "center": 177947,
         "upper": 178507,
+        "upperBand": 178507,
         "lower": 177387,
+        "lowerBand": 177387,
         "volatilityState": "ALTA_VOLATILIDADE",
-        "barrierTouch": "DENTRO_CANAL"
+        "barrierTouch": "DENTRO_CANAL",
+        "isProvisional": true
       },
       "ravi": {
         "value": 0.22,
+        "ravi": 0.22,
         "regime": "TRANSICAO",
-        "interpretation": "RAVI 0.22% aponta consolidação/lateralidade."
+        "interpretation": "RAVI 0.22% aponta consolidação/lateralidade.",
+        "isProvisional": true
       },
       "rsi": {
         "value": 33.1,
+        "rsiPrev": 40.1,
         "direction": "BAIXA",
         "zone": "MOMENTUM_BEARISH",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "volume": {
         "lastVolume": 1519996056,
         "avg20": 2931550544,
+        "volumeAvg20": 2931550544,
         "ratioVsAvg": 0.52,
-        "volumeState": "BAIXO_VOLUME_VAZIO"
+        "volumeRatio": 0.52,
+        "volumeState": "BAIXO_VOLUME_VAZIO",
+        "isProvisional": true
       },
       "volumeProfile": {
         "poc": 178200,
         "vah": 178370,
         "val": 177730,
         "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-        "bias": "BEARISH_EXPANSION"
+        "bias": "BEARISH_EXPANSION",
+        "isProvisional": true
       },
       "delta": {
         "candleDelta": -24304910,
         "cumulativeDelta": 0,
+        "cumDelta": 0,
         "cumDeltaSlope": "EXPANSAO_VENDEDORA",
         "aggressionRatio": 48.6,
         "flowDominance": "FLUXO_EQUILIBRADO",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "adx": {
         "adx": 29.9,
@@ -214,7 +251,8 @@
         "sampleConfidence": {
           "status": "VALIDADO",
           "sampleSize_N": 183
-        }
+        },
+        "isProvisional": true
       }
     },
     "readings2m": {
@@ -223,6 +261,7 @@
         "time": "2026-11-27T21:24:00.000Z",
         "isClosed": false,
         "barState": "EM_FORMACAO",
+        "isProvisional": true,
         "barsCount": 1,
         "totalExpectedBars": 2,
         "progressPct": 50
@@ -232,6 +271,7 @@
         "priceVsVwap": "ABAIXO",
         "distancePts": 590,
         "bias": "VENDEDOR",
+        "isProvisional": true,
         "interpretation": "Preço trabalhando abaixo da VWAP diária (178190), pressão vendedora predominante."
       },
       "vwapBands": {
@@ -246,13 +286,15 @@
           "lower3": 177235
         },
         "position": "BANDA_INFERIOR_1",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "sampleVWAP": {
         "value": 178205,
         "upper": 178598,
         "lower": 177812,
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "movingAverages": {
         "ema9": 177711,
@@ -261,47 +303,61 @@
         "alignment": "BEARISH (MM9 < MM21)",
         "spread": 85,
         "crossover": "NONE",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "frassonATR": {
         "atr": 160,
         "center": 177796,
         "upper": 178116,
+        "upperBand": 178116,
         "lower": 177476,
+        "lowerBand": 177476,
         "volatilityState": "ALTA_VOLATILIDADE",
-        "barrierTouch": "DENTRO_CANAL"
+        "barrierTouch": "DENTRO_CANAL",
+        "isProvisional": true
       },
       "ravi": {
         "value": 0.25,
+        "ravi": 0.25,
         "regime": "TRANSICAO",
-        "interpretation": "RAVI 0.25% aponta consolidação/lateralidade."
+        "interpretation": "RAVI 0.25% aponta consolidação/lateralidade.",
+        "isProvisional": true
       },
       "rsi": {
         "value": 36.1,
+        "rsiPrev": 36.9,
         "direction": "BAIXA",
         "zone": "MOMENTUM_BEARISH",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "volume": {
         "lastVolume": 808969913,
         "avg20": 762565959,
+        "volumeAvg20": 762565959,
         "ratioVsAvg": 1.06,
-        "volumeState": "VOLUME_NORMAL"
+        "volumeRatio": 1.06,
+        "volumeState": "VOLUME_NORMAL",
+        "isProvisional": true
       },
       "volumeProfile": {
         "poc": 178210,
         "vah": 178430,
         "val": 177780,
         "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-        "bias": "BEARISH_EXPANSION"
+        "bias": "BEARISH_EXPANSION",
+        "isProvisional": true
       },
       "delta": {
         "candleDelta": 9561491,
         "cumulativeDelta": 0,
+        "cumDelta": 0,
         "cumDeltaSlope": "EXPANSAO_VENDEDORA",
         "aggressionRatio": 53.4,
         "flowDominance": "FLUXO_EQUILIBRADO",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "adx": {
         "adx": 14.1,
@@ -313,7 +369,8 @@
         "sampleConfidence": {
           "status": "VALIDADO",
           "sampleSize_N": 45
-        }
+        },
+        "isProvisional": true
       }
     },
     "confluence": {
@@ -328,38 +385,46 @@
         "15M Macro em regime lateral/range."
       ]
     },
-    "classification": "SEM_ENTRADA",
+    "classification": "VENDA_MODERADA",
     "analysisResult": {
-      "timestamp": "2026-11-30T00:39:02.699Z",
+      "timestamp": "2026-12-01T13:42:43.957Z",
       "ativo": "WIN",
       "currentPrice": 177600,
       "classification": "SEM_ENTRADA",
       "finalDecision": "SEM_ENTRADA",
-      "empiricalProbability": 0,
-      "technicalConfluenceScore": 25,
-      "minThresholdRequired": 85,
+      "empiricalProbability": 32,
+      "technicalConfluenceScore": 32,
+      "minThresholdRequired": 55,
       "approvedForExecution": false,
       "evaluationDetails": {
-        "setupId": "DESCONHECIDO",
+        "setupId": "MATRIZ_TECNICA_RIGOROSA",
         "ativo": "WIN",
-        "technicalConfluenceScore": 25,
-        "qualitativeClassification": "SEM_ENTRADA",
-        "sampleSize_N": 0,
-        "wins": 0,
-        "losses": 0,
-        "historicalWinRate": 0,
-        "estimatedProbability": 0,
-        "confidenceInterval95": [
-          0,
-          0
+        "timeframeResponsible": "5M_ESTRUTURAL",
+        "structuralBias5m": "SELL",
+        "macroBias15m": "NEUTRAL",
+        "regime15m": "ROMPIMENTO_EXPANSAO",
+        "triggerConfirmed2m": false,
+        "confirmationsAvailable": [
+          "5M_ESTRUTURA_VENDEDORA (EMA9 < EMA21 e Preço < VWAP)"
         ],
-        "profitFactor": 0,
-        "expectancyBRL": 0,
-        "maxDrawdownBRL": 0,
-        "thresholdRequired": 85,
-        "status": "DADOS_INSUFICIENTES",
+        "divergencesDetected": [
+          "5M_CANDLE_EM_FORMACAO (Indicadores provisórios)",
+          "DIVERGENCIA_2M_CONTRA_5M (5M estrutural VENDA vs 2M delta comprador +9561491)"
+        ],
+        "technicalConfluenceScore": 32,
+        "qualitativeClassification": "SEM_ENTRADA",
+        "dominantDirection": "BUY",
+        "estimatedProbability": 32,
+        "pBuy": 32,
+        "pSell": 25,
+        "reasons": [
+          "Pista livre de 588 pts até a próxima resistência (Alvo de 200 pts viável) (+12%)",
+          "BLOQUEIO_HIERARQUIA: Conflito estrutural (5M aponta SELL, mas direção calculada foi BUY)."
+        ],
+        "thresholdRequired": 55,
         "approved": false,
-        "reason": "Amostra histórica insuficiente (0 trades < 20 mínimo). Operação bloqueada para proteção patrimonial."
+        "status": "BLOQUEADO_POR_HIERARQUIA",
+        "reason": "BLOQUEIO_HIERARQUIA: Conflito estrutural (5M aponta SELL, mas direção calculada foi BUY)."
       },
       "detailedReadings": {
         "timeframe15m": {
@@ -368,6 +433,7 @@
             "time": "2026-11-27T21:15:00.000Z",
             "isClosed": false,
             "barState": "EM_FORMACAO",
+            "isProvisional": true,
             "barsCount": 10,
             "totalExpectedBars": 15,
             "progressPct": 67
@@ -382,13 +448,15 @@
             "sampleConfidence": {
               "status": "VALIDADO",
               "sampleSize_N": 183
-            }
+            },
+            "isProvisional": true
           },
           "vwap": {
             "value": 178162,
             "priceVsVwap": "ABAIXO",
             "distancePts": 562,
             "bias": "VENDEDOR",
+            "isProvisional": true,
             "interpretation": "Preço trabalhando abaixo da VWAP diária (178162), pressão vendedora predominante."
           },
           "volumeProfile": {
@@ -396,15 +464,17 @@
             "vah": 178430,
             "val": 177800,
             "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-            "bias": "BEARISH_EXPANSION"
+            "bias": "BEARISH_EXPANSION",
+            "isProvisional": true
           }
         },
         "timeframe5m": {
           "barInfo": {
             "timeframe": "5m",
             "time": "2026-11-27T21:20:00.000Z",
-            "isClosed": true,
-            "barState": "FECHADO",
+            "isClosed": false,
+            "barState": "EM_FORMACAO",
+            "isProvisional": true,
             "barsCount": 5,
             "totalExpectedBars": 5,
             "progressPct": 100
@@ -416,7 +486,8 @@
             "alignment": "BEARISH (MM9 < MM21)",
             "spread": 149,
             "crossover": "NONE",
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "vwapBands": {
             "bands": {
@@ -430,46 +501,60 @@
               "lower3": 177270
             },
             "position": "BANDA_INFERIOR_1",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "sampleVWAP": {
             "value": 178188,
             "upper": 178494,
             "lower": 177882,
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "rsi": {
             "value": 33.1,
+            "rsiPrev": 40.1,
             "direction": "BAIXA",
             "zone": "MOMENTUM_BEARISH",
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "ravi": {
             "value": 0.22,
+            "ravi": 0.22,
             "regime": "TRANSICAO",
-            "interpretation": "RAVI 0.22% aponta consolidação/lateralidade."
+            "interpretation": "RAVI 0.22% aponta consolidação/lateralidade.",
+            "isProvisional": true
           },
           "frassonATR": {
             "atr": 280,
             "center": 177947,
             "upper": 178507,
+            "upperBand": 178507,
             "lower": 177387,
+            "lowerBand": 177387,
             "volatilityState": "ALTA_VOLATILIDADE",
-            "barrierTouch": "DENTRO_CANAL"
+            "barrierTouch": "DENTRO_CANAL",
+            "isProvisional": true
           },
           "delta": {
             "candleDelta": -24304910,
             "cumulativeDelta": 0,
+            "cumDelta": 0,
             "cumDeltaSlope": "EXPANSAO_VENDEDORA",
             "aggressionRatio": 48.6,
             "flowDominance": "FLUXO_EQUILIBRADO",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "volume": {
             "lastVolume": 1519996056,
             "avg20": 2931550544,
+            "volumeAvg20": 2931550544,
             "ratioVsAvg": 0.52,
-            "volumeState": "BAIXO_VOLUME_VAZIO"
+            "volumeRatio": 0.52,
+            "volumeState": "BAIXO_VOLUME_VAZIO",
+            "isProvisional": true
           }
         },
         "timeframe2m": {
@@ -478,6 +563,7 @@
             "time": "2026-11-27T21:24:00.000Z",
             "isClosed": false,
             "barState": "EM_FORMACAO",
+            "isProvisional": true,
             "barsCount": 1,
             "totalExpectedBars": 2,
             "progressPct": 50
@@ -489,15 +575,18 @@
             "alignment": "BEARISH (MM9 < MM21)",
             "spread": 85,
             "crossover": "NONE",
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "delta": {
             "candleDelta": 9561491,
             "cumulativeDelta": 0,
+            "cumDelta": 0,
             "cumDeltaSlope": "EXPANSAO_VENDEDORA",
             "aggressionRatio": 53.4,
             "flowDominance": "FLUXO_EQUILIBRADO",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "timing": "BAIXA"
         }
@@ -515,8 +604,8 @@
         ]
       },
       "technicalVerdict": {
-        "summary": "Classificação: SEM_ENTRADA | Score Técnico: 25% | Probabilidade Estatística: 0%.",
-        "executionStatus": "ORDEM BLOQUEADA: Dados insuficientes para estimativa de probabilidade (N=0). Proteção patrimonial ativa."
+        "summary": "Classificação: VENDA_MODERADA | Score Técnico: 32% | Probabilidade Estatística: 32%.",
+        "executionStatus": "ORDEM BLOQUEADA: Probabilidade empírica real (32%) inferior ao filtro de 55%. Proteção patrimonial ativa."
       }
     }
   },
@@ -546,6 +635,7 @@
         "time": "2026-11-23T14:00:00.000Z",
         "isClosed": false,
         "barState": "EM_FORMACAO",
+        "isProvisional": true,
         "barsCount": 4,
         "totalExpectedBars": 15,
         "progressPct": 27
@@ -555,6 +645,7 @@
         "priceVsVwap": "ABAIXO",
         "distancePts": 18,
         "bias": "VENDEDOR",
+        "isProvisional": true,
         "interpretation": "Preço trabalhando abaixo da VWAP diária (5991), pressão vendedora predominante."
       },
       "vwapBands": {
@@ -569,13 +660,15 @@
           "lower3": 5963
         },
         "position": "BANDA_INFERIOR_1",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "sampleVWAP": {
         "value": 5985,
         "upper": 6003,
         "lower": 5967,
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "movingAverages": {
         "ema9": 5978,
@@ -584,47 +677,61 @@
         "alignment": "BULLISH (MM9 > MM21)",
         "spread": 5,
         "crossover": "NONE",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "frassonATR": {
         "atr": 25,
         "center": 5973,
         "upper": 6023,
+        "upperBand": 6023,
         "lower": 5923,
+        "lowerBand": 5923,
         "volatilityState": "BAIXA_VOLATILIDADE",
-        "barrierTouch": "DENTRO_CANAL"
+        "barrierTouch": "DENTRO_CANAL",
+        "isProvisional": true
       },
       "ravi": {
         "value": 0.25,
+        "ravi": 0.25,
         "regime": "TRANSICAO",
-        "interpretation": "RAVI 0.25% aponta consolidação/lateralidade."
+        "interpretation": "RAVI 0.25% aponta consolidação/lateralidade.",
+        "isProvisional": true
       },
       "rsi": {
         "value": 52.4,
+        "rsiPrev": 54.9,
         "direction": "BAIXA",
         "zone": "MOMENTUM_BULLISH",
-        "bias": "COMPRADOR"
+        "bias": "COMPRADOR",
+        "isProvisional": true
       },
       "volume": {
         "lastVolume": 3684643305,
         "avg20": 8018596505,
+        "volumeAvg20": 8018596505,
         "ratioVsAvg": 0.46,
-        "volumeState": "BAIXO_VOLUME_VAZIO"
+        "volumeRatio": 0.46,
+        "volumeState": "BAIXO_VOLUME_VAZIO",
+        "isProvisional": true
       },
       "volumeProfile": {
         "poc": 5990,
         "vah": 6004,
         "val": 5980,
         "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-        "bias": "BEARISH_EXPANSION"
+        "bias": "BEARISH_EXPANSION",
+        "isProvisional": true
       },
       "delta": {
         "candleDelta": -380101490,
         "cumulativeDelta": 0,
+        "cumDelta": 0,
         "cumDeltaSlope": "EXPANSAO_VENDEDORA",
         "aggressionRatio": 43.6,
         "flowDominance": "FLUXO_EQUILIBRADO",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "adx": {
         "adx": 20,
@@ -636,7 +743,8 @@
         "sampleConfidence": {
           "status": "VALIDADO",
           "sampleSize_N": 92
-        }
+        },
+        "isProvisional": true
       }
     },
     "readings5m": {
@@ -645,6 +753,7 @@
         "time": "2026-11-23T14:00:00.000Z",
         "isClosed": false,
         "barState": "EM_FORMACAO",
+        "isProvisional": true,
         "barsCount": 4,
         "totalExpectedBars": 5,
         "progressPct": 80
@@ -654,6 +763,7 @@
         "priceVsVwap": "ABAIXO",
         "distancePts": 19,
         "bias": "VENDEDOR",
+        "isProvisional": true,
         "interpretation": "Preço trabalhando abaixo da VWAP diária (5992), pressão vendedora predominante."
       },
       "vwapBands": {
@@ -668,13 +778,15 @@
           "lower3": 5962
         },
         "position": "BANDA_INFERIOR_1",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "sampleVWAP": {
         "value": 5987,
         "upper": 6005,
         "lower": 5969,
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "movingAverages": {
         "ema9": 5991,
@@ -683,47 +795,61 @@
         "alignment": "BULLISH (MM9 > MM21)",
         "spread": 3,
         "crossover": "NONE",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "frassonATR": {
         "atr": 12,
         "center": 5988,
         "upper": 6012,
+        "upperBand": 6012,
         "lower": 5964,
+        "lowerBand": 5964,
         "volatilityState": "BAIXA_VOLATILIDADE",
-        "barrierTouch": "DENTRO_CANAL"
+        "barrierTouch": "DENTRO_CANAL",
+        "isProvisional": true
       },
       "ravi": {
         "value": 0.24,
+        "ravi": 0.24,
         "regime": "TRANSICAO",
-        "interpretation": "RAVI 0.24% aponta consolidação/lateralidade."
+        "interpretation": "RAVI 0.24% aponta consolidação/lateralidade.",
+        "isProvisional": true
       },
       "rsi": {
         "value": 33.8,
+        "rsiPrev": 36.3,
         "direction": "BAIXA",
         "zone": "MOMENTUM_BEARISH",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "volume": {
         "lastVolume": 3684643305,
         "avg20": 3592378563,
+        "volumeAvg20": 3592378563,
         "ratioVsAvg": 1.03,
-        "volumeState": "VOLUME_NORMAL"
+        "volumeRatio": 1.03,
+        "volumeState": "VOLUME_NORMAL",
+        "isProvisional": true
       },
       "volumeProfile": {
         "poc": 5990,
         "vah": 6003,
         "val": 5980,
         "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-        "bias": "BEARISH_EXPANSION"
+        "bias": "BEARISH_EXPANSION",
+        "isProvisional": true
       },
       "delta": {
         "candleDelta": -380101490,
         "cumulativeDelta": 0,
+        "cumDelta": 0,
         "cumDeltaSlope": "EXPANSAO_VENDEDORA",
         "aggressionRatio": 43.6,
         "flowDominance": "FLUXO_EQUILIBRADO",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "adx": {
         "adx": 9,
@@ -735,15 +861,17 @@
         "sampleConfidence": {
           "status": "VALIDADO",
           "sampleSize_N": 36
-        }
+        },
+        "isProvisional": true
       }
     },
     "readings2m": {
       "barInfo": {
         "timeframe": "2m",
         "time": "2026-11-23T14:02:00.000Z",
-        "isClosed": true,
-        "barState": "FECHADO",
+        "isClosed": false,
+        "barState": "EM_FORMACAO",
+        "isProvisional": true,
         "barsCount": 2,
         "totalExpectedBars": 2,
         "progressPct": 100
@@ -753,6 +881,7 @@
         "priceVsVwap": "ABAIXO",
         "distancePts": 19,
         "bias": "VENDEDOR",
+        "isProvisional": true,
         "interpretation": "Preço trabalhando abaixo da VWAP diária (5992), pressão vendedora predominante."
       },
       "vwapBands": {
@@ -767,13 +896,15 @@
           "lower3": 5963
         },
         "position": "BANDA_INFERIOR_2_3 (Sobrevendido)",
-        "bias": "EXAUSTAO_VENDA"
+        "bias": "EXAUSTAO_VENDA",
+        "isProvisional": true
       },
       "sampleVWAP": {
         "value": 5993,
         "upper": 6003,
         "lower": 5982,
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "movingAverages": {
         "ema9": 5985,
@@ -782,47 +913,61 @@
         "alignment": "BEARISH (MM9 < MM21)",
         "spread": 7,
         "crossover": "NONE",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "frassonATR": {
         "atr": 10,
         "center": 5992,
         "upper": 6012,
+        "upperBand": 6012,
         "lower": 5972,
+        "lowerBand": 5972,
         "volatilityState": "BAIXA_VOLATILIDADE",
-        "barrierTouch": "DENTRO_CANAL"
+        "barrierTouch": "DENTRO_CANAL",
+        "isProvisional": true
       },
       "ravi": {
         "value": 0.11,
+        "ravi": 0.11,
         "regime": "LATERALIDADE_CONSOLIDACAO",
-        "interpretation": "RAVI 0.11% aponta consolidação/lateralidade."
+        "interpretation": "RAVI 0.11% aponta consolidação/lateralidade.",
+        "isProvisional": true
       },
       "rsi": {
         "value": 29.9,
+        "rsiPrev": 34.9,
         "direction": "BAIXA",
         "zone": "MOMENTUM_BEARISH",
-        "bias": "VENDEDOR"
+        "bias": "VENDEDOR",
+        "isProvisional": true
       },
       "volume": {
         "lastVolume": 1547531565,
         "avg20": 1411645841,
+        "volumeAvg20": 1411645841,
         "ratioVsAvg": 1.1,
-        "volumeState": "VOLUME_NORMAL"
+        "volumeRatio": 1.1,
+        "volumeState": "VOLUME_NORMAL",
+        "isProvisional": true
       },
       "volumeProfile": {
         "poc": 5991,
         "vah": 6002,
         "val": 5979,
         "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-        "bias": "BEARISH_EXPANSION"
+        "bias": "BEARISH_EXPANSION",
+        "isProvisional": true
       },
       "delta": {
         "candleDelta": -423950535,
         "cumulativeDelta": 0,
+        "cumDelta": 0,
         "cumDeltaSlope": "EXPANSAO_VENDEDORA",
         "aggressionRatio": 32.1,
         "flowDominance": "VENDEDORES_DOMINANTES",
-        "bias": "NEUTRO"
+        "bias": "NEUTRO",
+        "isProvisional": true
       },
       "adx": {
         "adx": 23,
@@ -834,7 +979,8 @@
         "sampleConfidence": {
           "status": "VALIDADO",
           "sampleSize_N": 92
-        }
+        },
+        "isProvisional": true
       }
     },
     "confluence": {
@@ -847,38 +993,44 @@
         "15M Macro em regime lateral/range."
       ]
     },
-    "classification": "SEM_ENTRADA",
+    "classification": "VENDA_MODERADA",
     "analysisResult": {
-      "timestamp": "2026-11-30T00:39:02.706Z",
+      "timestamp": "2026-12-01T13:42:43.986Z",
       "ativo": "WDO",
       "currentPrice": 5973,
       "classification": "SEM_ENTRADA",
       "finalDecision": "SEM_ENTRADA",
-      "empiricalProbability": 0,
-      "technicalConfluenceScore": 0,
-      "minThresholdRequired": 85,
+      "empiricalProbability": 60,
+      "technicalConfluenceScore": 60,
+      "minThresholdRequired": 55,
       "approvedForExecution": false,
       "evaluationDetails": {
-        "setupId": "DESCONHECIDO",
+        "setupId": "MATRIZ_TECNICA_RIGOROSA",
         "ativo": "WDO",
-        "technicalConfluenceScore": 0,
-        "qualitativeClassification": "SEM_ENTRADA",
-        "sampleSize_N": 0,
-        "wins": 0,
-        "losses": 0,
-        "historicalWinRate": 0,
-        "estimatedProbability": 0,
-        "confidenceInterval95": [
-          0,
-          0
+        "timeframeResponsible": "5M_ESTRUTURAL",
+        "structuralBias5m": "NEUTRAL",
+        "macroBias15m": "NEUTRAL",
+        "regime15m": "ROMPIMENTO_EXPANSAO",
+        "triggerConfirmed2m": false,
+        "confirmationsAvailable": [],
+        "divergencesDetected": [
+          "5M_CANDLE_EM_FORMACAO (Indicadores provisórios)"
         ],
-        "profitFactor": 0,
-        "expectancyBRL": 0,
-        "maxDrawdownBRL": 0,
-        "thresholdRequired": 85,
-        "status": "DADOS_INSUFICIENTES",
+        "technicalConfluenceScore": 60,
+        "qualitativeClassification": "SEM_ENTRADA",
+        "dominantDirection": "SELL",
+        "estimatedProbability": 60,
+        "pBuy": 15,
+        "pSell": 60,
+        "reasons": [
+          "Preço abaixo da VWAP (+10%)",
+          "Delta vendedor (-423950535) e Agressão 67.9% (+15%)",
+          "BLOQUEIO_HIERARQUIA: 5M estrutural neutro. O 2M não pode autorizar entrada isoladamente."
+        ],
+        "thresholdRequired": 55,
         "approved": false,
-        "reason": "Amostra histórica insuficiente (0 trades < 20 mínimo). Operação bloqueada para proteção patrimonial."
+        "status": "BLOQUEADO_POR_HIERARQUIA",
+        "reason": "BLOQUEIO_HIERARQUIA: 5M estrutural neutro. O 2M não pode autorizar entrada isoladamente."
       },
       "detailedReadings": {
         "timeframe15m": {
@@ -887,6 +1039,7 @@
             "time": "2026-11-23T14:00:00.000Z",
             "isClosed": false,
             "barState": "EM_FORMACAO",
+            "isProvisional": true,
             "barsCount": 4,
             "totalExpectedBars": 15,
             "progressPct": 27
@@ -901,13 +1054,15 @@
             "sampleConfidence": {
               "status": "VALIDADO",
               "sampleSize_N": 92
-            }
+            },
+            "isProvisional": true
           },
           "vwap": {
             "value": 5991,
             "priceVsVwap": "ABAIXO",
             "distancePts": 18,
             "bias": "VENDEDOR",
+            "isProvisional": true,
             "interpretation": "Preço trabalhando abaixo da VWAP diária (5991), pressão vendedora predominante."
           },
           "volumeProfile": {
@@ -915,7 +1070,8 @@
             "vah": 6004,
             "val": 5980,
             "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
-            "bias": "BEARISH_EXPANSION"
+            "bias": "BEARISH_EXPANSION",
+            "isProvisional": true
           }
         },
         "timeframe5m": {
@@ -924,6 +1080,7 @@
             "time": "2026-11-23T14:00:00.000Z",
             "isClosed": false,
             "barState": "EM_FORMACAO",
+            "isProvisional": true,
             "barsCount": 4,
             "totalExpectedBars": 5,
             "progressPct": 80
@@ -935,7 +1092,8 @@
             "alignment": "BULLISH (MM9 > MM21)",
             "spread": 3,
             "crossover": "NONE",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "vwapBands": {
             "bands": {
@@ -949,54 +1107,69 @@
               "lower3": 5962
             },
             "position": "BANDA_INFERIOR_1",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "sampleVWAP": {
             "value": 5987,
             "upper": 6005,
             "lower": 5969,
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "rsi": {
             "value": 33.8,
+            "rsiPrev": 36.3,
             "direction": "BAIXA",
             "zone": "MOMENTUM_BEARISH",
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "ravi": {
             "value": 0.24,
+            "ravi": 0.24,
             "regime": "TRANSICAO",
-            "interpretation": "RAVI 0.24% aponta consolidação/lateralidade."
+            "interpretation": "RAVI 0.24% aponta consolidação/lateralidade.",
+            "isProvisional": true
           },
           "frassonATR": {
             "atr": 12,
             "center": 5988,
             "upper": 6012,
+            "upperBand": 6012,
             "lower": 5964,
+            "lowerBand": 5964,
             "volatilityState": "BAIXA_VOLATILIDADE",
-            "barrierTouch": "DENTRO_CANAL"
+            "barrierTouch": "DENTRO_CANAL",
+            "isProvisional": true
           },
           "delta": {
             "candleDelta": -380101490,
             "cumulativeDelta": 0,
+            "cumDelta": 0,
             "cumDeltaSlope": "EXPANSAO_VENDEDORA",
             "aggressionRatio": 43.6,
             "flowDominance": "FLUXO_EQUILIBRADO",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "volume": {
             "lastVolume": 3684643305,
             "avg20": 3592378563,
+            "volumeAvg20": 3592378563,
             "ratioVsAvg": 1.03,
-            "volumeState": "VOLUME_NORMAL"
+            "volumeRatio": 1.03,
+            "volumeState": "VOLUME_NORMAL",
+            "isProvisional": true
           }
         },
         "timeframe2m": {
           "barInfo": {
             "timeframe": "2m",
             "time": "2026-11-23T14:02:00.000Z",
-            "isClosed": true,
-            "barState": "FECHADO",
+            "isClosed": false,
+            "barState": "EM_FORMACAO",
+            "isProvisional": true,
             "barsCount": 2,
             "totalExpectedBars": 2,
             "progressPct": 100
@@ -1008,15 +1181,18 @@
             "alignment": "BEARISH (MM9 < MM21)",
             "spread": 7,
             "crossover": "NONE",
-            "bias": "VENDEDOR"
+            "bias": "VENDEDOR",
+            "isProvisional": true
           },
           "delta": {
             "candleDelta": -423950535,
             "cumulativeDelta": 0,
+            "cumDelta": 0,
             "cumDeltaSlope": "EXPANSAO_VENDEDORA",
             "aggressionRatio": 32.1,
             "flowDominance": "VENDEDORES_DOMINANTES",
-            "bias": "NEUTRO"
+            "bias": "NEUTRO",
+            "isProvisional": true
           },
           "timing": "BAIXA"
         }
@@ -1032,8 +1208,8 @@
         ]
       },
       "technicalVerdict": {
-        "summary": "Classificação: SEM_ENTRADA | Score Técnico: 0% | Probabilidade Estatística: 0%.",
-        "executionStatus": "ORDEM BLOQUEADA: Dados insuficientes para estimativa de probabilidade (N=0). Proteção patrimonial ativa."
+        "summary": "Classificação: VENDA_MODERADA | Score Técnico: 60% | Probabilidade Estatística: 60%.",
+        "executionStatus": "ORDEM BLOQUEADA: Probabilidade empírica real (60%) inferior ao filtro de 55%. Proteção patrimonial ativa."
       }
     }
   }

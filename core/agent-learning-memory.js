@@ -61,6 +61,9 @@ class AgentLearningMemory extends EventEmitter {
     if (!this.state.rlPolicy) {
       this.state.rlPolicy = { totalUpdates: 0, states: {} };
     }
+    if (!this.state.perceptionAttribution) {
+      this.state.perceptionAttribution = { observations: {} };
+    }
   }
 
   loadMemory() {
@@ -800,9 +803,148 @@ class AgentLearningMemory extends EventEmitter {
         totalUpdates: this.state.rlPolicy ? this.state.rlPolicy.totalUpdates : 0,
         learnedStates: this.state.rlPolicy ? Object.keys(this.state.rlPolicy.states).length : 0
       },
+      perceptionAttributionSummary: this.getPerceptionAttributionSummary(),
       sharedContextUpdatedAt: this.sharedBus.updatedAt,
       lastUpdated: this.state.lastUpdated
     };
+  }
+
+  /**
+   * Registra observação empírica de métricas de percepção para uma das 6 tarefas:
+   * ENTRY_IDENTIFICATION, MOVEMENT_ANTICIPATION, BREAKOUT_CONFIRMATION,
+   * ABSORPTION_DETECTION, LEVEL_REJECTION, EXECUTION_QUALITY.
+   * NUNCA cria pesos arbitrários nem transforma score em probabilidade.
+   */
+  recordPerceptionObservation({ ativo = 'WIN', regime = 'CONSOLIDACAO_LATERAL', taskType = 'ENTRY_IDENTIFICATION', features = {}, outcome = 0, timestamp = Date.now() }) {
+    this.state.perceptionAttribution = this.state.perceptionAttribution || { observations: {} };
+    const bucketKey = `${ativo}|${regime}|${taskType}`;
+    if (!this.state.perceptionAttribution.observations[bucketKey]) {
+      this.state.perceptionAttribution.observations[bucketKey] = [];
+    }
+    const cleanFeatures = {};
+    for (const [k, v] of Object.entries(features || {})) {
+      if (typeof v === 'number' && Number.isFinite(v)) cleanFeatures[k] = Math.round(v * 10000) / 10000;
+    }
+    if (Object.keys(cleanFeatures).length === 0) return null;
+
+    const list = this.state.perceptionAttribution.observations[bucketKey];
+    list.push({ ts: timestamp, features: cleanFeatures, outcome: Number(outcome) || 0 });
+    if (list.length > 250) list.shift();
+    return { bucketKey, sampleSize: list.length };
+  }
+
+  /**
+   * Mede contribuição individual (Information Coefficient / Lift), contribuição conjunta (sinergia de pares),
+   * redundância colinear (|r| >= 0.75) e estabilidade temporal entre metades da amostra por ativo, regime e tarefa.
+   */
+  analyzePerceptionContribution({ ativo = 'WIN', regime = 'CONSOLIDACAO_LATERAL', taskType = 'ENTRY_IDENTIFICATION' }) {
+    const bucketKey = `${ativo}|${regime}|${taskType}`;
+    const obs = (this.state.perceptionAttribution && this.state.perceptionAttribution.observations[bucketKey]) || [];
+    if (obs.length < 12) {
+      return {
+        bucketKey,
+        sampleSize: obs.length,
+        status: 'AMOSTRA_INSUFICIENTE',
+        arbitraryWeightsUsed: false,
+        scoreConvertedToProbability: false,
+        individualMetrics: {},
+        jointSynergies: [],
+        redundantPairs: []
+      };
+    }
+
+    const corrFn = (xs, ys) => {
+      const n = xs.length;
+      if (n < 6) return 0;
+      const mx = xs.reduce((a, b) => a + b, 0) / n;
+      const my = ys.reduce((a, b) => a + b, 0) / n;
+      let cov = 0, vx = 0, vy = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = xs[i] - mx, dy = ys[i] - my;
+        cov += dx * dy; vx += dx * dx; vy += dy * dy;
+      }
+      const den = Math.sqrt(vx * vy);
+      return den > 1e-12 ? cov / den : 0;
+    };
+
+    const allKeys = Array.from(new Set(obs.flatMap(o => Object.keys(o.features))));
+    const outcomes = obs.map(o => o.outcome);
+    const baseMean = outcomes.reduce((a, b) => a + b, 0) / outcomes.length;
+    const mid = Math.floor(obs.length / 2);
+
+    const individualMetrics = {};
+    for (const k of allKeys) {
+      const paired = obs.filter(o => typeof o.features[k] === 'number');
+      if (paired.length < 10) continue;
+      const xs = paired.map(o => o.features[k]);
+      const ys = paired.map(o => o.outcome);
+      const icFull = corrFn(xs, ys);
+      const icFirstHalf = corrFn(xs.slice(0, Math.floor(xs.length / 2)), ys.slice(0, Math.floor(ys.length / 2)));
+      const icSecondHalf = corrFn(xs.slice(Math.floor(xs.length / 2)), ys.slice(Math.floor(ys.length / 2)));
+
+      const activeOutcomes = paired.filter(o => o.features[k] > 0).map(o => o.outcome);
+      const activeMean = activeOutcomes.length > 0 ? (activeOutcomes.reduce((a, b) => a + b, 0) / activeOutcomes.length) : baseMean;
+      const lift = activeMean - baseMean;
+
+      const sameSign = (icFirstHalf * icSecondHalf) > 0 && Math.abs(icSecondHalf) >= 0.05;
+      individualMetrics[k] = {
+        samples: paired.length,
+        informationCoefficient: Math.round(icFull * 1000) / 1000,
+        conditionalLift: Math.round(lift * 1000) / 1000,
+        stabilityFirstHalfIC: Math.round(icFirstHalf * 1000) / 1000,
+        stabilitySecondHalfIC: Math.round(icSecondHalf * 1000) / 1000,
+        stabilityStatus: sameSign ? 'ESTAVEL' : 'INSTAVEL_OU_RUIDO'
+      };
+    }
+
+    // Redundância par-a-par e Sinergia Conjunta
+    const redundantPairs = [];
+    const jointSynergies = [];
+    const validKeys = Object.keys(individualMetrics);
+    for (let i = 0; i < validKeys.length; i++) {
+      for (let j = i + 1; j < validKeys.length; j++) {
+        const k1 = validKeys[i], k2 = validKeys[j];
+        const common = obs.filter(o => typeof o.features[k1] === 'number' && typeof o.features[k2] === 'number');
+        if (common.length < 10) continue;
+        const r12 = corrFn(common.map(o => o.features[k1]), common.map(o => o.features[k2]));
+        if (Math.abs(r12) >= 0.75) {
+          redundantPairs.push({ featureA: k1, featureB: k2, collinearityR: Math.round(r12 * 1000) / 1000 });
+        }
+        const bothActive = common.filter(o => o.features[k1] > 0 && o.features[k2] > 0);
+        if (bothActive.length >= 4) {
+          const jointLift = (bothActive.reduce((s, o) => s + o.outcome, 0) / bothActive.length) - baseMean;
+          const additiveExpected = individualMetrics[k1].conditionalLift + individualMetrics[k2].conditionalLift;
+          jointSynergies.push({
+            pair: `${k1} + ${k2}`,
+            jointSamples: bothActive.length,
+            jointLift: Math.round(jointLift * 1000) / 1000,
+            synergyOverAdditive: Math.round((jointLift - additiveExpected) * 1000) / 1000
+          });
+        }
+      }
+    }
+
+    jointSynergies.sort((a, b) => b.jointLift - a.jointLift);
+
+    return {
+      bucketKey,
+      sampleSize: obs.length,
+      status: 'OK',
+      arbitraryWeightsUsed: false,
+      scoreConvertedToProbability: false,
+      individualMetrics,
+      jointSynergies: jointSynergies.slice(0, 6),
+      redundantPairs
+    };
+  }
+
+  getPerceptionAttributionSummary() {
+    const obsMap = (this.state.perceptionAttribution && this.state.perceptionAttribution.observations) || {};
+    const buckets = {};
+    for (const k of Object.keys(obsMap)) {
+      buckets[k] = obsMap[k].length;
+    }
+    return { trackedSlices: Object.keys(buckets).length, sampleCounts: buckets };
   }
 }
 

@@ -37,6 +37,7 @@ const institutionalOmsEms = require('./institutional-oms-ems');
 const aiGovernanceRegistry = require('./ai-governance-registry');
 const intermarketIntelligence = require('./intermarket-intelligence');
 const infrastructureResilience = require('./infrastructure-resilience');
+const marketPerceptionEngine = require('./market-perception-engine');
 
 class TradingEngine extends EventEmitter {
   constructor() {
@@ -139,7 +140,36 @@ class TradingEngine extends EventEmitter {
         aiGovernanceRegistry.recordPredictionOutcome('B3_5M_DIRECTIONAL', trade.predictedScenario.estimatedProbability, trade.isWin);
       }
 
-      // Loop de Aprendizado Adaptativo Real Pós-Trade
+      // Loop de Aprendizado Adaptativo Real Pós-Trade + Atribuição Empírica de Percepção (sem pesos arbitrários)
+      const latestPerc = marketPerceptionEngine.getLatestPerception(this.ativo);
+      if (latestPerc && latestPerc.metrics) {
+        const m = latestPerc.metrics;
+        const dirSign = trade.side === 'BUY' ? 1 : -1;
+        const percFeatures = {};
+        if (m.microprice && m.microprice.value) percFeatures.micropriceSkewAligned = m.microprice.value.skewPts * dirSign;
+        if (m.bidAskImbalance && m.bidAskImbalance.value) percFeatures.l5ImbalanceAligned = m.bidAskImbalance.value.l5Imbalance * dirSign;
+        if (m.orderFlowImbalanceOFI && m.orderFlowImbalanceOFI.value) percFeatures.ofiRolling10Aligned = m.orderFlowImbalanceOFI.value.ofiRolling10 * dirSign;
+        if (m.spreadDynamics && m.spreadDynamics.value) percFeatures.tightSpread = m.spreadDynamics.value.spreadTicks <= 1.1 ? 1 : 0;
+
+        const rMult = (Number(trade.closedPoints) || 0) / (this.ativo === 'WIN' ? 200 : 10);
+        agentLearningMemory.recordPerceptionObservation({
+          ativo: this.ativo,
+          regime: agentLearningMemory.state.activeRegime,
+          taskType: 'ENTRY_IDENTIFICATION',
+          features: percFeatures,
+          outcome: rMult
+        });
+        if (this.lastExecution && this.lastExecution.tca) {
+          agentLearningMemory.recordPerceptionObservation({
+            ativo: this.ativo,
+            regime: agentLearningMemory.state.activeRegime,
+            taskType: 'EXECUTION_QUALITY',
+            features: percFeatures,
+            outcome: -this.lastExecution.tca.implementationShortfallPts
+          });
+        }
+      }
+
       const lesson = agentLearningMemory.learnFromClosedTrade(trade);
       if (lesson) {
         this.log('APRENDIZADO_CONTINUO', `[Lição #${agentLearningMemory.state.totalTradesLearned}] ${lesson.reflection}`, 'INFO');
@@ -191,7 +221,8 @@ class TradingEngine extends EventEmitter {
         this.log('WIN32_ALERTA', 'Toro Trader não foi detectado em primeiro plano. O motor continuará em modo de observação/simulação até que a janela esteja pronta.', 'WARNING');
       }
       await macroRadar.fetchLiveExternalFeeds();
-      this.log('MACRO_RADAR', 'Radar Macroeconômico integrado com fontes oficiais (BCB, IBGE, Tesouro, Fed) e portais.', 'INFO');
+      await intermarketIntelligence.refreshExternalIntermarketFeeds();
+      this.log('MACRO_RADAR', 'Radar Macroeconômico e Inteligência Intermercados (IBOV, DXY, S&P500, Nasdaq, Curva DI/US) integrados.', 'INFO');
       return true;
     } catch (e) {
       this.log('ERRO_INICIALIZACAO', e.message, 'ERROR');
@@ -651,6 +682,15 @@ class TradingEngine extends EventEmitter {
       institutionalGrade: {
         omsEms: institutionalOmsEms.getSummary(),
         aiGovernance: aiGovernanceRegistry.getGovernanceSummary(),
+        marketPerception: {
+          eventOrderFlow: marketPerceptionEngine.getLatestPerception(this.ativo),
+          complementary: marketPerceptionEngine.evaluateComplementaryIndicators({
+            ativo: this.ativo,
+            currentPrice: this.currentPrice,
+            base1mCandles: this.simulatedCandles,
+            platformIndicators: this.isLiveData() ? this.livePlatformIndicators : null
+          })
+        },
         intermarket: this.lastIntermarket || intermarketIntelligence.analyzeWinWdoDynamics(
           liveMarketFeed.getCandles('WIN'),
           liveMarketFeed.getCandles('WDO'),

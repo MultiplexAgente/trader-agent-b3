@@ -21,6 +21,7 @@ const contextualAnalyzer = require('./contextual-technical-analyzer');
 const strategyManager = require('./strategy-manager');
 const probabilityFilterManager = require('./probability-filter-manager');
 const statisticalEngine = require('./statistical-engine');
+const marketPerceptionEngine = require('./market-perception-engine');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DECISIONS_FILE = path.join(DATA_DIR, 'replay-prospective-decisions.json');
@@ -113,6 +114,12 @@ class ProspectiveReplayRunner extends EventEmitter {
     const m5 = technicalReport.detailedReadings.timeframe5m || {};
     const m15 = technicalReport.detailedReadings.timeframe15m || {};
     const m2 = technicalReport.detailedReadings.timeframe2m || {};
+    const complementary = marketPerceptionEngine.evaluateComplementaryIndicators({
+      ativo: asset,
+      currentPrice,
+      base1mCandles: historySoFar,
+      timestampMs: currentCandle.timestamp || new Date(currentCandle.time).getTime()
+    });
 
     const decisionRecord = {
       sequenceIndex: ++this.sequenceIndex,
@@ -135,7 +142,10 @@ class ProspectiveReplayRunner extends EventEmitter {
         aggressionRatio: m2.delta ? m2.delta.aggressionRatio : 50.0,
         barState2m: m2.barInfo ? m2.barInfo.barState : 'FECHADO',
         barState5m: m5.barInfo ? m5.barInfo.barState : 'FECHADO',
-        barState15m: m15.barInfo ? m15.barInfo.barState : 'FECHADO'
+        barState15m: m15.barInfo ? m15.barInfo.barState : 'FECHADO',
+        openingRange: complementary.complementary.openingRange.value,
+        initialBalance: complementary.complementary.initialBalance.value,
+        atrPercentile: complementary.complementary.atrPercentile.value ? complementary.complementary.atrPercentile.value.percentileRank : null
       },
       evaluation: {
         triggered: strategyResult.triggered,

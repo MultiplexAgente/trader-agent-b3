@@ -252,6 +252,15 @@ class LiveMarketFeed extends EventEmitter {
     this.lastValidAt[v.asset] = ts;
     this.lastValidSnapshot = this.lastSnapshot;
     this.ingestTick(v.asset, v.price, ts, v.candle, v.marketData);
+    try {
+      const perceptionEngine = require('./market-perception-engine');
+      this.lastEventPerception = perceptionEngine.processOrderFlowEvent({
+        ativo: v.asset,
+        timestampMs: ts,
+        price: v.price,
+        marketData: v.marketData
+      });
+    } catch { /* isolamento defensivo */ }
     this.savePersisted();
     this.emit('tick', {
       asset: v.asset,
