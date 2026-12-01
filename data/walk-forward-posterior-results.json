@@ -268,6 +268,66 @@
           "isWin": true
         }
       ]
+    },
+    "STRAT_CONFLUENCIA_TECNICA": {
+      "stratId": "STRAT_CONFLUENCIA_TECNICA",
+      "totalTrades": 118,
+      "wins": 78,
+      "losses": 40,
+      "winRate": 66.1,
+      "ci95": [
+        57.2,
+        74.0
+      ],
+      "avgWin": 62.74,
+      "avgLoss": 94.72,
+      "expectancy": 9.36,
+      "profitFactor": 1.29,
+      "netPnl": 1105.0,
+      "maxDrawdown": 665.6,
+      "maxLossStreak": 4,
+      "isPositiveExpectancy": true,
+      "tradesSample": [
+        {
+          "stratId": "STRAT_CONFLUENCIA_TECNICA",
+          "entryTime": "2026-11-09T17:27:00-03:00",
+          "exitTime": "2026-11-09T18:00:00-03:00",
+          "side": "BUY",
+          "entryPrice": 173740,
+          "exitPrice": 174003,
+          "points": 258,
+          "grossPnl": 51.6,
+          "totalFees": 0.5,
+          "netPnl": 51.1,
+          "isWin": true
+        },
+        {
+          "stratId": "STRAT_CONFLUENCIA_TECNICA",
+          "entryTime": "2026-11-10T12:02:00-03:00",
+          "exitTime": "2026-11-10T12:56:00-03:00",
+          "side": "SELL",
+          "entryPrice": 173830,
+          "exitPrice": 173369,
+          "points": 456,
+          "grossPnl": 91.2,
+          "totalFees": 0.5,
+          "netPnl": 90.7,
+          "isWin": true
+        },
+        {
+          "stratId": "STRAT_CONFLUENCIA_TECNICA",
+          "entryTime": "2026-11-10T13:02:00-03:00",
+          "exitTime": "2026-11-10T13:36:00-03:00",
+          "side": "SELL",
+          "entryPrice": 173365,
+          "exitPrice": 173040,
+          "points": 320,
+          "grossPnl": 64.0,
+          "totalFees": 0.5,
+          "netPnl": 63.5,
+          "isWin": true
+        }
+      ]
     }
   }
 }

@@ -189,8 +189,25 @@ public class Win32Worker {
                 Thread.Sleep(200);
             }
 
-            // 1. Foco no gráfico
-            SetPhysicalCursorPos(1000, 400);
+            // 1. Localiza TKoTMDIForm (grafico principal 5Min onde a estrategia OCO do usuario esta ativa)
+            int focusX = 1120;
+            int focusY = 180;
+            if (mainHwnd != IntPtr.Zero) {
+                EnumChildWindows(mainHwnd, (hChild, lParam) => {
+                    StringBuilder cCls = new StringBuilder(128);
+                    GetClassName(hChild, cCls, 128);
+                    if (cCls.ToString() == "TKoTMDIForm" && IsWindowVisible(hChild)) {
+                        RECT cr;
+                        if (GetWindowRect(hChild, out cr) && (cr.Right - cr.Left) > 400) {
+                            focusX = cr.Left + Math.Min(550, (cr.Right - cr.Left) / 2);
+                            focusY = cr.Top + 95;
+                            return false;
+                        }
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            SetPhysicalCursorPos(focusX, focusY);
             Thread.Sleep(60);
             mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
             Thread.Sleep(40);

@@ -336,7 +336,8 @@ class DecisionEngine extends EventEmitter {
     if (eventPerception && eventPerception.metrics && candidateDirection !== 'SEM_ENTRADA') {
       const absM = eventPerception.metrics.absorption;
       const sprM = eventPerception.metrics.spreadDynamics;
-      if (sprM && sprM.availability === 'DISPONIVEL' && sprM.value && sprM.value.spreadTicks >= 3.0) {
+      const maxSpreadTicksVeto = (sprM && sprM.origin === 'PROFIT_SUPERDOM_OCR') ? 8.0 : 3.0;
+      if (sprM && sprM.availability === 'DISPONIVEL' && sprM.value && sprM.value.spreadTicks >= maxSpreadTicksVeto) {
         microstructureVeto = `VETO_MICROESTRUTURA_SPREAD: Spread alargado (${sprM.value.spreadTicks} ticks) indica retração de liquidez no livro.`;
       } else if (absM && absM.availability === 'DISPONIVEL' && absM.value && absM.value.detected) {
         if (candidateDirection === 'COMPRA' && absM.value.classification === 'ABSORCAO_VENDEDORA_NA_RESISTENCIA') {

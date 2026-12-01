@@ -48,9 +48,127 @@ class LiveMarketFeed extends EventEmitter {
     this.maxDeltaJump = options.maxDeltaJump || 6000; // contratos de delta acumulado entre duas leituras (~5s)
     this.maxCandles = options.maxCandles || 600;
     this.persistFile = options.persistFile || null;
+    this.enableNelogicaBinarySync = Boolean(options.enableNelogicaBinarySync);
+    this.lastBinarySyncAt = { WIN: 0, WDO: 0 };
     this.lastSavedAt = 0;
     this.reset();
     this.loadPersisted();
+  }
+
+  /**
+   * Sincroniza candles reais de 1 minuto (com volume comprador/vendedor exato da B3)
+   * diretamente do banco binário atualizado em tempo real pelo ProfitPro no disco local.
+   */
+  syncNelogicaBinaryCandles(asset) {
+    if (!this.enableNelogicaBinarySync) return;
+    const now = this.now();
+    if (now - (this.lastBinarySyncAt[asset] || 0) < 15000) return;
+    this.lastBinarySyncAt[asset] = now;
+    try {
+      const fs = require('fs');
+      const baseDirs = [
+        'C:\\Users\\antho\\AppData\\Roaming\\Nelogica\\Profit\\database\\assets',
+        'C:\\Users\\antho\\AppData\\Roaming\\Nelogica\\ToroTrader\\database\\assets'
+      ];
+      const prefix = asset === 'WDO' ? 'WDO' : 'WIN';
+      let bestFile = null;
+      let bestMtime = 0;
+      for (const bDir of baseDirs) {
+        if (!fs.existsSync(bDir)) continue;
+        const subDirs = fs.readdirSync(bDir).filter(d => d.toUpperCase().startsWith(prefix) && d.endsWith('_F_0'));
+        for (const sd of subDirs) {
+          const fullSub = path.join(bDir, sd);
+          const minFiles = fs.readdirSync(fullSub).filter(f => f.includes('_1_1_1_1_0_') && f.endsWith('.min'));
+          for (const mf of minFiles) {
+            const fp = path.join(fullSub, mf);
+            const st = fs.statSync(fp);
+            if (st.size >= 1280 && st.mtimeMs > bestMtime) {
+              bestMtime = st.mtimeMs;
+              bestFile = { path: fp, size: st.size };
+            }
+          }
+        }
+      }
+      if (!bestFile) return;
+
+      const recSize = 128;
+      const totalRecs = Math.floor(bestFile.size / recSize);
+      const tailCount = Math.min(360, totalRecs);
+      const fd = fs.openSync(bestFile.path, 'r');
+      const buf = Buffer.alloc(tailCount * recSize);
+      fs.readSync(fd, buf, 0, buf.length, (totalRecs - tailCount) * recSize);
+      fs.closeSync(fd);
+
+      const currentMinute = Math.floor(now / 60000) * 60000;
+      const maxAgeWindowMs = 72 * 3600 * 1000; // Últimas 72h reais (inclui sessão atual + pregão anterior p/ PDH/PDL)
+      const byMinute = new Map();
+      for (const existing of (this.candles[asset] || [])) {
+        if (existing && existing.minuteStart) byMinute.set(existing.minuteStart, existing);
+      }
+
+      let dayStrCurr = '';
+      let dayCumDelta = 0;
+      for (let i = 0; i < tailCount; i++) {
+        const o = i * recSize;
+        const rawDate = buf.readDoubleLE(o);
+        if (!(rawDate > 45000 && rawDate < 58000)) continue;
+        const msLocal = Math.round((rawDate - 25569) * 86400 * 1000);
+        const dLocal = new Date(msLocal);
+        const yyyy = dLocal.getUTCFullYear();
+        const mm = String(dLocal.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(dLocal.getUTCDate()).padStart(2, '0');
+        const hh = String(dLocal.getUTCHours()).padStart(2, '0');
+        const min = String(dLocal.getUTCMinutes()).padStart(2, '0');
+        const isoBrt = `${yyyy}-${mm}-${dd}T${hh}:${min}:00-03:00`;
+        const epochUtc = Math.floor((msLocal + 3 * 3600 * 1000) / 60000) * 60000;
+        if (now - epochUtc > maxAgeWindowMs || epochUtc > currentMinute + 60000) continue;
+
+        const open = buf.readDoubleLE(o + 16);
+        const high = buf.readDoubleLE(o + 24);
+        const low = buf.readDoubleLE(o + 32);
+        const close = buf.readDoubleLE(o + 40);
+        const finVol = buf.readDoubleLE(o + 48);
+        const trades = Number(buf.readBigInt64LE(o + 56));
+        const buyFin = buf.readDoubleLE(o + 72);
+        const sellFin = buf.readDoubleLE(o + 80);
+        if (!(open > 0 && high >= low && close > 0)) continue;
+
+        const ptVal = asset === 'WIN' ? 0.2 : 10.0;
+        const denom = Math.max(1, close * ptVal);
+        const buyContracts = Math.round(buyFin / denom);
+        const sellContracts = Math.round(sellFin / denom);
+        const totContracts = Math.max(buyContracts + sellContracts, Math.round(finVol / denom));
+        const deltaContracts = buyContracts - sellContracts;
+
+        const dayKey = `${yyyy}-${mm}-${dd}`;
+        if (dayKey !== dayStrCurr) { dayStrCurr = dayKey; dayCumDelta = 0; }
+        dayCumDelta += deltaContracts;
+
+        byMinute.set(epochUtc, {
+          minuteStart: epochUtc,
+          time: isoBrt,
+          timestamp: epochUtc,
+          open,
+          high,
+          low,
+          close,
+          volume: totContracts,
+          buyerVolume: buyContracts,
+          sellerVolume: sellContracts,
+          trades,
+          candleDelta: deltaContracts,
+          cumDelta: dayCumDelta,
+          volumeAvailable: totContracts > 0,
+          isClosed: epochUtc < currentMinute,
+          source: 'LIVE_FEED_PROFIT_BINARY'
+        });
+      }
+
+      if (byMinute.size > 0) {
+        const merged = Array.from(byMinute.values()).sort((a, b) => a.minuteStart - b.minuteStart);
+        this.candles[asset] = merged.slice(-this.maxCandles);
+      }
+    } catch { /* fallback silencioso se arquivo estiver em lock momentaneo */ }
   }
 
   /** Candles ao vivo sobrevivem a reinício: só candles recentes (<6h) do próprio feed ao vivo. */
@@ -209,19 +327,37 @@ class LiveMarketFeed extends EventEmitter {
     }
 
     const cur = list[list.length - 1];
-    const candleDelta = cumDelta - (cur.openCumDelta || 0);
+    let candleDelta = cumDelta - (cur.openCumDelta || 0);
     const finStep = Math.max(0, cumFin - (cur.openFinVol || 0));
     const contractsFromFin = price > 0 ? Math.round(finStep / (price * pointValue)) : 0;
-    const volContracts = Math.max(Math.abs(candleDelta), contractsFromFin);
-    cur.volume = volContracts;
-    cur.buyerVolume = Math.max(0, Math.round((volContracts + candleDelta) / 2));
-    cur.sellerVolume = Math.max(0, Math.round((volContracts - candleDelta) / 2));
-    cur.volumeAvailable = volContracts > 0;
-    cur.candleDelta = candleDelta;
+    let volContracts = Math.max(Math.abs(candleDelta), contractsFromFin);
 
-    const tot = cur.buyerVolume + cur.sellerVolume;
-    this.lastAggressionRatio[asset] = tot > 0 ? Math.round((cur.buyerVolume / tot) * 1000) / 10 : 50.0;
-    this.lastCandleDelta[asset] = candleDelta;
+    // Se o indicador 'TR - Volume de Agressao' do grafico estiver visivel, incorpora agressao real se variacao incremental ainda for 0
+    const trBuy = Number(marketData.candleBuyAggression) || 0;
+    const trSell = Number(marketData.candleSellAggression) || 0;
+    if (volContracts === 0 && (trBuy > 0 || trSell > 0)) {
+      cur.buyerVolume = Math.round(trBuy);
+      cur.sellerVolume = Math.round(trSell);
+      cur.volume = cur.buyerVolume + cur.sellerVolume;
+      cur.volumeAvailable = cur.volume > 0;
+      candleDelta = cur.buyerVolume - cur.sellerVolume;
+      cur.candleDelta = candleDelta;
+    } else if (volContracts > 0 || cur.source === 'LIVE_FEED_TORO_OCR') {
+      cur.volume = volContracts;
+      cur.buyerVolume = Math.max(0, Math.round((volContracts + candleDelta) / 2));
+      cur.sellerVolume = Math.max(0, Math.round((volContracts - candleDelta) / 2));
+      cur.volumeAvailable = volContracts > 0;
+      cur.candleDelta = candleDelta;
+    }
+
+    const tot = (cur.buyerVolume || 0) + (cur.sellerVolume || 0);
+    const domBuyPct = marketData.orderFlow && Number(marketData.orderFlow.sessionBuyAggressionPct) > 0
+      ? Number(marketData.orderFlow.sessionBuyAggressionPct)
+      : null;
+    this.lastAggressionRatio[asset] = tot > 0
+      ? Math.round((cur.buyerVolume / tot) * 1000) / 10
+      : (domBuyPct !== null ? domBuyPct : 50.0);
+    this.lastCandleDelta[asset] = cur.candleDelta || candleDelta;
   }
 
   async poll() {
@@ -251,6 +387,7 @@ class LiveMarketFeed extends EventEmitter {
     this.lastPrice[v.asset] = v.price;
     this.lastValidAt[v.asset] = ts;
     this.lastValidSnapshot = this.lastSnapshot;
+    this.syncNelogicaBinaryCandles(v.asset);
     this.ingestTick(v.asset, v.price, ts, v.candle, v.marketData);
     try {
       const perceptionEngine = require('./market-perception-engine');
@@ -296,8 +433,8 @@ class LiveMarketFeed extends EventEmitter {
     const { candle, ...ind } = s.marketData;
     const now = this.now();
     this.cachedIndicators = this.cachedIndicators || {};
-    for (const k of ['vwap', 'ema9', 'ema21', 'atrUpper', 'atrLower', 'rsi', 'ravi', 'financialVolume']) {
-      if (typeof ind[k] === 'number' && ind[k] !== 0) {
+    for (const k of ['vwap', 'vwapDaily', 'anchoredVwap', 'ema9', 'ema21', 'atrUpper', 'atrLower', 'poc', 'vah', 'val', 'rsi', 'stochRsi', 'ravi', 'financialVolume', 'cumulativeDeltaNumeric', 'candleBuyAggression', 'candleSellAggression', 'candleDeltaSaldo']) {
+      if (typeof ind[k] === 'number' && ind[k] !== 0 && ind[k] !== -1) {
         this.cachedIndicators[k] = { v: ind[k], ts: now };
       } else if (this.cachedIndicators[k] && (now - this.cachedIndicators[k].ts) <= 15000) {
         ind[k] = this.cachedIndicators[k].v;
@@ -323,6 +460,9 @@ class LiveMarketFeed extends EventEmitter {
   }
 }
 
-module.exports = new LiveMarketFeed({ persistFile: require('path').join(__dirname, '..', 'data', 'live-candles.json') });
+module.exports = new LiveMarketFeed({
+  persistFile: require('path').join(__dirname, '..', 'data', 'live-candles.json'),
+  enableNelogicaBinarySync: true
+});
 module.exports.LiveMarketFeed = LiveMarketFeed;
 module.exports.normalizeAsset = normalizeAsset;

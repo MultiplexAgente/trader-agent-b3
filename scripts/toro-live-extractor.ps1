@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$OutImageDir = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots"
 )
 
@@ -23,6 +23,7 @@ public class ToroScreenReader {
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumDesktopWindows(IntPtr hDesktop, EnumWindowsProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
     [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
     [DllImport("user32.dll")] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
@@ -31,7 +32,81 @@ public class ToroScreenReader {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left, Top, Right, Bottom; }
 
+    private static bool IsColoredPill(byte r, byte g, byte b) {
+        int max = Math.Max(r, Math.Max(g, b));
+        int min = Math.Min(r, Math.Min(g, b));
+        return (max - min) >= 55 && max >= 120;
+    }
+
+    public static void SaveHighContrastLegend(Bitmap src2x, string outPath) {
+        int w = src2x.Width;
+        int h = src2x.Height;
+        using (Bitmap dst = new Bitmap(w, h, PixelFormat.Format24bppRgb)) {
+            BitmapData sData = src2x.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            BitmapData dData = dst.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+            try {
+                int sStride = sData.Stride;
+                int dStride = dData.Stride;
+                byte[] sBuf = new byte[Math.Abs(sStride) * h];
+                byte[] dBuf = new byte[Math.Abs(dStride) * h];
+                Marshal.Copy(sData.Scan0, sBuf, 0, sBuf.Length);
+                for (int i = 0; i < dBuf.Length; i++) dBuf[i] = 255;
+
+                for (int y = 0; y < h; y++) {
+                    int sRow = y * sStride;
+                    int dRow = y * dStride;
+                    for (int x = 0; x < w; x++) {
+                        int si = sRow + x * 4;
+                        byte b = sBuf[si];
+                        byte g = sBuf[si + 1];
+                        byte r = sBuf[si + 2];
+
+                        bool isBlackInk = false;
+                        // 1. Texto escuro sobre fundo branco ou sobre pilulas laranja/verde-claro
+                        if (r < 95 && g < 95 && b < 95) {
+                            isBlackInk = true;
+                        }
+                        // 2. Texto branco puro dentro de pilulas vermelhas/verdes/azuis escuras
+                        else if (r > 205 && g > 205 && b > 205) {
+                            int coloredDirs = 0;
+                            for (int dy = -18; dy <= -6; dy += 6) {
+                                int ny = y + dy;
+                                if (ny >= 0) {
+                                    int ni = ny * sStride + x * 4;
+                                    if (IsColoredPill(sBuf[ni + 2], sBuf[ni + 1], sBuf[ni])) { coloredDirs++; break; }
+                                }
+                            }
+                            for (int dy = 6; dy <= 18; dy += 6) {
+                                int ny = y + dy;
+                                if (ny < h) {
+                                    int ni = ny * sStride + x * 4;
+                                    if (IsColoredPill(sBuf[ni + 2], sBuf[ni + 1], sBuf[ni])) { coloredDirs++; break; }
+                                }
+                            }
+                            if (coloredDirs >= 2) {
+                                isBlackInk = true;
+                            }
+                        }
+
+                        if (isBlackInk) {
+                            int di = dRow + x * 3;
+                            dBuf[di] = 0;
+                            dBuf[di + 1] = 0;
+                            dBuf[di + 2] = 0;
+                        }
+                    }
+                }
+                Marshal.Copy(dBuf, 0, dData.Scan0, dBuf.Length);
+            } finally {
+                src2x.UnlockBits(sData);
+                dst.UnlockBits(dData);
+            }
+            dst.Save(outPath, ImageFormat.Png);
+        }
+    }
+
     public static IntPtr FindToroWindow(out uint pid, out string titleStr, out string clsStr, out int winW, out int winH, out bool minimized) {
+        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         IntPtr foundHwnd = IntPtr.Zero;
         uint foundPid = 0;
@@ -53,7 +128,7 @@ public class ToroScreenReader {
                 string cs = cls.ToString();
                 if (ts.Contains("Toro") || cs == "TProfitChartForm") {
                     if (cs == "TProfitChartForm" && IsIconic(hWnd)) {
-                        ShowWindow(hWnd, 3); // Restaura janela maximizada do Profit/Toro se estiver minimizada
+                        ShowWindow(hWnd, 3);
                         Thread.Sleep(250);
                     }
                     RECT wr;
@@ -61,7 +136,7 @@ public class ToroScreenReader {
                     int w = Math.Max(0, wr.Right - wr.Left);
                     int h = Math.Max(0, wr.Bottom - wr.Top);
                     long area = (long)w * (long)h;
-                    if (cs == "TProfitChartForm") area += 1000000000L; // Prioriza formulario principal do ProfitChart
+                    if (cs == "TProfitChartForm") area += 1000000000L;
                     if (area > bestArea) {
                         bestArea = area;
                         foundHwnd = hWnd;
@@ -89,109 +164,168 @@ public class ToroScreenReader {
         return foundHwnd;
     }
 
-    public static bool Snap(IntPtr hWnd, string path) {
+    private static Bitmap CaptureWindowBitmap(IntPtr targetHwnd) {
+        if (targetHwnd == IntPtr.Zero) return null;
+        RECT r;
+        if (!GetWindowRect(targetHwnd, out r)) return null;
+        int w = r.Right - r.Left;
+        int h = r.Bottom - r.Top;
+        if (w < 120 || h < 100) return null;
+        Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        using (Graphics g = Graphics.FromImage(bmp)) {
+            IntPtr hdc = g.GetHdc();
+            PrintWindow(targetHwnd, hdc, 2);
+            g.ReleaseHdc(hdc);
+        }
+        return bmp;
+    }
+
+    public static bool Snap(IntPtr hWnd, string path, out string chartTitleOut) {
+        SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         bool ok = false;
+        string cTitle = "";
         Thread th = new Thread(() => {
             if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
-            RECT r;
-            GetWindowRect(hWnd, out r);
-            int w = r.Right - r.Left;
-            int h = r.Bottom - r.Top;
-            if (w < 400 || h < 300) return;
 
-            using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
-                using (Graphics g = Graphics.FromImage(bmp)) {
-                    IntPtr hdc = g.GetHdc();
-                    PrintWindow(hWnd, hdc, 2);
-                    g.ReleaseHdc(hdc);
-                }
-                bmp.Save(path, ImageFormat.Png);
+            IntPtr chartHwnd = IntPtr.Zero;
+            IntPtr domHwnd = IntPtr.Zero;
+            IntPtr vapHwnd = IntPtr.Zero;
+            long bestChartArea = 0;
 
-                // Gera recorte ampliado 2x do cabecalho completo (suporta Toro Trader classico e ProfitPro multi-janelas)
-                string dir = System.IO.Path.GetDirectoryName(path);
-                int hx = Math.Max(0, (int)(w * 0.02));
-                int hy = Math.Max(0, (int)(h * 0.06));
-                int hw = Math.Min(w - hx, (int)(w * 0.83));
-                int hh = Math.Min(h - hy, (int)(h * 0.32));
-                using (Bitmap hdr = new Bitmap(hw * 2, hh * 2, PixelFormat.Format32bppArgb)) {
-                    using (Graphics gh = Graphics.FromImage(hdr)) {
-                        gh.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        gh.DrawImage(bmp, new Rectangle(0, 0, hw * 2, hh * 2), new Rectangle(hx, hy, hw, hh), GraphicsUnit.Pixel);
+            EnumChildWindows(hWnd, (ch, lp) => {
+                if (!IsWindowVisible(ch)) return true;
+                var sbCls = new StringBuilder(128);
+                GetClassName(ch, sbCls, 128);
+                string cls = sbCls.ToString();
+                if (cls == "TKoTMDIForm") {
+                    RECT cr;
+                    if (GetWindowRect(ch, out cr)) {
+                        long a = (long)Math.Max(0, cr.Right - cr.Left) * Math.Max(0, cr.Bottom - cr.Top);
+                        if (a > bestChartArea) {
+                            bestChartArea = a;
+                            chartHwnd = ch;
+                            var sbt = new StringBuilder(256);
+                            GetWindowText(ch, sbt, 256);
+                            cTitle = sbt.ToString();
+                        }
                     }
-                    hdr.Save(System.IO.Path.Combine(dir, "live_header_2x.png"), ImageFormat.Png);
+                } else if (cls == "TBookMDIForm" && domHwnd == IntPtr.Zero) {
+                    domHwnd = ch;
+                } else if (cls == "TVolumeAtPriceForm" && vapHwnd == IntPtr.Zero) {
+                    vapHwnd = ch;
                 }
+                return true;
+            }, IntPtr.Zero);
 
-                // Recorte ampliado 2x do SuperDOM / Livro de Ofertas na esquerda (x: 3%..24%, y: 10%..82%)
-                int dx = Math.Max(0, (int)(w * 0.028));
-                int dy = Math.Max(0, (int)(h * 0.10));
-                int dw = Math.Min(w - dx, (int)(w * 0.215));
-                int dh = Math.Min(h - dy, (int)(h * 0.72));
-                using (Bitmap domBmp = new Bitmap(dw * 2, dh * 2, PixelFormat.Format32bppArgb)) {
-                    using (Graphics gd = Graphics.FromImage(domBmp)) {
-                        gd.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        gd.DrawImage(bmp, new Rectangle(0, 0, dw * 2, dh * 2), new Rectangle(dx, dy, dw, dh), GraphicsUnit.Pixel);
+            string dir = System.IO.Path.GetDirectoryName(path);
+
+            using (Bitmap mainBmp = CaptureWindowBitmap(hWnd)) {
+                if (mainBmp == null) return;
+                mainBmp.Save(path, ImageFormat.Png);
+
+                // 1. Captura DESOBSTRUIDA do grafico principal 5Min (TKoTMDIForm) imune a janelas flutuantes por cima!
+                Bitmap chartBmp = CaptureWindowBitmap(chartHwnd);
+                Bitmap srcForChart = chartBmp != null ? chartBmp : mainBmp;
+                try {
+                    int cw = srcForChart.Width;
+                    int chH = srcForChart.Height;
+
+                    // Header 2x do grafico
+                    int hx = 0;
+                    int hy = chartBmp != null ? Math.Max(0, (int)(chH * 0.04)) : Math.Max(0, (int)(chH * 0.06));
+                    int hw = chartBmp != null ? Math.Min(cw, (int)(cw * 0.78)) : Math.Min(cw, (int)(cw * 0.83));
+                    int hh = chartBmp != null ? Math.Min(chH - hy, (int)(chH * 0.14)) : Math.Min(chH - hy, (int)(chH * 0.32));
+                    using (Bitmap hdr = new Bitmap(hw * 2, hh * 2, PixelFormat.Format32bppArgb)) {
+                        using (Graphics gh = Graphics.FromImage(hdr)) {
+                            gh.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            gh.DrawImage(srcForChart, new Rectangle(0, 0, hw * 2, hh * 2), new Rectangle(hx, hy, hw, hh), GraphicsUnit.Pixel);
+                        }
+                        hdr.Save(System.IO.Path.Combine(dir, "live_header_2x.png"), ImageFormat.Png);
                     }
-                    domBmp.Save(System.IO.Path.Combine(dir, "live_dom_2x.png"), ImageFormat.Png);
+
+                    // Legenda completa de indicadores do grafico (x: 0..35% evita candles da direita e letras TPO!)
+                    int lx = 0;
+                    int ly = chartBmp != null ? Math.Max(0, (int)(chH * 0.05)) : Math.Max(0, (int)(chH * 0.08));
+                    int lw = chartBmp != null ? Math.Min(cw, (int)(cw * 0.355)) : Math.Min(cw, (int)(cw * 0.45));
+                    int lh = chartBmp != null ? Math.Min(chH - ly, (int)(chH * 0.88)) : Math.Min(chH - ly, (int)(chH * 0.78));
+                    using (Bitmap leg2x = new Bitmap(lw * 2, lh * 2, PixelFormat.Format32bppArgb)) {
+                        using (Graphics gl = Graphics.FromImage(leg2x)) {
+                            gl.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            gl.DrawImage(srcForChart, new Rectangle(0, 0, lw * 2, lh * 2), new Rectangle(lx, ly, lw, lh), GraphicsUnit.Pixel);
+                        }
+                        leg2x.Save(System.IO.Path.Combine(dir, "live_legend_raw_2x.png"), ImageFormat.Png);
+                        SaveHighContrastLegend(leg2x, System.IO.Path.Combine(dir, "live_legend_bw_2x.png"));
+                    }
+
+                    // Boleta lateral direita completa do grafico (Estrat., Stop Of., Qtd, Res. Aberto, Res. do Dia, Medio)
+                    int bx = chartBmp != null ? Math.Max(0, (int)(cw * 0.78)) : Math.Max(0, (int)(cw * 0.855));
+                    int by = chartBmp != null ? Math.Max(0, (int)(chH * 0.06)) : Math.Max(0, (int)(chH * 0.12));
+                    int bw2 = cw - bx;
+                    int bh2 = Math.Min(chH - by, (int)(chH * 0.88));
+                    using (Bitmap bol = new Bitmap(bw2 * 2, bh2 * 2, PixelFormat.Format32bppArgb)) {
+                        using (Graphics gb = Graphics.FromImage(bol)) {
+                            gb.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            gb.DrawImage(srcForChart, new Rectangle(0, 0, bw2 * 2, bh2 * 2), new Rectangle(bx, by, bw2, bh2), GraphicsUnit.Pixel);
+                        }
+                        bol.Save(System.IO.Path.Combine(dir, "live_boleta_2x.png"), ImageFormat.Png);
+                    }
+                } finally {
+                    if (chartBmp != null) chartBmp.Dispose();
                 }
 
-                // So procura caixa branca de preco no eixo Y quando o fundo do grafico for ESCURO (evita falso positivo em tema branco)
-                Color bgSample = bmp.GetPixel(Math.Min(w - 1, (int)(w * 0.58)), Math.Min(h - 1, (int)(h * 0.24)));
-                bool isDarkChartTheme = (bgSample.R < 90 && bgSample.G < 90 && bgSample.B < 110);
-
-                int ax1 = (int)(w * 0.78), ax2 = (int)(w * 0.88);
-                int ay1 = (int)(h * 0.14), ay2 = (int)(h * 0.72);
-                int foundY = -1;
-                if (isDarkChartTheme) {
-                    for (int y = ay1; y < ay2; y += 2) {
-                        int whiteRun = 0;
-                        for (int x = ax1; x < ax2; x += 2) {
-                            Color c = bmp.GetPixel(x, y);
-                            if (c.R > 230 && c.G > 230 && c.B > 230) {
-                                whiteRun += 2;
-                                if (whiteRun >= 28) { foundY = y; break; }
-                            } else {
-                                whiteRun = 0;
+                // 2. Captura DESOBSTRUIDA do SuperDOM (TBookMDIForm)
+                using (Bitmap domSrc = CaptureWindowBitmap(domHwnd)) {
+                    if (domSrc != null) {
+                        int dw = domSrc.Width;
+                        int dh = Math.Min(domSrc.Height, (int)(domSrc.Height * 0.86));
+                        using (Bitmap dom2x = new Bitmap(dw * 2, dh * 2, PixelFormat.Format32bppArgb)) {
+                            using (Graphics gd = Graphics.FromImage(dom2x)) {
+                                gd.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                gd.DrawImage(domSrc, new Rectangle(0, 0, dw * 2, dh * 2), new Rectangle(0, 0, dw, dh), GraphicsUnit.Pixel);
                             }
+                            dom2x.Save(System.IO.Path.Combine(dir, "live_dom_2x.png"), ImageFormat.Png);
                         }
-                        if (foundY != -1) break;
-                    }
-                }
-                string priceTagPath = System.IO.Path.Combine(dir, "live_pricetag_3x.png");
-                if (foundY != -1) {
-                    int py = Math.Max(0, foundY - 8);
-                    int ph = Math.Min(h - py, 32);
-                    int pw = ax2 - ax1;
-                    using (Bitmap pt = new Bitmap(pw * 3 + 40, ph * 3 + 40, PixelFormat.Format32bppArgb)) {
-                        using (Graphics gp = Graphics.FromImage(pt)) {
-                            gp.Clear(Color.White);
-                            gp.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                            gp.DrawImage(bmp, new Rectangle(20, 20, pw * 3, ph * 3), new Rectangle(ax1, py, pw, ph), GraphicsUnit.Pixel);
+                    } else {
+                        int w = mainBmp.Width, h = mainBmp.Height;
+                        int dx = Math.Max(0, (int)(w * 0.028)), dy = Math.Max(0, (int)(h * 0.10));
+                        int dw = Math.Min(w - dx, (int)(w * 0.215)), dh = Math.Min(h - dy, (int)(h * 0.72));
+                        using (Bitmap dom2x = new Bitmap(dw * 2, dh * 2, PixelFormat.Format32bppArgb)) {
+                            using (Graphics gd = Graphics.FromImage(dom2x)) {
+                                gd.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                gd.DrawImage(mainBmp, new Rectangle(0, 0, dw * 2, dh * 2), new Rectangle(dx, dy, dw, dh), GraphicsUnit.Pixel);
+                            }
+                            dom2x.Save(System.IO.Path.Combine(dir, "live_dom_2x.png"), ImageFormat.Png);
                         }
-                        pt.Save(priceTagPath, ImageFormat.Png);
                     }
-                } else if (System.IO.File.Exists(priceTagPath)) {
-                    System.IO.File.Delete(priceTagPath);
                 }
 
-                // Recorte ampliado 2x do painel 'Resultado' da boleta lateral (imune a candles sobre o grafico)
-                int bx = Math.Max(0, (int)(w * 0.855));
-                int by = Math.Max(0, (int)(h * 0.65));
-                int bw2 = Math.Min(w - bx, (int)(w * 0.143));
-                int bh2 = Math.Min(h - by, (int)(h * 0.25));
-                using (Bitmap bol = new Bitmap(bw2 * 2, bh2 * 2, PixelFormat.Format32bppArgb)) {
-                    using (Graphics gb = Graphics.FromImage(bol)) {
-                        gb.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        gb.DrawImage(bmp, new Rectangle(0, 0, bw2 * 2, bh2 * 2), new Rectangle(bx, by, bw2, bh2), GraphicsUnit.Pixel);
+                // 3. Captura DESOBSTRUIDA do Volume at Price (TVolumeAtPriceForm) para POC / VAH / VAL real da sessao
+                string vapPath = System.IO.Path.Combine(dir, "live_vap_2x.png");
+                using (Bitmap vapSrc = CaptureWindowBitmap(vapHwnd)) {
+                    if (vapSrc != null) {
+                        int vw = Math.Min(vapSrc.Width, (int)(vapSrc.Width * 0.55));
+                        int vy = Math.Max(0, (int)(vapSrc.Height * 0.22));
+                        int vh = Math.Min(vapSrc.Height - vy, (int)(vapSrc.Height * 0.70));
+                        using (Bitmap vap2x = new Bitmap(vw * 2, vh * 2, PixelFormat.Format32bppArgb)) {
+                            using (Graphics gv = Graphics.FromImage(vap2x)) {
+                                gv.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                gv.DrawImage(vapSrc, new Rectangle(0, 0, vw * 2, vh * 2), new Rectangle(0, vy, vw, vh), GraphicsUnit.Pixel);
+                            }
+                            vap2x.Save(vapPath, ImageFormat.Png);
+                        }
+                    } else if (System.IO.File.Exists(vapPath)) {
+                        System.IO.File.Delete(vapPath);
                     }
-                    bol.Save(System.IO.Path.Combine(dir, "live_boleta_2x.png"), ImageFormat.Png);
                 }
+
                 ok = true;
             }
         });
         th.Start();
         th.Join();
         if (hDesk != IntPtr.Zero) CloseDesktop(hDesk);
+        chartTitleOut = cTitle;
         return ok;
     }
 }
@@ -226,7 +360,8 @@ if ($minimized -or $winW -lt 400 -or $winH -lt 300) {
 
 if (-not (Test-Path $OutImageDir)) { New-Item -ItemType Directory -Path $OutImageDir -Force | Out-Null }
 $snapPath = Join-Path $OutImageDir "live_snapshot.png"
-$snapped = [ToroScreenReader]::Snap($hWnd, $snapPath)
+$chartWindowTitle = ""
+$snapped = [ToroScreenReader]::Snap($hWnd, $snapPath, [ref]$chartWindowTitle)
 
 if (-not $snapped) {
     @{
@@ -251,7 +386,7 @@ function Await($WinRtTask, $ResultType) {
 function Parse-BrPoints([string]$s) {
     if ([string]::IsNullOrWhiteSpace($s)) { return 0.0 }
     $clean = ($s -replace '[iIl|]', '1') -replace '[^0-9,\.-]', ''
-    if ($clean -match '^[0-9]{2,3}\.[0-9]{3}$') {
+    if ($clean -match '^-?[0-9]{2,3}\.[0-9]{3}$') {
         return [double]($clean -replace '\.', '')
     }
     if ($clean -match ',') {
@@ -261,6 +396,19 @@ function Parse-BrPoints([string]$s) {
     }
     $val2 = 0.0
     if ([double]::TryParse(($clean -replace '\.', ''), [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$val2)) { return $val2 }
+    return 0.0
+}
+
+function Parse-FinVol([string]$s) {
+    if ([string]::IsNullOrWhiteSpace($s)) { return 0.0 }
+    $neg = $s.Trim().StartsWith('-')
+    $d = ($s -replace '[^0-9\.,]', '')
+    if ($d -match '^(.*?)[\.,]([0-9]{2})$') { $d = $Matches[1] }
+    $d = $d -replace '[\.,]', ''
+    $v = 0.0
+    if ([double]::TryParse($d, [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$v)) {
+        return $(if ($neg) { -$v } else { $v })
+    }
     return 0.0
 }
 
@@ -308,25 +456,28 @@ function Run-OcrFullOnFile([string]$imgPath, $ocrEng) {
 }
 
 $ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-$lines = Run-OcrOnFile $snapPath $ocrEngine
-$hdrLines = Run-OcrOnFile (Join-Path $OutImageDir "live_header_2x.png") $ocrEngine
-$priceTagLines = Run-OcrOnFile (Join-Path $OutImageDir "live_pricetag_3x.png") $ocrEngine
-$boletaLines = Run-OcrOnFile (Join-Path $OutImageDir "live_boleta_2x.png") $ocrEngine
-$domOcr = Run-OcrFullOnFile (Join-Path $OutImageDir "live_dom_2x.png") $ocrEngine
-if ($hdrLines.Count -gt 0) { $lines = $hdrLines + $lines }
-$rawText = $lines -join "`n"
-$priceTagText = ($priceTagLines -join " ").Trim()
-$boletaText = ($boletaLines -join "`n").Trim()
-$domText = ($domOcr.lines -join "`n").Trim()
+$hdrLines    = Run-OcrOnFile (Join-Path $OutImageDir "live_header_2x.png") $ocrEngine
+$legBwLines  = Run-OcrOnFile (Join-Path $OutImageDir "live_legend_bw_2x.png") $ocrEngine
+$legRawLines = Run-OcrOnFile (Join-Path $OutImageDir "live_legend_raw_2x.png") $ocrEngine
+$boletaOcr   = Run-OcrFullOnFile (Join-Path $OutImageDir "live_boleta_2x.png") $ocrEngine
+$domOcr      = Run-OcrFullOnFile (Join-Path $OutImageDir "live_dom_2x.png") $ocrEngine
+$vapLines    = Run-OcrOnFile (Join-Path $OutImageDir "live_vap_2x.png") $ocrEngine
 
-# Normaliza OCR de codigos de ativo (mesmo quando bandeira BMF corta 'WI' em 'NZ26 5Min' ou 'INZ26')
-$normalizedForAsset = $rawText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
+$lines = @() + $hdrLines + $legBwLines + $legRawLines + $boletaOcr.lines + $domOcr.lines
+$rawText = $lines -join "`n"
+$legendText = (($legBwLines + $legRawLines) -join "`n").Trim()
+$boletaText = ($boletaOcr.lines -join "`n").Trim()
+$domText = ($domOcr.lines -join "`n").Trim()
+$vapText = ($vapLines -join "`n").Trim()
+
+# Ativo
+$normalizedForAsset = ($rawText + "`n" + $chartWindowTitle) -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
 $assetMatch = [regex]::Match($normalizedForAsset, "(?:Ativo\s+)?(WIN[A-Z0-9]{2,4}|WDO[A-Z0-9]{2,4}|IND[A-Z0-9]{2,4}|DOL[A-Z0-9]{2,4})")
 $asset = if ($assetMatch.Success) {
     $assetMatch.Groups[1].Value
-} elseif ($normalizedForAsset -match "\bI?NZ2[5-9]\b") {
+} elseif ($chartWindowTitle -match "Ibovespa\s+Mini" -or $normalizedForAsset -match "\bI?NZ2[5-9]\b") {
     "WINZ26"
-} elseif ($normalizedForAsset -match "\bD[O0][A-Z]2[5-9]\b") {
+} elseif ($chartWindowTitle -match "D.lar\s+Mini" -or $normalizedForAsset -match "\bD[O0][A-Z]2[5-9]\b") {
     "WDOZ26"
 } else {
     ""
@@ -341,35 +492,13 @@ $simAccountMatch = [regex]::Match($rawText, "\bSim(?:ulador)?\s*([0-9]{4,})?")
 $isSim = $simAccountMatch.Success -or ($rawText -match "\bConta\s+Simulada\b")
 $accountLabel = if ($simAccountMatch.Success) { $simAccountMatch.Value.Trim() } else { "" }
 
-$dateMatch = [regex]::Match($rawText, "([0-3][0-9]/[0-1][0-9]/20[2-3][0-9])")
+$dateMatch = [regex]::Match(($chartWindowTitle + " " + $rawText), "([0-3][0-9]/[0-1][0-9]/20[2-3][0-9])")
 $replayDate = if ($dateMatch.Success) { $dateMatch.Groups[1].Value } else { "" }
 
-$clockMatch = [regex]::Match($rawText, "\b([0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)\b")
+$clockMatch = [regex]::Match(($domText + " " + $chartWindowTitle + " " + $rawText), "\b([0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)\b")
 $replayClock = if ($clockMatch.Success) { $clockMatch.Groups[1].Value } else { "" }
 
-# Extracao da linha OHLC do cabecalho do grafico: prioriza linha completa contendo Fch
-$ohlcLine = ($lines | Where-Object { $_ -match "(?:Fch|Foh|Feh)\s*[0-9iIl|]" } | Select-Object -First 1)
-if (-not $ohlcLine) {
-    $ohlcLine = ($lines | Where-Object { $_ -match "M.{1,2}x\s*[0-9]" -and $_ -match "M.{1,3}n\s*[0-9]" } | Select-Object -First 1)
-}
-$openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0; $vwapHeaderVal = 0.0
-if ($ohlcLine) {
-    $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
-    $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-    $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-    $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-    $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-    $mAfterMin = [regex]::Match($normOhlc, "M.{1,3}n\s*[0-9iIl|]{2,3}[\.,][0-9]{3}\s+(?:F\w*\s*)?([0-9]{2,3}\.[0-9]{3})")
-    $mA   = [regex]::Match($normOhlc, "\bA\s+([0-9]{2,3}\.[0-9]{3})")
-    if ($mAbr.Success) { $openVal  = Parse-BrPoints $mAbr.Groups[1].Value }
-    if ($mMax.Success) { $highVal  = Parse-BrPoints $mMax.Groups[1].Value }
-    if ($mMin.Success) { $lowVal   = Parse-BrPoints $mMin.Groups[1].Value }
-    if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
-    elseif ($mAfterMin.Success) { $closeVal = Parse-BrPoints $mAfterMin.Groups[1].Value }
-    if ($mA.Success)   { $vwapHeaderVal = Parse-BrPoints $mA.Groups[1].Value }
-}
-
-# Parsing coordenado do SuperDOM (cabecalho de velocidade/agressao + livro de ofertas nivel a nivel)
+# 1. Parsing coordenado do SuperDOM (TBookMDIForm desobstruido)
 $domLastPrice = 0.0
 $domClock = ""
 $domTradesCount = 0
@@ -387,34 +516,31 @@ if ($domText.Length -gt 0) {
     $mDomClk = [regex]::Match($domText, "\b([0-2][0-9]:[0-5][0-9]:[0-5][0-9])\b")
     if ($mDomClk.Success) { $domClock = $mDomClk.Groups[1].Value }
 
-    $mDomNeg = [regex]::Match($domText, "(?s)Volume.*?[0-9]+[\.,][0-9]+\s*B?\s+([1-9][0-9]{3,7})\b")
+    $mDomNeg = [regex]::Match($domText, "\b([1-9][0-9]{4,7})\b")
     if ($mDomNeg.Success) { $domTradesCount = [int]$mDomNeg.Groups[1].Value }
 
-    # Barra de agressao do SuperDOM: ex. '(38,34k) 37% 63% (64,28k)'
-    $mAggBar = [regex]::Match($domText, "\(([0-9]+[\.,][0-9]+)\s*k?\)\s*([0-9]{1,2})\s*%[^\d%]*([0-9]{1,2})\s*%\s*\(([0-9]+[\.,][0-9]+)\s*k?\)")
+    $mAggBar = [regex]::Match($domText, "\(([0-9]+[\.,][0-9]+)\s*k?\)\s*([0-9]{1,2})\s*%[^\d%]*([0-9]{1,2})\s*%\s*\(([0-9]+[\.,][0-9]+)\s*k?")
     if ($mAggBar.Success) {
         $bRaw = [double](($mAggBar.Groups[1].Value -replace '\.', '') -replace ',', '.')
         $sRaw = [double](($mAggBar.Groups[4].Value -replace '\.', '') -replace ',', '.')
-        $domSessionBuyContracts = if ($mAggBar.Value -match 'k') { [Math]::Round($bRaw * 1000) } else { $bRaw }
-        $domSessionSellContracts = if ($mAggBar.Value -match 'k') { [Math]::Round($sRaw * 1000) } else { $sRaw }
+        $domSessionBuyContracts = [Math]::Round($bRaw * 1000)
+        $domSessionSellContracts = [Math]::Round($sRaw * 1000)
         $domBuyPct = [double]$mAggBar.Groups[2].Value
         $domSellPct = [double]$mAggBar.Groups[3].Value
     }
 
-    # Reconstrucao nivel a nivel do DOM usando coordenadas X/Y de cada palavra OCR
     if ($domOcr.width -gt 100 -and $domOcr.words.Count -gt 8) {
         $domW = [double]$domOcr.width
         $domH = [double]$domOcr.height
-        # Localiza Y do cabecalho 'Preco' / 'Qtd' para ler apenas linhas abaixo dele
-        $headerY = $domH * 0.20
+        $headerY = $domH * 0.18
         foreach ($wd in $domOcr.words) {
-            if ($wd.text -match "Pre.o|Qtd" -and $wd.cy -lt ($domH * 0.45)) {
+            if ($wd.text -match "Pre.o|Qtd" -and $wd.cy -lt ($domH * 0.40)) {
                 if ($wd.cy -gt $headerY) { $headerY = $wd.cy + 10 }
             }
         }
         $rows = @()
         foreach ($wd in $domOcr.words) {
-            if ($wd.cy -le $headerY -or $wd.cy -gt ($domH * 0.90)) { continue }
+            if ($wd.cy -le $headerY -or $wd.cy -gt ($domH * 0.92)) { continue }
             $placed = $false
             for ($ri = 0; $ri -lt $rows.Count; $ri++) {
                 if ([Math]::Abs($wd.cy - $rows[$ri].cy) -le 13) {
@@ -427,19 +553,35 @@ if ($domText.Length -gt 0) {
                 $rows += @{ cy = $wd.cy; items = @($wd) }
             }
         }
+        # Detecta automaticamente o centro X da coluna de Precos no DOM (funciona em TBookMDIForm 491px e recorte legado)
+        $priceXs = @()
+        foreach ($wd in $domOcr.words) {
+            if ($wd.cy -gt $headerY -and $wd.cy -le ($domH * 0.92)) {
+                $cn = ($wd.text -replace '[iIl|]', '1') -replace '[^0-9,\.]', ''
+                if ($cn -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cn -match '^[0-9]{4},[0-9]{1,2}$') {
+                    $priceXs += ($wd.cx / $domW)
+                }
+            }
+        }
+        $priceCenterRelX = if ($priceXs.Count -ge 3) {
+            ($priceXs | Sort-Object)[[int][Math]::Floor($priceXs.Count / 2)]
+        } else { 0.27 }
+        $pxMinRel = $priceCenterRelX - 0.08
+        $pxMaxRel = $priceCenterRelX + 0.08
+
         foreach ($row in $rows) {
             $pxVal = 0.0; $bidQ = 0; $askQ = 0
             foreach ($it in $row.items) {
                 $relX = $it.cx / $domW
                 $cleanNum = ($it.text -replace '[iIl|]', '1') -replace '[^0-9,\.]', ''
-                if ($relX -ge 0.42 -and $relX -le 0.66) {
+                if ($relX -ge $pxMinRel -and $relX -le $pxMaxRel) {
                     if ($cleanNum -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cleanNum -match '^[0-9]{4},[0-9]{1,2}$') {
                         $pxVal = Parse-BrPoints $cleanNum
                     }
-                } elseif ($relX -ge 0.18 -and $relX -lt 0.42) {
+                } elseif ($relX -ge 0.03 -and $relX -lt $pxMinRel) {
                     $q = 0
                     if ($cleanNum -match '^[0-9]{1,4}$' -and [int]::TryParse($cleanNum, [ref]$q) -and $q -gt 0) { $bidQ = $q }
-                } elseif ($relX -gt 0.66 -and $relX -le 0.94) {
+                } elseif ($relX -gt $pxMaxRel -and $relX -le ($pxMaxRel + 0.26)) {
                     $q = 0
                     if ($cleanNum -match '^[0-9]{1,4}$' -and [int]::TryParse($cleanNum, [ref]$q) -and $q -gt 0) { $askQ = $q }
                 }
@@ -449,10 +591,9 @@ if ($domText.Length -gt 0) {
                 elseif ($askQ -gt 0 -and $bidQ -eq 0) { $domAsks += @{ price = $pxVal; qty = $askQ } }
             }
         }
-        # Preco Ultimo no topo do SuperDOM (mesma linha Y de WINZ26 / WDOZ26)
         if ($domLastPrice -eq 0) {
             foreach ($wd in $domOcr.words) {
-                if ($wd.cy -lt ($domH * 0.16) -and ($wd.cx / $domW) -ge 0.32 -and ($wd.cx / $domW) -le 0.55) {
+                if ($wd.cy -lt ($domH * 0.14) -and ($wd.cx / $domW) -ge 0.18 -and ($wd.cx / $domW) -le 0.45) {
                     $cn = ($wd.text -replace '[iIl|]', '1') -replace '[^0-9,\.]', ''
                     if ($cn -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cn -match '^[0-9]{4},[0-9]{1,2}$') {
                         $domLastPrice = Parse-BrPoints $cn
@@ -463,7 +604,6 @@ if ($domText.Length -gt 0) {
         }
         $domBids = @($domBids | Sort-Object { $_.price } -Descending)
         $domAsks = @($domAsks | Sort-Object { $_.price })
-        # Sanitizacao monotona estrita: bestBid < bestAsk e degraus coerentes
         if ($domBids.Count -gt 0 -and $domAsks.Count -gt 0) {
             $bestAskPx = $domAsks[0].price
             $domBids = @($domBids | Where-Object { $_.price -lt $bestAskPx -and ($bestAskPx - $_.price) -le 500 })
@@ -475,21 +615,37 @@ if ($domText.Length -gt 0) {
     }
 }
 
-if ($closeVal -eq 0 -and $domLastPrice -gt 0) { $closeVal = $domLastPrice }
+# 2. OHLC 5M do cabecalho desobstruido + trava anti-confusao entre Fch e A
+$ohlcLine = ($hdrLines | Where-Object { $_ -match "Abr" -or ($_ -match "M.{1,2}x" -and $_ -match "M.{1,3}n") } | Select-Object -First 1)
+$openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0
+if ($ohlcLine) {
+    $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
+    $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+    # Impede capturar o valor apos 'A ' (media/ajuste) como Fch!
+    $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+V\b|\s+-?[0-9]+,[0-9]+%)")
+    if (-not $mFch.Success) {
+        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?!\s*\))")
+    }
+    if ($mAbr.Success) { $openVal  = Parse-BrPoints $mAbr.Groups[1].Value }
+    if ($mMax.Success) { $highVal  = Parse-BrPoints $mMax.Groups[1].Value }
+    if ($mMin.Success) { $lowVal   = Parse-BrPoints $mMin.Groups[1].Value }
+    if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
+}
+
+$maxPriceDrift = if ($asset -match "^WD") { 15.0 } else { 60.0 }
+if ($domLastPrice -gt 0) {
+    if ($closeVal -eq 0 -or [Math]::Abs($closeVal - $domLastPrice) -gt $maxPriceDrift) {
+        $closeVal = $domLastPrice
+    }
+}
 if ($closeVal -eq 0 -and $domBids.Count -gt 0 -and $domAsks.Count -gt 0) {
     $closeVal = [Math]::Round(($domBids[0].price + $domAsks[0].price) / 2.0)
 }
-
-# Preco atual na caixa branca do eixo Y (100% imune a sobreposicao de candles no cabecalho)
-if ($priceTagText -match "([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})") {
-    $yAxisPrice = Parse-BrPoints $Matches[1]
-    if ($yAxisPrice -gt 0) {
-        if ($closeVal -eq 0) { $closeVal = $yAxisPrice }
-    }
-}
 if ($openVal -eq 0 -and $closeVal -gt 0) { $openVal = $closeVal }
-if ($highVal -gt 0 -and $closeVal -gt $highVal) { $highVal = $closeVal }
-if ($lowVal -gt 0 -and $closeVal -gt 0 -and $closeVal -lt $lowVal) { $lowVal = $closeVal }
+if ($highVal -eq 0 -or ($closeVal -gt $highVal)) { $highVal = $closeVal }
+if ($lowVal -eq 0 -or ($closeVal -gt 0 -and $closeVal -lt $lowVal)) { $lowVal = $closeVal }
 
 $candle = @{
     open  = $openVal
@@ -498,125 +654,161 @@ $candle = @{
     close = $closeVal
 }
 
-# Indicadores multilinhas na tela do Toro
-$vwapSessionMatch = [regex]::Match($rawText, "(?s)(?:VWAP\s*S\b|Samp[1lI]eVWAP)[^\d]{0,30}([0-9]{2,3}\.[0-9]{3}|[0-9]{4}\.[0-9]{1,2})")
-$vwapVal = if ($vwapHeaderVal -gt 0) { $vwapHeaderVal } elseif ($vwapSessionMatch.Success) { Parse-BrPoints $vwapSessionMatch.Groups[1].Value } else { 0.0 }
+# 3. Extracao de TODOS os indicadores da legenda binarizada de alto contraste (TKoTMDIForm desobstruido)
+$vwapDailyMatch = [regex]::Match($legendText, "(?m)VWAP\s*D\b[^\d\n]{0,15}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+$vwapDailyVal = if ($vwapDailyMatch.Success) { Parse-BrPoints $vwapDailyMatch.Groups[1].Value } else { 0.0 }
 
-# EMA 9 e EMA 21: no Toro aparecem logo acima/abaixo de 'Media Movel A [9]' / 'Media Movel A [21]'
-$ema9Val = 0.0; $ema21Val = 0.0
-for ($idx = 0; $idx -lt $lines.Count; $idx++) {
-    if ($lines[$idx] -match "M.{1,3}dia\s+M.{1,3}vel\s+A\s*\[9") {
-        $mSame = [regex]::Match($lines[$idx], "\][^\d]*([0-9]{2,3}\.[0-9]{3})")
-        if ($mSame.Success) { $ema9Val = Parse-BrPoints $mSame.Groups[1].Value }
-        elseif ($idx + 1 -lt $lines.Count -and $lines[$idx + 1] -match "^\s*([0-9]{2,3}\.[0-9]{3})\s*$") { $ema9Val = Parse-BrPoints $Matches[1] }
-    }
-    if ($lines[$idx] -match "M.{1,3}dia\s+M.{1,3}vel\s+A\s*\[21") {
-        if ($ema9Val -eq 0 -and $idx -gt 0 -and $lines[$idx - 1] -match "^\s*([0-9]{2,3}\.[0-9]{3})\s*$") {
-            $ema9Val = Parse-BrPoints $Matches[1]
-        }
-        $mSame21 = [regex]::Match($lines[$idx], "\][^\d]*([0-9]{2,3}\.[0-9]{3})")
-        if ($mSame21.Success) { $ema21Val = Parse-BrPoints $mSame21.Groups[1].Value }
-        elseif ($idx + 1 -lt $lines.Count -and $lines[$idx + 1] -match "^\s*([0-9]{2,3}\.[0-9]{3})\s*$") { $ema21Val = Parse-BrPoints $Matches[1] }
-    }
+$anchoredVwapMatch = [regex]::Match($legendText, "(?m)VWAP\s*-\s*A\s*partir\s*de\s*([0-3][0-9]/[0-1][0-9]/20[2-3][0-9](?:\s+[0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)?)[^\d\n]{1,15}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+$anchoredVwapVal = if ($anchoredVwapMatch.Success) { Parse-BrPoints $anchoredVwapMatch.Groups[2].Value } else { 0.0 }
+$anchoredVwapAnchor = if ($anchoredVwapMatch.Success) { $anchoredVwapMatch.Groups[1].Value.Trim() } else { "" }
+
+$vwapSessionMatch = [regex]::Match($legendText, "(?m)VWAP\s*S\b[^\d\n]{0,15}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+$vwapSessionVal = if ($vwapSessionMatch.Success) { Parse-BrPoints $vwapSessionMatch.Groups[1].Value } else { 0.0 }
+
+$vwapVal = if ($vwapDailyVal -gt 0) { $vwapDailyVal } elseif ($anchoredVwapVal -gt 0) { $anchoredVwapVal } elseif ($vwapSessionVal -gt 0) { $vwapSessionVal } else { 0.0 }
+
+# VWAP Bands (6 bandas: Sup1, Sup2, Sup3, Inf1, Inf2, Inf3)
+$vwapBandsArr = @()
+$vwapBandLine = (($legBwLines + $legRawLines) | Where-Object { $_ -match "(?i)vw.p\s*b.nd|^-?Band\b" } | Select-Object -First 1)
+if ($vwapBandLine) {
+    $vbMatches = [regex]::Matches($vwapBandLine, "([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    foreach ($vm in $vbMatches) { $vwapBandsArr += (Parse-BrPoints $vm.Groups[1].Value) }
 }
 
-# Frasson ATR (dois valores lado a lado: banda superior e inferior)
+# EMA 9 e EMA 21 (tolerante a OCR lendo '[9]' como '[91' ou '(9)' e '[21]' como '[211' ou '(21)')
+$ema9Val = 0.0; $ema21Val = 0.0
+$ema9Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]9[\]1Il\)]\s*([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+if ($ema9Match.Success) { $ema9Val = Parse-BrPoints $ema9Match.Groups[1].Value }
+$ema21Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]21[\]1Il\)]\s*([12][0-9]{2}\.[0-9]{3}|[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+if ($ema21Match.Success) { $ema21Val = Parse-BrPoints $ema21Match.Groups[1].Value }
+
+# Frasson ATR (Superior e Inferior)
 $atrUpper = 0.0; $atrLower = 0.0
-$atrMatch = [regex]::Match($rawText, "(?s)(?:AT\s*R|M.{1,2}dia\s+M.{1,2}vel\s+A\s*\[21[^\n]*\n(?:[0-9]{2,3}\.[0-9]{3}\n)?)\s*([0-9]{2,3}\.[0-9]{3})\s+([0-9]{2,3}\.[0-9]{3})")
-if ($atrMatch.Success) {
-    $v1 = Parse-BrPoints $atrMatch.Groups[1].Value
-    $v2 = Parse-BrPoints $atrMatch.Groups[2].Value
+$frassonMatch = [regex]::Match($legendText, "(?im)(?:Frasson\s*)?\b.{0,2}TR\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+if ($frassonMatch.Success) {
+    $v1 = Parse-BrPoints $frassonMatch.Groups[1].Value
+    $v2 = Parse-BrPoints $frassonMatch.Groups[2].Value
     $atrUpper = [Math]::Max($v1, $v2)
     $atrLower = [Math]::Min($v1, $v2)
 }
 
-$raviMatch = [regex]::Match($rawText, "(?s)Ravi[^\n]*\s+(-?[0-9]+,[0-9]+)")
-$rsiMatch  = [regex]::Match($rawText, "(?s)(?:IFR|RSI|'FR)[^\n]*\s+([0-9]{1,3},[0-9]{1,2})")
-$deltaMatch = [regex]::Match($rawText, "(?s)Cumulative\s+Delta\s+(-?[0-9\.]+,[0-9]{2})")
-$volFinMatch = [regex]::Match($rawText, "(?s)Volume\s+Fin\w*\s+[^\d-]*([0-9\.]+[\.,][0-9]{2})")
-
-function Parse-FinVol([string]$s) {
-    # Volume financeiro: grupos de milhar + 2 casas decimais finais, com ',' ou '.' (o OCR troca os separadores)
-    if ([string]::IsNullOrWhiteSpace($s)) { return 0.0 }
-    $d = ($s -replace '[^0-9\.,]', '')
-    if ($d -match '^(.*?)[\.,]([0-9]{2})$') { $d = $Matches[1] }
-    $d = $d -replace '[\.,]', ''
-    $v = 0.0
-    if ([double]::TryParse($d, [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$v)) { return $v }
-    return 0.0
-}
-
-$deltaNumeric = if ($deltaMatch.Success) { Parse-BrPoints $deltaMatch.Groups[1].Value } else { 0.0 }
-$volFinNumeric = if ($volFinMatch.Success) { Parse-FinVol $volFinMatch.Groups[1].Value } else { 0.0 }
-
-# Estado de posicao no recorte dedicado da boleta 2x + grafico ('Comprado 1' / 'Vendido 1' / '1 C' / 'Medio > 0')
-$openPosDetected = $false
-$openPosSide = $null
-$openPosQty = 0
-$boletaQtyMatch = [regex]::Match($boletaText, "\b([1-9][0-9]?)\s*([CV])\b")
-$boletaMedioNonZero = [regex]::Match($boletaText, "(?:R\$\s*)?([1-9][0-9]{1,2}\.[0-9]{3},[0-9]{2})")
-$chartPosMatch = [regex]::Match($rawText, "\b(Comprado|Vendido)\s+([1-9][0-9]*)\b", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-if ($boletaQtyMatch.Success) {
-    $openPosDetected = $true
-    $openPosQty = [int]$boletaQtyMatch.Groups[1].Value
-    $openPosSide = if ($boletaQtyMatch.Groups[2].Value -eq 'C') { 'BUY' } else { 'SELL' }
-} elseif ($chartPosMatch.Success) {
-    $openPosDetected = $true
-    $openPosQty = [int]$chartPosMatch.Groups[2].Value
-    $openPosSide = if ($chartPosMatch.Groups[1].Value -match "^C") { 'BUY' } else { 'SELL' }
-} elseif ($boletaMedioNonZero.Success -and ($boletaText -match "M.{1,2}dio")) {
-    # No painel Resultado, 'Total' nao aparece como 178.xxx,xx quando zerado (exibe R$ 0,00); > 100.000 ou 4.000..7.000 indica preco medio aberto
-    $mVal = Parse-BrPoints $boletaMedioNonZero.Groups[1].Value
-    if ($mVal -gt 3000 -and $mVal -lt 300000) {
-        $openPosDetected = $true
-        $openPosQty = 1
-    }
-}
-
-# Deteccao de protecao de Stop OCO no grafico ou boleta ('Venda Stop' / 'Compra Stop' / 'Stop Of. 150' / 'Estrat. win')
-$chartStopMatch = [regex]::Match($rawText, "\b(?:Venda|Compra)\s+Stop\s+[1-9][0-9]*\s+(-?[0-9\.,]+)\s*pts", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-$boletaStopMatch = [regex]::Match($rawText, "(?i)stop\s*[0o]f\.?\s*([1-9][0-9]{1,3})")
-$stopOffsetPts = if ($chartStopMatch.Success) { [Math]::Abs((Parse-BrPoints $chartStopMatch.Groups[1].Value)) } elseif ($boletaStopMatch.Success) { [double]$boletaStopMatch.Groups[1].Value } else { 0.0 }
-$hasStopProtection = ($chartStopMatch.Success -or $boletaStopMatch.Success)
-
-$dayPnlMatch = [regex]::Match($rawText, "(?s)Res\.\s*do\s*Dia\s+(-?(?:R\$\s*)?[0-9\.]+,[0-9]{2})")
-$dayPnlText = if ($dayPnlMatch.Success) { $dayPnlMatch.Groups[1].Value.Trim() } else { "" }
-
-# Indicadores adicionais de percepcao: Anchored VWAP, VWAP D/M/Bands, TR - Volume de Agressao e Times & Trades visivel
-$anchoredVwapMatch = [regex]::Match($rawText, "(?s)VWAP\s*-\s*A\s*partir\s*de\s*([0-3][0-9]/[0-1][0-9]/20[2-3][0-9](?:\s+[0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)?)[^\d]{1,20}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
-$anchoredVwapVal = if ($anchoredVwapMatch.Success) { Parse-BrPoints $anchoredVwapMatch.Groups[2].Value } else { 0.0 }
-$anchoredVwapAnchor = if ($anchoredVwapMatch.Success) { $anchoredVwapMatch.Groups[1].Value.Trim() } else { "" }
-
-$vwapDailyMatch = [regex]::Match($rawText, "(?s)VWAP\s*D\b[^\d]{0,20}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
-$vwapDailyVal = if ($vwapDailyMatch.Success) { Parse-BrPoints $vwapDailyMatch.Groups[1].Value } else { 0.0 }
-if ($vwapVal -eq 0 -and $vwapDailyVal -gt 0) { $vwapVal = $vwapDailyVal }
-
-# TR - Volume de Agressao no grafico (tolerante a ruido de candles atras do rotulo: Compra / Saldo / Venda)
-$trBuyMatch = [regex]::Match($rawText, "(?s)Agress.{1,4}o\s*-\s*.{0,3}omp\w*\s+([0-9\.]+[\.,][0-9]{2})")
-$trSaldoMatch = [regex]::Match($rawText, "(?s)Agress.{1,4}o[^\n]{0,12}(?:Saldo|ld.)\s+(-?[0-9\.]+[\.,][0-9]{2})")
-$trSellMatch = [regex]::Match($rawText, "(?s)Agress.{1,4}o\s*-\s*Vend\w*\s+([0-9\.]+[\.,][0-9]{2})")
-$trBuyVol = if ($trBuyMatch.Success) { Parse-FinVol $trBuyMatch.Groups[1].Value } else { 0.0 }
-$trDeltaSaldo = if ($trSaldoMatch.Success) {
-    $sign = if ($trSaldoMatch.Groups[1].Value.StartsWith('-')) { -1.0 } else { 1.0 }
-    $sign * (Parse-FinVol $trSaldoMatch.Groups[1].Value)
-} else { 0.0 }
-$trSellVol = if ($trSellMatch.Success) { Parse-FinVol $trSellMatch.Groups[1].Value } else { 0.0 }
-# Identidade algebrica exata do Profit (Saldo = Compra - Venda) quando 2 dos 3 campos sao lidos sem ambiguidade
+# TR - Volume de Agressao (Compra / Saldo / Venda — tolerante a OCR de acentos)
+$trBuyMatch   = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*C[o0i]mp\w*[^\d\n]{0,15}([0-9\.]+[\.,][0-9]{2})")
+$trSaldoMatch = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*:?Sald\w*[^\d-\n]{0,15}(-?[0-9\.]+[\.,][0-9oO]{2})")
+$trSellMatch  = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*Vend\w*[^\d\n]{0,15}([0-9\.]+[\.,][0-9]{2})")
+$trBuyVol     = if ($trBuyMatch.Success)   { Parse-FinVol ($trBuyMatch.Groups[1].Value -replace '[oO]', '0') } else { 0.0 }
+$trDeltaSaldo = if ($trSaldoMatch.Success) { Parse-FinVol ($trSaldoMatch.Groups[1].Value -replace '[oO]', '0') } else { 0.0 }
+$trSellVol    = if ($trSellMatch.Success)  { Parse-FinVol ($trSellMatch.Groups[1].Value -replace '[oO]', '0') } else { 0.0 }
 if ($trBuyVol -gt 0 -and $trDeltaSaldo -ne 0 -and $trSellVol -eq 0) { $trSellVol = [Math]::Max(0.0, $trBuyVol - $trDeltaSaldo) }
 elseif ($trSellVol -gt 0 -and $trDeltaSaldo -ne 0 -and $trBuyVol -eq 0) { $trBuyVol = [Math]::Max(0.0, $trSellVol + $trDeltaSaldo) }
 elseif ($trBuyVol -gt 0 -and $trSellVol -gt 0 -and $trDeltaSaldo -eq 0) { $trDeltaSaldo = $trBuyVol - $trSellVol }
-if ($deltaNumeric -eq 0 -and $trDeltaSaldo -ne 0) { $deltaNumeric = $trDeltaSaldo }
 
-# Negocios individuais visiveis no Times & Trades (quando nao cobertos por outra janela)
-$ttTape = @()
-$ttMatches = [regex]::Matches($rawText, "\b([0-2][0-9]:[0-5][0-9]:[0-5][0-9])\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})\s+([1-9][0-9]{0,3})\s+(Compra|Venda|Leil.{1,2}o)\b")
-foreach ($tm in $ttMatches) {
-    $ttTape += @{
-        time = $tm.Groups[1].Value
-        price = Parse-BrPoints $tm.Groups[2].Value
-        qty = [int]$tm.Groups[3].Value
-        aggressor = $tm.Groups[4].Value
+# Cumulative Delta, Volume Financeiro e IFR (RSI) / Estocastico nos subgraficos
+$deltaMatch  = [regex]::Match($legendText, "(?im)Cumulative\s+Delta[^\d-\n]{0,12}(-?[0-9\.]+[\.,][0-9]{2})")
+$volFinMatch = [regex]::Match($legendText, "(?im)V[o0d]lume\s+Financeiro[^\d\n]{0,12}([0-9\.]+[\.,\s][0-9]{2})")
+$stochMatch  = [regex]::Match($legendText, "(?im)Estoc.{1,2}stico[^\d\n]{0,12}([0-9oO]+[\.,]\s*[0-9]{2})")
+$rsiPureMatch = [regex]::Match($legendText, "(?m)(?:IFR|RSI)(?!\s*\(RSI\)\s*Estoc)[^\d\n]{0,15}([0-9]{1,3},[0-9]{1,2})")
+$raviMatch   = [regex]::Match($legendText, "(?m)Ravi[^\n]*\s+(-?[0-9]+,[0-9]+)")
+
+$deltaNumeric = if ($deltaMatch.Success) { Parse-FinVol $deltaMatch.Groups[1].Value } elseif ($trDeltaSaldo -ne 0) { $trDeltaSaldo } else { 0.0 }
+$volFinNumeric = if ($volFinMatch.Success) { Parse-FinVol $volFinMatch.Groups[1].Value } else { 0.0 }
+$stochRsiVal = if ($stochMatch.Success) { [double]((($stochMatch.Groups[1].Value -replace '[oO]', '0') -replace '\s+', '') -replace ',', '.') } else { -1.0 }
+$rsiVal = if ($rsiPureMatch.Success) { [double]($rsiPureMatch.Groups[1].Value -replace ',', '.') } elseif ($stochRsiVal -ge 0) { [Math]::Round($stochRsiVal * 100.0, 1) } else { 0.0 }
+
+# 4. Volume at Price real da sessao (TVolumeAtPriceForm -> POC / VAH / VAL visiveis)
+$vapPoc = 0.0; $vapVah = 0.0; $vapVal = 0.0
+if ($vapLines.Count -gt 0) {
+    $vapLevels = @()
+    foreach ($vl in $vapLines) {
+        $mv = [regex]::Match($vl, "([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})\s+([0-9]+(?:,[0-9]+)?)\s*(k|M)?")
+        if ($mv.Success) {
+            $p = Parse-BrPoints $mv.Groups[1].Value
+            $qNum = [double]($mv.Groups[2].Value -replace ',', '.')
+            $mult = if ($mv.Groups[3].Value -eq 'M') { 1000000.0 } elseif ($mv.Groups[3].Value -eq 'k') { 1000.0 } else { 1.0 }
+            if ($p -gt 0 -and $qNum -gt 0) {
+                $vapLevels += @{ price = $p; vol = ($qNum * $mult) }
+            }
+        }
     }
+    if ($vapLevels.Count -ge 3) {
+        $sortedVap = @($vapLevels | Sort-Object { $_.price })
+        $maxVap = ($sortedVap | Sort-Object { $_.vol } -Descending | Select-Object -First 1)
+        $vapPoc = $maxVap.price
+        $totalVapVol = ($sortedVap | Measure-Object -Property vol -Sum).Sum
+        $targetVa = $totalVapVol * 0.70
+        $pocIdx = 0
+        for ($vi = 0; $vi -lt $sortedVap.Count; $vi++) { if ($sortedVap[$vi].price -eq $vapPoc) { $pocIdx = $vi; break } }
+        $loI = $pocIdx; $hiI = $pocIdx; $accVa = $sortedVap[$pocIdx].vol
+        while ($accVa -lt $targetVa -and ($loI -gt 0 -or $hiI -lt ($sortedVap.Count - 1))) {
+            $nextLo = if ($loI -gt 0) { $sortedVap[$loI - 1].vol } else { -1.0 }
+            $nextHi = if ($hiI -lt ($sortedVap.Count - 1)) { $sortedVap[$hiI + 1].vol } else { -1.0 }
+            if ($nextHi -ge $nextLo -and $hiI -lt ($sortedVap.Count - 1)) { $hiI++; $accVa += $sortedVap[$hiI].vol }
+            elseif ($loI -gt 0) { $loI--; $accVa += $sortedVap[$loI].vol }
+            else { break }
+        }
+        $vapVah = $sortedVap[$hiI].price
+        $vapVal = $sortedVap[$loI].price
+    }
+}
+
+# 5. Boleta lateral completa (Posicao aberta, Qtd configurada, Stop Of. e Res. do Dia por coordenadas Y)
+$openPosDetected = $false
+$openPosSide = $null
+$openPosQty = 0
+$configuredQty = 1
+$stopOffsetPts = 0.0
+$hasStopProtection = $false
+$dayPnlText = ""
+
+if ($boletaOcr.words.Count -gt 0) {
+    $bRows = @()
+    foreach ($wd in $boletaOcr.words) {
+        $placed = $false
+        for ($ri = 0; $ri -lt $bRows.Count; $ri++) {
+            if ([Math]::Abs($wd.cy - $bRows[$ri].cy) -le 14) {
+                $bRows[$ri].items += $wd
+                $placed = $true
+                break
+            }
+        }
+        if (-not $placed) { $bRows += @{ cy = $wd.cy; items = @($wd) } }
+    }
+    $inResultSection = $false
+    foreach ($brw in ($bRows | Sort-Object { $_.cy })) {
+        $lineStr = (($brw.items | Sort-Object { $_.x } | ForEach-Object { $_.text }) -join " ").Trim()
+        if ($lineStr -match "Resultado") { $inResultSection = $true }
+        if (-not $inResultSection) {
+            if ($lineStr -match "(?i)Stop\s*[0o]f\.?\s*([1-9][0-9]{1,3})") {
+                $stopOffsetPts = [double]$Matches[1]
+                $hasStopProtection = $true
+            } elseif ($lineStr -match "(?i)\bQtd\s+([1-9][0-9]{0,2})\b") {
+                $configuredQty = [int]$Matches[1]
+            }
+        } else {
+            if ($lineStr -match "\bQtd\s+([1-9][0-9]?)\s*([CV])?\b") {
+                $openPosDetected = $true
+                $openPosQty = [int]$Matches[1]
+                if ($Matches[2]) { $openPosSide = if ($Matches[2] -eq 'C') { 'BUY' } else { 'SELL' } }
+            } elseif ($lineStr -match "Res\.\s*do\s*Dia\s+(-?(?:R\$\s*)?[0-9\.]+,[0-9]{2})") {
+                $dayPnlText = $Matches[1].Trim()
+            } elseif ($lineStr -match "M.{1,2}dio\s+(?:R\$\s*)?([1-9][0-9]{1,2}\.[0-9]{3},[0-9]{2})") {
+                $openPosDetected = $true
+                if ($openPosQty -eq 0) { $openPosQty = $configuredQty }
+            }
+        }
+    }
+}
+
+$chartPosMatch = [regex]::Match($rawText, "\b(Comprado|Vendido)\s+([1-9][0-9]*)\b", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+if (-not $openPosDetected -and $chartPosMatch.Success) {
+    $openPosDetected = $true
+    $openPosQty = [int]$chartPosMatch.Groups[2].Value
+    $openPosSide = if ($chartPosMatch.Groups[1].Value -match "^C") { 'BUY' } else { 'SELL' }
+}
+$chartStopMatch = [regex]::Match($rawText, "\b(?:Venda|Compra)\s+Stop\s+[1-9][0-9]*\s+(-?[0-9\.,]+)\s*pts", [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+if ($chartStopMatch.Success) {
+    $stopOffsetPts = [Math]::Abs((Parse-BrPoints $chartStopMatch.Groups[1].Value))
+    $hasStopProtection = $true
 }
 
 $sw.Stop()
@@ -635,6 +827,7 @@ $result = @{
     }
     platformState = @{
         asset = $asset
+        chartTitle = $chartWindowTitle
         isReplay = $isReplay
         isPaused = $isPaused
         replaySpeed = $replaySpeed
@@ -644,6 +837,7 @@ $result = @{
         accountLabel = $accountLabel
         isRealAccount = (-not $isSim)
         isSimulator = $isSim
+        configuredOrderQty = $configuredQty
         hasOpenPosition = $openPosDetected
         openPositionSide = $openPosSide
         openPositionQty = $openPosQty
@@ -657,11 +851,16 @@ $result = @{
         vwapDaily = $vwapDailyVal
         anchoredVwap = $anchoredVwapVal
         anchoredVwapOrigin = $anchoredVwapAnchor
+        vwapBands = $vwapBandsArr
         ema9 = $ema9Val
         ema21 = $ema21Val
         atrUpper = $atrUpper
         atrLower = $atrLower
-        rsi = if ($rsiMatch.Success) { [double]($rsiMatch.Groups[1].Value -replace ',', '.') } else { 0.0 }
+        poc = $vapPoc
+        vah = $vapVah
+        val = $vapVal
+        rsi = $rsiVal
+        stochRsi = $stochRsiVal
         ravi = if ($raviMatch.Success) { [double]($raviMatch.Groups[1].Value -replace ',', '.') } else { 0.0 }
         cumulativeDelta = if ($deltaMatch.Success) { $deltaMatch.Groups[1].Value } elseif ($trSaldoMatch.Success) { $trSaldoMatch.Groups[1].Value } else { "" }
         cumulativeDeltaNumeric = $deltaNumeric
@@ -680,8 +879,8 @@ $result = @{
             sessionSellAggressionPct = $domSellPct
             bids = $domBids
             asks = $domAsks
-            timesAndTradesVisible = ($ttTape.Count -gt 0)
-            timesAndTradesRows = $ttTape
+            timesAndTradesVisible = $false
+            timesAndTradesRows = @()
         }
     }
     rawLinesCount = $lines.Count

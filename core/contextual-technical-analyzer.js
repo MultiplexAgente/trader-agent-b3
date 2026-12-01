@@ -727,6 +727,32 @@ class ContextualTechnicalAnalyzer {
     const readings5m = this.interpretIndicators(candles5m, ativo, 5);
     const readings2m = this.interpretIndicators(candles2m, ativo, 2);
 
+    // Quando operando ao vivo, sincroniza os indicadores reais visíveis na tela de 5M do ProfitPro
+    const pi = marketFeed && marketFeed.platformIndicators ? marketFeed.platformIndicators : null;
+    if (pi) {
+      if (pi.vwap > 0 && readings5m.vwap) {
+        readings5m.vwap.value = pi.vwap;
+        readings5m.vwap.position = currentPrice > pi.vwap ? 'ACIMA' : (currentPrice < pi.vwap ? 'ABAIXO' : 'SOBRE');
+        if (readings5m.vwapBands && readings5m.vwapBands.bands) readings5m.vwapBands.bands.vwap = pi.vwap;
+      }
+      if (pi.ema9 > 0 && pi.ema21 > 0 && readings5m.movingAverages) {
+        readings5m.movingAverages.ema9 = pi.ema9;
+        readings5m.movingAverages.ema21 = pi.ema21;
+        readings5m.movingAverages.alignment = pi.ema9 > pi.ema21 ? 'ALTA (MM9 > MM21)' : 'BAIXA (MM9 < MM21)';
+        readings5m.movingAverages.direction = pi.ema9 > pi.ema21 ? 'ALTA' : 'BAIXA';
+      }
+      if (pi.atrUpper > 0 && pi.atrLower > 0 && readings5m.frassonATR) {
+        readings5m.frassonATR.upperBand = pi.atrUpper;
+        readings5m.frassonATR.lowerBand = pi.atrLower;
+        readings5m.frassonATR.atr = Math.max(40, Math.round((pi.atrUpper - pi.atrLower) / 4));
+      }
+      if (pi.poc > 0 && pi.vah > 0 && pi.val > 0 && readings15m.volumeProfile && !(readings15m.volumeProfile.totalVolume > 0)) {
+        readings15m.volumeProfile.poc = pi.poc;
+        readings15m.volumeProfile.vah = pi.vah;
+        readings15m.volumeProfile.val = pi.val;
+      }
+    }
+
     // =========================================================================
     // HIERARQUIA MULTITEMPORAL OBRIGATÓRIA (15M: Contexto, 5M: Decisão, 2M: Gatilho)
     // =========================================================================

@@ -482,7 +482,8 @@ class TradingEngine extends EventEmitter {
     const technicalReport = contextualTechnicalAnalyzer.analyzeFullContext({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
-      base1mCandles: this.simulatedCandles
+      base1mCandles: this.simulatedCandles,
+      platformIndicators: this.isLiveData() ? this.livePlatformIndicators : null
     });
 
     this.lastEvaluation = technicalReport;
