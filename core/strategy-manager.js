@@ -449,8 +449,8 @@ class StrategyManager extends EventEmitter {
     if (dataSource === 'LIVE_FEED') {
       const router = options.router || require('./execution-router');
       execution = await router.dispatch({ signal, dataSource });
-      if (!execution.dispatched) {
-        return { blocked: true, reason: execution.reason || execution.status, execution };
+      if (!execution.dispatched || !execution.executionConfirmed) {
+        return { blocked: true, reason: execution.reason || 'Ordem enviada, aguardando confirmação real de abertura de posição na boleta.', execution };
       }
       executedContracts = execution.contracts;
     } else {

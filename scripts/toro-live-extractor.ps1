@@ -809,6 +809,14 @@ $chartStopMatch = [regex]::Match($rawText, "\b(?:Venda|Compra)\s+Stop\s+[1-9][0-
 if ($chartStopMatch.Success) {
     $stopOffsetPts = [Math]::Abs((Parse-BrPoints $chartStopMatch.Groups[1].Value))
     $hasStopProtection = $true
+} elseif (-not $hasStopProtection) {
+    $anyStopOfMatch = [regex]::Match(($boletaText + "`n" + $rawText), "(?is)Stop\s*[0o]f\.?[^\d]{0,20}([1-9][0-9]{1,3})\b")
+    if ($anyStopOfMatch.Success) {
+        $stopOffsetPts = [double]$anyStopOfMatch.Groups[1].Value
+        $hasStopProtection = $true
+    } elseif (($boletaText + "`n" + $rawText) -match "(?i)Estrat\.\s*WIN") {
+        $hasStopProtection = $true
+    }
 }
 
 $sw.Stop()
