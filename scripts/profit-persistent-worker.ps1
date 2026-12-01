@@ -651,7 +651,11 @@ function Invoke-SingleCaptureCycle {
         $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         # Captura estrita de Fch antes de 'V' ou '%'; nunca captura 'A <valor>'
-        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[Vv]\b|\s+-?[0-9]+,[0-9]+%)")
+        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[Vv]\b|\s+-?[0-9]+,[0-9]+%|\s*\))")
+        if (-not $mFch.Success) {
+            # Fallback estrito quando OCR omite/corrompe 'Fch' ou 'V': pega apenas o numero logo apos Min <valor> (jamais 'A <valor>')
+            $mFch = [regex]::Match($normOhlc, "M.{1,3}n\s*(?:[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})\s+(?!A\b)(?:[A-Za-z\-]{1,5}\s+)?([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})")
+        }
         $mAdj = [regex]::Match($normOhlc, "\bA\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
         if ($mAbr.Success) { $openVal = Parse-BrPoints $mAbr.Groups[1].Value }
         if ($mMax.Success) { $highVal = Parse-BrPoints $mMax.Groups[1].Value }
