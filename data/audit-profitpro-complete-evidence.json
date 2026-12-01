@@ -1,0 +1,2591 @@
+{
+  "generatedAt": "2026-12-01T17:58:21.113Z",
+  "win32AndUiaAudit": {
+    "configFilesSample": {
+      "FullName": "C:\\Users\\antho\\AppData\\Roaming\\Nelogica\\Profit\\UpdateConfig.ini",
+      "Length": 887,
+      "LastWriteTime": "/Date(1728318030000)/"
+    },
+    "agentShellIsAdmin": false,
+    "process": {
+      "path": "C:\\Users\\antho\\AppData\\Roaming\\Nelogica\\Profit\\profitchart.exe",
+      "pid": 14556,
+      "name": "profitchart"
+    },
+    "inputDesktopAudit": {
+      "inputDesktopHandleOpen": true,
+      "foregroundWindow": {
+        "hwnd": 198882,
+        "pid": 11252,
+        "className": "Chrome_WidgetWin_1",
+        "title": "trader-agent-b3 - Antigravity IDE",
+        "isProfitForeground": false
+      },
+      "topWindows": [
+        {
+          "hwnd": 1312652,
+          "className": "TCustomHintForm",
+          "title": "CustomHintForm",
+          "visible": false,
+          "minimized": false,
+          "isForeground": false,
+          "width": 420,
+          "height": 225,
+          "left": 696,
+          "top": 368
+        },
+        {
+          "hwnd": 525998,
+          "className": "TCustomHintForm",
+          "title": "CustomHintForm",
+          "visible": false,
+          "minimized": false,
+          "isForeground": false,
+          "width": 420,
+          "height": 225,
+          "left": 977,
+          "top": 785
+        },
+        {
+          "hwnd": 3539704,
+          "className": "TKoTForm",
+          "title": "Form1",
+          "visible": false,
+          "minimized": false,
+          "isForeground": false,
+          "width": 627,
+          "height": 660,
+          "left": 968,
+          "top": 110
+        },
+        {
+          "hwnd": 394908,
+          "className": "TMainMenuForm",
+          "title": "Form1",
+          "visible": false,
+          "minimized": false,
+          "isForeground": false,
+          "width": 450,
+          "height": 570,
+          "left": 75,
+          "top": 288
+        },
+        {
+          "hwnd": 1507738,
+          "className": "TUserAreaForm",
+          "title": "Form1",
+          "visible": false,
+          "minimized": false,
+          "isForeground": false,
+          "width": 525,
+          "height": 570,
+          "left": 1125,
+          "top": 288
+        },
+        {
+          "hwnd": 1771976,
+          "className": "TProfitChartForm",
+          "title": "ProfitPro - 5.0.4.42 - Registrado",
+          "visible": true,
+          "minimized": false,
+          "isForeground": false,
+          "width": 1920,
+          "height": 1020,
+          "left": 0,
+          "top": 0
+        },
+        {
+          "hwnd": 1575292,
+          "className": "TApplication",
+          "title": "",
+          "visible": true,
+          "minimized": false,
+          "isForeground": false,
+          "width": 0,
+          "height": 0,
+          "left": 960,
+          "top": 540
+        }
+      ],
+      "mainPrintWindowSaved": true,
+      "mainWidth": 1920,
+      "mainHeight": 1020,
+      "childPrintWindowTests": [
+        {
+          "hwnd": 722750,
+          "className": "TPowerMetersForm",
+          "title": "Medidores de Agressão - WINZ26",
+          "width": 302,
+          "height": 558,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_0_722750.png"
+        },
+        {
+          "hwnd": 68326,
+          "className": "TPanel",
+          "title": "",
+          "width": 299,
+          "height": 473,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_1_68326.png"
+        },
+        {
+          "hwnd": 3146428,
+          "className": "TBookMapForm",
+          "title": "Mapa de Fluxo - WINZ26 - 01/12/2026 14:57",
+          "width": 1038,
+          "height": 467,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_2_3146428.png"
+        },
+        {
+          "hwnd": 42927634,
+          "className": "TGradientPanel",
+          "title": "pnlGraphicBase",
+          "width": 1035,
+          "height": 381,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_3_42927634.png"
+        },
+        {
+          "hwnd": 525794,
+          "className": "TTransparentPanel",
+          "title": "",
+          "width": 260,
+          "height": 381,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_4_525794.png"
+        },
+        {
+          "hwnd": 2622964,
+          "className": "TTransparentPanel",
+          "title": "",
+          "width": 257,
+          "height": 380,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_5_2622964.png"
+        },
+        {
+          "hwnd": 18547782,
+          "className": "TTransparentPanel",
+          "title": "",
+          "width": 252,
+          "height": 701,
+          "printWindowOk": true,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_6_18547782.png"
+        },
+        {
+          "hwnd": 4129858,
+          "className": "TChartTradingPanel",
+          "title": "",
+          "width": 252,
+          "height": 194,
+          "printWindowOk": false,
+          "file": "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\screenshots\\audit_child_7_4129858.png"
+        }
+      ],
+      "uiaTotalDescendants": 374,
+      "uiaNamedSample": [
+        "[ControlType.Pane | TGradientPanel] pnlLeft",
+        "[ControlType.ToolBar | TTBToolbar] TBXInfoBar",
+        "[ControlType.Button | ] Alerta de Performance",
+        "[ControlType.Button | ] 01/12/2026 14:57:53",
+        "[ControlType.MenuItem | ] 5.0.4.42",
+        "[ControlType.Button | ] 100%",
+        "[ControlType.Pane | TGradientPanel] pnlWindows",
+        "[ControlType.ToolBar | TTBToolbar] TBXWindows",
+        "[ControlType.MenuItem | ] Workspace",
+        "[ControlType.MenuItem | ] Gráfico",
+        "[ControlType.MenuItem | ] Livro de Ofertas",
+        "[ControlType.MenuItem | ] Times & Trades",
+        "[ControlType.MenuItem | ] Mapa de Fluxo",
+        "[ControlType.MenuItem | ] Volume at Price",
+        "[ControlType.MenuItem | ] Medidores de Pressão",
+        "[ControlType.MenuBar | TTBToolbar] Menu",
+        "[ControlType.MenuItem | ] ProfitPro",
+        "[ControlType.MenuItem | ] ToggleToolbarMode",
+        "[ControlType.MenuItem | ] Arquivo",
+        "[ControlType.MenuItem | ] Gráfico",
+        "[ControlType.MenuItem | ] Exibir",
+        "[ControlType.MenuItem | ] Estudos",
+        "[ControlType.MenuItem | ] Ferramentas",
+        "[ControlType.MenuItem | ] Opções",
+        "[ControlType.MenuItem | ] Negociação",
+        "[ControlType.MenuItem | ] Notícias",
+        "[ControlType.MenuItem | ] Estratégias",
+        "[ControlType.MenuItem | ] Copy Invest",
+        "[ControlType.MenuItem | ] Cotações",
+        "[ControlType.MenuItem | ] Workspaces",
+        "[ControlType.MenuItem | ] Janela",
+        "[ControlType.MenuItem | ] Aprenda",
+        "[ControlType.MenuItem | ] Ajuda",
+        "[ControlType.MenuItem | ] Buscar",
+        "[ControlType.MenuItem | ] Compartilhar",
+        "[ControlType.Pane | TGradientPanel] gpPanelCenter",
+        "[ControlType.Pane | TGradientPanel] Busca Avançada",
+        "[ControlType.MenuItem | ] Ticker",
+        "[ControlType.Button | ] Editar lista",
+        "[ControlType.MenuItem | ] Notícias",
+        "[ControlType.Button | ] Market Report",
+        "[ControlType.Button | ] BM&C News",
+        "[ControlType.Button | ] Notícias",
+        "[ControlType.Button | ] Calendário Econômico",
+        "[ControlType.MenuItem | ] Negociação",
+        "[ControlType.Button | ] Comprar",
+        "[ControlType.Button | ] Vender",
+        "[ControlType.Button | ] SuperDOM",
+        "[ControlType.Button | ] Lista de Ordens",
+        "[ControlType.MenuItem | ] More Buttons",
+        "[ControlType.MenuItem | ] Ferramentas",
+        "[ControlType.Button | ] Replay",
+        "[ControlType.Button | ] Grade de Cotações",
+        "[ControlType.Button | ] Livro de Ofertas",
+        "[ControlType.Button | ] Times & Trades",
+        "[ControlType.Button | ] Volume at Price",
+        "[ControlType.Button | ] Monitor de Mercado",
+        "[ControlType.Button | ] Connect - Barra Lateral",
+        "[ControlType.Button | ] Alarmes",
+        "[ControlType.Button | ] NeloStore",
+        "[ControlType.MenuItem | ] Exibir",
+        "[ControlType.MenuItem | ] More Buttons",
+        "[ControlType.MenuItem | ] Gráfico",
+        "[ControlType.Button | ] Novo Gráfico",
+        "[ControlType.MenuItem | ] 15Min",
+        "[ControlType.MenuItem | ] Indicadores",
+        "[ControlType.MenuItem | ] Coloração",
+        "[ControlType.Button | ] Zoom In",
+        "[ControlType.Button | ] Zoom Out",
+        "[ControlType.Button | ] Zoom por Área",
+        "[ControlType.MenuItem | ] More Buttons",
+        "[ControlType.ToolBar | TStudiesToolbar] Estudos",
+        "[ControlType.Button | ] Buscar estudo",
+        "[ControlType.Button | ] Nenhum Estudo",
+        "[ControlType.Button | ] Cruz",
+        "[ControlType.Button | ] Apagador",
+        "[ControlType.Button | ] Mão",
+        "[ControlType.Button | ] Magnético",
+        "[ControlType.MenuItem | ] Mostrar estudo em qualquer intervalo",
+        "[ControlType.MenuItem | ] Aplicar estudo em todos os layouts do ativo",
+        "[ControlType.Custom | ] Cor",
+        "[ControlType.MenuItem | ] Caneta",
+        "[ControlType.Button | ] Linha",
+        "[ControlType.Button | ] Segmento de Reta",
+        "[ControlType.Button | ] Seta",
+        "[ControlType.Button | ] Sequência",
+        "[ControlType.Button | ] Canal",
+        "[ControlType.Button | ] Resistência",
+        "[ControlType.Button | ] Risco e Ganho",
+        "[ControlType.Button | ] Linhas Gêmeas",
+        "[ControlType.Button | ] VWAP Ancorado",
+        "[ControlType.Button | ] CDI Acumulado",
+        "[ControlType.Button | ] Texto",
+        "[ControlType.Button | ] Seta Positiva",
+        "[ControlType.Button | ] Seta Negativa",
+        "[ControlType.MenuItem | ] Mais botões",
+        "[ControlType.Window | TPowerMetersForm] Medidores de Agressão - WINZ26",
+        "[ControlType.ToolBar | TTBToolbar] Tempo",
+        "[ControlType.MenuItem | ] 15 minutos",
+        "[ControlType.Button | ] Descrição",
+        "[ControlType.Pane | TGradientPanel] Medidores de Agressão - WINZ26",
+        "[ControlType.Pane | TGradientPanel] Medidores de Agressão - WINZ26",
+        "[ControlType.Window | TBookMapForm] Mapa de Fluxo - WINZ26 - 01/12/2026 14:57",
+        "[ControlType.ToolBar | TTBToolbar] TBToolbar1",
+        "[ControlType.Button | ] Livro Visual",
+        "[ControlType.Button | ] Chart Trading",
+        "[ControlType.Button | ] Volume At Market",
+        "[ControlType.Pane | TGradientPanel] pnlGraphicBase",
+        "[ControlType.Pane | TGradientPanel] GraphicPanel",
+        "[ControlType.Pane | TGradientPanel] pnlBottom",
+        "[ControlType.Pane | TGradientPanel] LayoutTabPanel",
+        "[ControlType.Pane | TTimeScale] TimeScale",
+        "[ControlType.Pane | TGradientPanel] Mapa de Fluxo - WINZ26 - 01/12/2026 14:57",
+        "[ControlType.Pane | TGradientPanel] 01/12/2026 14:57",
+        "[ControlType.Pane | TGradientPanel] Mapa de Fluxo - WINZ26 - 01/12/2026 14:57",
+        "[ControlType.Window | TKoTMDIForm] Ibovespa Mini - 5 Minuto(s) - 01/12/2026 14:55",
+        "[ControlType.Pane | TGradientPanel] pnlGraphicBase",
+        "[ControlType.Pane | TGradientPanel] Volume Profile Automático (64%)",
+        "[ControlType.Pane | TGradientPanel] GraphicPanel",
+        "[ControlType.Pane | TGradientPanel] pnlBottom",
+        "[ControlType.Pane | TGradientPanel] LayoutTabPanel",
+        "[ControlType.Pane | TTimeScale] TimeScale",
+        "[ControlType.Pane | TGradientPanel] Ibovespa Mini - 5 Minuto(s) - 01/12/2026 14:55",
+        "[ControlType.Pane | TGradientPanel] 01/12/2026 14:55",
+        "[ControlType.Pane | TGradientPanel] Ibovespa Mini - 5 Minuto(s) - 01/12/2026 14:55",
+        "[ControlType.Window | TVolumeAtPriceForm] Volume at Price",
+        "[ControlType.ToolBar | TTBToolbar] Tempo",
+        "[ControlType.MenuItem | ] Volume Quantidade",
+        "[ControlType.MenuItem | ] Hoje",
+        "[ControlType.Button | ] Descrição",
+        "[ControlType.Button | ] Agressores",
+        "[ControlType.MenuItem | ] Auto centralizar",
+        "[ControlType.Button | ] Properties",
+        "[ControlType.Pane | TPanel] HeaderPanel",
+        "[ControlType.Pane | TPanel] AgentTradesPanel",
+        "[ControlType.Pane | TGradientPanel] Volume at Price",
+        "[ControlType.Pane | TGradientPanel] Volume at Price",
+        "[ControlType.Window | TTimesTradesForm] Times & Trades",
+        "[ControlType.Pane | TPanel] BalanceAgentTradesPanel",
+        "[ControlType.Pane | TGradientPanel] Panel1",
+        "[ControlType.Pane | TPanel] HeaderPanel",
+        "[ControlType.Pane | TPanel] AgentTradesPanel",
+        "[ControlType.Pane | TGradientPanel] Times & Trades",
+        "[ControlType.Pane | TGradientPanel] Hoje",
+        "[ControlType.Pane | TGradientPanel] Times & Trades",
+        "[ControlType.Window | TBookMDIForm] SuperDOM",
+        "[ControlType.Pane | TGradientPanel] pnlPositionEd",
+        "[ControlType.CheckBox | TProfitCheckBox] Loss",
+        "[ControlType.CheckBox | TProfitCheckBox] Gain",
+        "[ControlType.Pane | TPanel] HeaderPanel",
+        "[ControlType.Pane | TGradientPanel] SuperDOM",
+        "[ControlType.Pane | TGradientPanel] SuperDOM"
+      ],
+      "childWindowsCount": 172,
+      "childWindows": [
+        {
+          "hwnd": 591326,
+          "className": "TFooterBarFrame",
+          "title": "",
+          "left": 0,
+          "top": 981,
+          "width": 1920,
+          "height": 39
+        },
+        {
+          "hwnd": 329238,
+          "className": "TGradientPanel",
+          "title": "pnlLeft",
+          "left": 1197,
+          "top": 981,
+          "width": 723,
+          "height": 39
+        },
+        {
+          "hwnd": 264672,
+          "className": "TTBToolbar",
+          "title": "TBXInfoBar",
+          "left": 1199,
+          "top": 984,
+          "width": 720,
+          "height": 33
+        },
+        {
+          "hwnd": 13240348,
+          "className": "TGradientPanel",
+          "title": "pnlWindows",
+          "left": 0,
+          "top": 981,
+          "width": 1197,
+          "height": 39
+        },
+        {
+          "hwnd": 2426940,
+          "className": "TTBToolbar",
+          "title": "TBXWindows",
+          "left": 12,
+          "top": 983,
+          "width": 1185,
+          "height": 38
+        },
+        {
+          "hwnd": 263762,
+          "className": "TTBDock",
+          "title": "",
+          "left": 0,
+          "top": 0,
+          "width": 1920,
+          "height": 39
+        },
+        {
+          "hwnd": 263686,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1782,
+          "top": 0,
+          "width": 138,
+          "height": 39
+        },
+        {
+          "hwnd": 329324,
+          "className": "TPanel",
+          "title": "",
+          "left": 1784,
+          "top": 0,
+          "width": 137,
+          "height": 39
+        },
+        {
+          "hwnd": 787700,
+          "className": "TTBToolbar",
+          "title": "Menu",
+          "left": 0,
+          "top": 0,
+          "width": 1872,
+          "height": 39
+        },
+        {
+          "hwnd": 1311770,
+          "className": "TTBXMultiDock",
+          "title": "",
+          "left": 0,
+          "top": 81,
+          "width": 81,
+          "height": 900
+        },
+        {
+          "hwnd": 656878,
+          "className": "TTBXDockablePanel",
+          "title": "",
+          "left": 0,
+          "top": 81,
+          "width": 81,
+          "height": 900
+        },
+        {
+          "hwnd": 591292,
+          "className": "TSideChatFrame",
+          "title": "",
+          "left": 2,
+          "top": 83,
+          "width": 78,
+          "height": 897
+        },
+        {
+          "hwnd": 4392384,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 2,
+          "top": 933,
+          "width": 78,
+          "height": 47
+        },
+        {
+          "hwnd": 394772,
+          "className": "TGradientPanel",
+          "title": "gpPanelCenter",
+          "left": 2,
+          "top": 218,
+          "width": 78,
+          "height": 716
+        },
+        {
+          "hwnd": 591360,
+          "className": "TGridView",
+          "title": "",
+          "left": 2,
+          "top": 218,
+          "width": 78,
+          "height": 716
+        },
+        {
+          "hwnd": 525828,
+          "className": "TGradientPanel",
+          "title": "Busca Avançada",
+          "left": 2,
+          "top": 83,
+          "width": 78,
+          "height": 135
+        },
+        {
+          "hwnd": 788788,
+          "className": "TTBDock",
+          "title": "",
+          "left": 0,
+          "top": 39,
+          "width": 1920,
+          "height": 42
+        },
+        {
+          "hwnd": 263756,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1820,
+          "top": 44,
+          "width": 101,
+          "height": 33
+        },
+        {
+          "hwnd": 329444,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 1821,
+          "top": 44,
+          "width": 99,
+          "height": 33
+        },
+        {
+          "hwnd": 722388,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 848,
+          "top": 39,
+          "width": 300,
+          "height": 41
+        },
+        {
+          "hwnd": 263754,
+          "className": "TAssetComboBox",
+          "title": "",
+          "left": 920,
+          "top": 44,
+          "width": 171,
+          "height": 33
+        },
+        {
+          "hwnd": 394698,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 1148,
+          "top": 39,
+          "width": 236,
+          "height": 41
+        },
+        {
+          "hwnd": 329576,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 563,
+          "top": 39,
+          "width": 285,
+          "height": 41
+        },
+        {
+          "hwnd": 787864,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 1383,
+          "top": 39,
+          "width": 437,
+          "height": 41
+        },
+        {
+          "hwnd": 1116138,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 443,
+          "top": 39,
+          "width": 120,
+          "height": 41
+        },
+        {
+          "hwnd": 460246,
+          "className": "TTBToolbar",
+          "title": "",
+          "left": 0,
+          "top": 39,
+          "width": 443,
+          "height": 41
+        },
+        {
+          "hwnd": 592216,
+          "className": "MDIClient",
+          "title": "",
+          "left": 81,
+          "top": 81,
+          "width": 1785,
+          "height": 900
+        },
+        {
+          "hwnd": 722750,
+          "className": "TPowerMetersForm",
+          "title": "Medidores de Agressão - WINZ26",
+          "left": 464,
+          "top": 309,
+          "width": 302,
+          "height": 558
+        },
+        {
+          "hwnd": 68350,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 465,
+          "top": 350,
+          "width": 299,
+          "height": 44
+        },
+        {
+          "hwnd": 68352,
+          "className": "TTBToolbar",
+          "title": "Tempo",
+          "left": 465,
+          "top": 356,
+          "width": 299,
+          "height": 33
+        },
+        {
+          "hwnd": 68326,
+          "className": "TPanel",
+          "title": "",
+          "left": 465,
+          "top": 393,
+          "width": 299,
+          "height": 473
+        },
+        {
+          "hwnd": 68334,
+          "className": "TPanel",
+          "title": "",
+          "left": 617,
+          "top": 393,
+          "width": 147,
+          "height": 473
+        },
+        {
+          "hwnd": 68338,
+          "className": "TPowerMeterPnl",
+          "title": "",
+          "left": 617,
+          "top": 393,
+          "width": 147,
+          "height": 473
+        },
+        {
+          "hwnd": 68328,
+          "className": "TPanel",
+          "title": "",
+          "left": 465,
+          "top": 393,
+          "width": 147,
+          "height": 473
+        },
+        {
+          "hwnd": 68332,
+          "className": "TPowerMeterPnl",
+          "title": "",
+          "left": 465,
+          "top": 393,
+          "width": 146,
+          "height": 473
+        },
+        {
+          "hwnd": 395956,
+          "className": "TGradientPanel",
+          "title": "Medidores de Agressão - WINZ26",
+          "left": 465,
+          "top": 311,
+          "width": 299,
+          "height": 39
+        },
+        {
+          "hwnd": 461344,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 518,
+          "top": 314,
+          "width": 105,
+          "height": 36
+        },
+        {
+          "hwnd": 461342,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 518,
+          "top": 314,
+          "width": 105,
+          "height": 36
+        },
+        {
+          "hwnd": 1116828,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 623,
+          "top": 314,
+          "width": 138,
+          "height": 36
+        },
+        {
+          "hwnd": 3146428,
+          "className": "TBookMapForm",
+          "title": "Mapa de Fluxo - WINZ26 - 01/12/2026 14:57",
+          "left": 572,
+          "top": 389,
+          "width": 1038,
+          "height": 467
+        },
+        {
+          "hwnd": 199352,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 573,
+          "top": 429,
+          "width": 1035,
+          "height": 44
+        },
+        {
+          "hwnd": 199350,
+          "className": "TTBToolbar",
+          "title": "TBToolbar1",
+          "left": 573,
+          "top": 435,
+          "width": 1035,
+          "height": 33
+        },
+        {
+          "hwnd": 42927634,
+          "className": "TGradientPanel",
+          "title": "pnlGraphicBase",
+          "left": 573,
+          "top": 473,
+          "width": 1035,
+          "height": 381
+        },
+        {
+          "hwnd": 525794,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1349,
+          "top": 473,
+          "width": 260,
+          "height": 381
+        },
+        {
+          "hwnd": 2622964,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 473,
+          "width": 257,
+          "height": 380
+        },
+        {
+          "hwnd": 525924,
+          "className": "TFenixScrollBox",
+          "title": "",
+          "left": 1352,
+          "top": 473,
+          "width": 257,
+          "height": 380
+        },
+        {
+          "hwnd": 18547782,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 473,
+          "width": 252,
+          "height": 701
+        },
+        {
+          "hwnd": 4129858,
+          "className": "TChartTradingPanel",
+          "title": "",
+          "left": 1352,
+          "top": 989,
+          "width": 252,
+          "height": 194
+        },
+        {
+          "hwnd": 10028420,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 473,
+          "width": 252,
+          "height": 41
+        },
+        {
+          "hwnd": 525808,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 473,
+          "width": 252,
+          "height": 41
+        },
+        {
+          "hwnd": 199354,
+          "className": "TAccComboBox",
+          "title": "",
+          "left": 1356,
+          "top": 477,
+          "width": 242,
+          "height": 33
+        },
+        {
+          "hwnd": 264718,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 555,
+          "width": 252,
+          "height": 434
+        },
+        {
+          "hwnd": 1181030,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1425,
+          "top": 608,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 460366,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1425,
+          "top": 564,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 525834,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1425,
+          "top": 651,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 460376,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1425,
+          "top": 741,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 264844,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 513,
+          "width": 252,
+          "height": 42
+        },
+        {
+          "hwnd": 6228054,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1352,
+          "top": 513,
+          "width": 252,
+          "height": 42
+        },
+        {
+          "hwnd": 32245310,
+          "className": "TProfitComboBox",
+          "title": "",
+          "left": 1424,
+          "top": 521,
+          "width": 144,
+          "height": 32
+        },
+        {
+          "hwnd": 1902210,
+          "className": "TGradientPanel",
+          "title": "GraphicPanel",
+          "left": 573,
+          "top": 473,
+          "width": 776,
+          "height": 381
+        },
+        {
+          "hwnd": 2033106,
+          "className": "TGraphicOrganizerPnl",
+          "title": "",
+          "left": 573,
+          "top": 473,
+          "width": 776,
+          "height": 381
+        },
+        {
+          "hwnd": 919990,
+          "className": "TGradientPanel",
+          "title": "pnlBottom",
+          "left": 573,
+          "top": 819,
+          "width": 776,
+          "height": 35
+        },
+        {
+          "hwnd": 264848,
+          "className": "TGradientPanel",
+          "title": "LayoutTabPanel",
+          "left": 573,
+          "top": 819,
+          "width": 776,
+          "height": 35
+        },
+        {
+          "hwnd": 264846,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 575,
+          "top": 821,
+          "width": 773,
+          "height": 32
+        },
+        {
+          "hwnd": 591710,
+          "className": "TGraphicManager",
+          "title": "",
+          "left": 573,
+          "top": 473,
+          "width": 776,
+          "height": 297
+        },
+        {
+          "hwnd": 330252,
+          "className": "TTimeScale",
+          "title": "TimeScale",
+          "left": 573,
+          "top": 764,
+          "width": 653,
+          "height": 59
+        },
+        {
+          "hwnd": 264896,
+          "className": "TGradientPanel",
+          "title": "Mapa de Fluxo - WINZ26 - 01/12/2026 14:57",
+          "left": 573,
+          "top": 390,
+          "width": 1035,
+          "height": 39
+        },
+        {
+          "hwnd": 2426878,
+          "className": "TGradientPanel",
+          "title": "01/12/2026 14:57",
+          "left": 1275,
+          "top": 393,
+          "width": 159,
+          "height": 36
+        },
+        {
+          "hwnd": 1050712,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 626,
+          "top": 393,
+          "width": 650,
+          "height": 36
+        },
+        {
+          "hwnd": 2950702,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 626,
+          "top": 393,
+          "width": 650,
+          "height": 36
+        },
+        {
+          "hwnd": 9568996,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1467,
+          "top": 393,
+          "width": 138,
+          "height": 36
+        },
+        {
+          "hwnd": 460464,
+          "className": "TKoTMDIForm",
+          "title": "Ibovespa Mini - 5 Minuto(s) - 01/12/2026 14:55",
+          "left": 572,
+          "top": 81,
+          "width": 1295,
+          "height": 717
+        },
+        {
+          "hwnd": 460284,
+          "className": "TGradientPanel",
+          "title": "pnlGraphicBase",
+          "left": 573,
+          "top": 122,
+          "width": 1292,
+          "height": 675
+        },
+        {
+          "hwnd": 853962,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1605,
+          "top": 122,
+          "width": 260,
+          "height": 675
+        },
+        {
+          "hwnd": 591772,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 122,
+          "width": 257,
+          "height": 674
+        },
+        {
+          "hwnd": 2295798,
+          "className": "TFenixScrollBox",
+          "title": "",
+          "left": 1608,
+          "top": 122,
+          "width": 257,
+          "height": 674
+        },
+        {
+          "hwnd": 18677992,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 122,
+          "width": 252,
+          "height": 717
+        },
+        {
+          "hwnd": 8586458,
+          "className": "TChartTradingPanel",
+          "title": "",
+          "left": 1608,
+          "top": 638,
+          "width": 252,
+          "height": 194
+        },
+        {
+          "hwnd": 395056,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 122,
+          "width": 252,
+          "height": 41
+        },
+        {
+          "hwnd": 526074,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 122,
+          "width": 252,
+          "height": 41
+        },
+        {
+          "hwnd": 460302,
+          "className": "TAccComboBox",
+          "title": "",
+          "left": 1613,
+          "top": 126,
+          "width": 242,
+          "height": 33
+        },
+        {
+          "hwnd": 28378986,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 204,
+          "width": 252,
+          "height": 434
+        },
+        {
+          "hwnd": 395032,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1682,
+          "top": 257,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 395098,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1682,
+          "top": 213,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 1574726,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1682,
+          "top": 300,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 3737562,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1682,
+          "top": 390,
+          "width": 173,
+          "height": 32
+        },
+        {
+          "hwnd": 35127998,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 162,
+          "width": 252,
+          "height": 42
+        },
+        {
+          "hwnd": 657162,
+          "className": "TTransparentPanel",
+          "title": "",
+          "left": 1608,
+          "top": 162,
+          "width": 252,
+          "height": 42
+        },
+        {
+          "hwnd": 722568,
+          "className": "TProfitComboBox",
+          "title": "",
+          "left": 1680,
+          "top": 170,
+          "width": 144,
+          "height": 32
+        },
+        {
+          "hwnd": 460734,
+          "className": "TGradientPanel",
+          "title": "GraphicPanel",
+          "left": 573,
+          "top": 122,
+          "width": 1032,
+          "height": 675
+        },
+        {
+          "hwnd": 460532,
+          "className": "TGraphicOrganizerPnl",
+          "title": "",
+          "left": 573,
+          "top": 122,
+          "width": 1032,
+          "height": 675
+        },
+        {
+          "hwnd": 1247842,
+          "className": "TGraphicManager",
+          "title": "",
+          "left": 573,
+          "top": 627,
+          "width": 1032,
+          "height": 86
+        },
+        {
+          "hwnd": 15468452,
+          "className": "TGraphicManager",
+          "title": "",
+          "left": 573,
+          "top": 597,
+          "width": 1032,
+          "height": 30
+        },
+        {
+          "hwnd": 526114,
+          "className": "TGraphicManager",
+          "title": "",
+          "left": 573,
+          "top": 122,
+          "width": 1032,
+          "height": 476
+        },
+        {
+          "hwnd": 395052,
+          "className": "TGradientPanel",
+          "title": "pnlBottom",
+          "left": 573,
+          "top": 762,
+          "width": 1032,
+          "height": 35
+        },
+        {
+          "hwnd": 395096,
+          "className": "TGradientPanel",
+          "title": "LayoutTabPanel",
+          "left": 573,
+          "top": 762,
+          "width": 1032,
+          "height": 35
+        },
+        {
+          "hwnd": 2164048,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 575,
+          "top": 764,
+          "width": 1029,
+          "height": 32
+        },
+        {
+          "hwnd": 722572,
+          "className": "TTimeScale",
+          "title": "TimeScale",
+          "left": 573,
+          "top": 707,
+          "width": 936,
+          "height": 59
+        },
+        {
+          "hwnd": 40372116,
+          "className": "TGradientPanel",
+          "title": "Ibovespa Mini - 5 Minuto(s) - 01/12/2026 14:55",
+          "left": 573,
+          "top": 83,
+          "width": 1292,
+          "height": 39
+        },
+        {
+          "hwnd": 395316,
+          "className": "TGradientPanel",
+          "title": "01/12/2026 14:55",
+          "left": 1532,
+          "top": 86,
+          "width": 159,
+          "height": 36
+        },
+        {
+          "hwnd": 656934,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 626,
+          "top": 86,
+          "width": 906,
+          "height": 36
+        },
+        {
+          "hwnd": 1574724,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 626,
+          "top": 86,
+          "width": 906,
+          "height": 36
+        },
+        {
+          "hwnd": 395100,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1724,
+          "top": 86,
+          "width": 138,
+          "height": 36
+        },
+        {
+          "hwnd": 1837424,
+          "className": "TVolumeAtPriceForm",
+          "title": "Volume at Price",
+          "left": 1176,
+          "top": 297,
+          "width": 690,
+          "height": 633
+        },
+        {
+          "hwnd": 68310,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1178,
+          "top": 338,
+          "width": 687,
+          "height": 44
+        },
+        {
+          "hwnd": 68312,
+          "className": "TTBToolbar",
+          "title": "Tempo",
+          "left": 1178,
+          "top": 344,
+          "width": 687,
+          "height": 33
+        },
+        {
+          "hwnd": 1182254,
+          "className": "TPanel",
+          "title": "HeaderPanel",
+          "left": 1178,
+          "top": 381,
+          "width": 687,
+          "height": 51
+        },
+        {
+          "hwnd": 34604860,
+          "className": "TGridView",
+          "title": "",
+          "left": 1178,
+          "top": 381,
+          "width": 687,
+          "height": 51
+        },
+        {
+          "hwnd": 199184,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1178,
+          "top": 894,
+          "width": 687,
+          "height": 35
+        },
+        {
+          "hwnd": 199190,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 1179,
+          "top": 896,
+          "width": 684,
+          "height": 32
+        },
+        {
+          "hwnd": 10749148,
+          "className": "TPanel",
+          "title": "AgentTradesPanel",
+          "left": 1178,
+          "top": 432,
+          "width": 687,
+          "height": 462
+        },
+        {
+          "hwnd": 1116786,
+          "className": "TGridView",
+          "title": "",
+          "left": 1178,
+          "top": 432,
+          "width": 687,
+          "height": 462
+        },
+        {
+          "hwnd": 395804,
+          "className": "TGradientPanel",
+          "title": "Volume at Price",
+          "left": 1178,
+          "top": 299,
+          "width": 687,
+          "height": 39
+        },
+        {
+          "hwnd": 264722,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1230,
+          "top": 302,
+          "width": 461,
+          "height": 36
+        },
+        {
+          "hwnd": 722590,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 1230,
+          "top": 302,
+          "width": 461,
+          "height": 36
+        },
+        {
+          "hwnd": 68290,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1724,
+          "top": 302,
+          "width": 138,
+          "height": 36
+        },
+        {
+          "hwnd": 27068202,
+          "className": "TTimesTradesForm",
+          "title": "Times && Trades",
+          "left": 572,
+          "top": 659,
+          "width": 1110,
+          "height": 323
+        },
+        {
+          "hwnd": 461466,
+          "className": "TPanel",
+          "title": "",
+          "left": 573,
+          "top": 750,
+          "width": 1107,
+          "height": 30
+        },
+        {
+          "hwnd": 461470,
+          "className": "TPowerMeterPnl",
+          "title": "",
+          "left": 573,
+          "top": 750,
+          "width": 1107,
+          "height": 30
+        },
+        {
+          "hwnd": 984562,
+          "className": "TPanel",
+          "title": "BalanceAgentTradesPanel",
+          "left": 573,
+          "top": 783,
+          "width": 572,
+          "height": 162
+        },
+        {
+          "hwnd": 658068,
+          "className": "TGradientPanel",
+          "title": "Panel1",
+          "left": 573,
+          "top": 783,
+          "width": 572,
+          "height": 162
+        },
+        {
+          "hwnd": 1247748,
+          "className": "TChart",
+          "title": "",
+          "left": 573,
+          "top": 783,
+          "width": 572,
+          "height": 162
+        },
+        {
+          "hwnd": 1836274,
+          "className": "TChart",
+          "title": "",
+          "left": 573,
+          "top": 783,
+          "width": 572,
+          "height": 162
+        },
+        {
+          "hwnd": 1247704,
+          "className": "TPanel",
+          "title": "",
+          "left": 1148,
+          "top": 783,
+          "width": 533,
+          "height": 162
+        },
+        {
+          "hwnd": 2754436,
+          "className": "TGridView",
+          "title": "",
+          "left": 1148,
+          "top": 783,
+          "width": 533,
+          "height": 162
+        },
+        {
+          "hwnd": 658008,
+          "className": "TPanel",
+          "title": "HeaderPanel",
+          "left": 573,
+          "top": 699,
+          "width": 1107,
+          "height": 51
+        },
+        {
+          "hwnd": 12388208,
+          "className": "TGridView",
+          "title": "",
+          "left": 573,
+          "top": 699,
+          "width": 1107,
+          "height": 51
+        },
+        {
+          "hwnd": 657988,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 573,
+          "top": 945,
+          "width": 1107,
+          "height": 35
+        },
+        {
+          "hwnd": 330310,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 575,
+          "top": 947,
+          "width": 1104,
+          "height": 32
+        },
+        {
+          "hwnd": 2230042,
+          "className": "TPanel",
+          "title": "AgentTradesPanel",
+          "left": 573,
+          "top": 783,
+          "width": 572,
+          "height": 162
+        },
+        {
+          "hwnd": 723538,
+          "className": "TChart",
+          "title": "",
+          "left": 573,
+          "top": 783,
+          "width": 572,
+          "height": 162
+        },
+        {
+          "hwnd": 1050250,
+          "className": "TGradientPanel",
+          "title": "Times && Trades",
+          "left": 573,
+          "top": 660,
+          "width": 1107,
+          "height": 39
+        },
+        {
+          "hwnd": 1246966,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 626,
+          "top": 663,
+          "width": 836,
+          "height": 36
+        },
+        {
+          "hwnd": 2688734,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 626,
+          "top": 663,
+          "width": 836,
+          "height": 36
+        },
+        {
+          "hwnd": 3737064,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 1539,
+          "top": 663,
+          "width": 138,
+          "height": 36
+        },
+        {
+          "hwnd": 1444436,
+          "className": "TBookMDIForm",
+          "title": "SuperDOM",
+          "left": 81,
+          "top": 81,
+          "width": 491,
+          "height": 900
+        },
+        {
+          "hwnd": 985640,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 945,
+          "width": 488,
+          "height": 35
+        },
+        {
+          "hwnd": 22872848,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 84,
+          "top": 947,
+          "width": 485,
+          "height": 32
+        },
+        {
+          "hwnd": 1313390,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 206,
+          "width": 488,
+          "height": 740
+        },
+        {
+          "hwnd": 264742,
+          "className": "TPanel",
+          "title": "",
+          "left": 83,
+          "top": 206,
+          "width": 488,
+          "height": 39
+        },
+        {
+          "hwnd": 657824,
+          "className": "TAccComboBox",
+          "title": "",
+          "left": 87,
+          "top": 207,
+          "width": 479,
+          "height": 33
+        },
+        {
+          "hwnd": 3474870,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 788,
+          "width": 488,
+          "height": 158
+        },
+        {
+          "hwnd": 461436,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 788,
+          "width": 476,
+          "height": 302
+        },
+        {
+          "hwnd": 6161838,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 788,
+          "width": 476,
+          "height": 68
+        },
+        {
+          "hwnd": 1902422,
+          "className": "TGradientPanel",
+          "title": "pnlPositionEd",
+          "left": 83,
+          "top": 789,
+          "width": 81,
+          "height": 33
+        },
+        {
+          "hwnd": 1510018,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 1005,
+          "width": 476,
+          "height": 84
+        },
+        {
+          "hwnd": 7078658,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 186,
+          "top": 1046,
+          "width": 368,
+          "height": 32
+        },
+        {
+          "hwnd": 592426,
+          "className": "TProfitComboBox",
+          "title": "",
+          "left": 186,
+          "top": 1007,
+          "width": 338,
+          "height": 32
+        },
+        {
+          "hwnd": 5702340,
+          "className": "TNelogicaGroupBox",
+          "title": " ",
+          "left": 92,
+          "top": 1092,
+          "width": 462,
+          "height": 110
+        },
+        {
+          "hwnd": 788216,
+          "className": "TProfitComboBox",
+          "title": "",
+          "left": 416,
+          "top": 1152,
+          "width": 128,
+          "height": 32
+        },
+        {
+          "hwnd": 722740,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 1592,
+          "top": 1152,
+          "width": 68,
+          "height": 32
+        },
+        {
+          "hwnd": 853758,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 314,
+          "top": 1152,
+          "width": 92,
+          "height": 32
+        },
+        {
+          "hwnd": 2687858,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 212,
+          "top": 1152,
+          "width": 92,
+          "height": 32
+        },
+        {
+          "hwnd": 1902420,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 110,
+          "top": 1152,
+          "width": 92,
+          "height": 32
+        },
+        {
+          "hwnd": 3933172,
+          "className": "TProfitCheckBox",
+          "title": "Loss",
+          "left": 314,
+          "top": 1121,
+          "width": 90,
+          "height": 26
+        },
+        {
+          "hwnd": 1509686,
+          "className": "TProfitCheckBox",
+          "title": "Gain",
+          "left": 212,
+          "top": 1121,
+          "width": 90,
+          "height": 26
+        },
+        {
+          "hwnd": 1182312,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 927,
+          "width": 476,
+          "height": 78
+        },
+        {
+          "hwnd": 10422308,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 186,
+          "top": 1046,
+          "width": 368,
+          "height": 32
+        },
+        {
+          "hwnd": 919784,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 186,
+          "top": 929,
+          "width": 368,
+          "height": 32
+        },
+        {
+          "hwnd": 1705926,
+          "className": "TNelogicaSpin",
+          "title": "",
+          "left": 186,
+          "top": 968,
+          "width": 368,
+          "height": 32
+        },
+        {
+          "hwnd": 4260614,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 83,
+          "top": 855,
+          "width": 476,
+          "height": 72
+        },
+        {
+          "hwnd": 1051262,
+          "className": "TPanel",
+          "title": "",
+          "left": 83,
+          "top": 245,
+          "width": 488,
+          "height": 543
+        },
+        {
+          "hwnd": 45352812,
+          "className": "TGridView",
+          "title": "",
+          "left": 83,
+          "top": 245,
+          "width": 488,
+          "height": 543
+        },
+        {
+          "hwnd": 1247860,
+          "className": "TPanel",
+          "title": "HeaderPanel",
+          "left": 83,
+          "top": 122,
+          "width": 488,
+          "height": 51
+        },
+        {
+          "hwnd": 1443562,
+          "className": "TGridView",
+          "title": "",
+          "left": 83,
+          "top": 122,
+          "width": 488,
+          "height": 51
+        },
+        {
+          "hwnd": 5439572,
+          "className": "TGradientPanel",
+          "title": "SuperDOM",
+          "left": 83,
+          "top": 83,
+          "width": 488,
+          "height": 39
+        },
+        {
+          "hwnd": 1181446,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 135,
+          "top": 86,
+          "width": 261,
+          "height": 36
+        },
+        {
+          "hwnd": 1181912,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 135,
+          "top": 86,
+          "width": 261,
+          "height": 36
+        },
+        {
+          "hwnd": 723510,
+          "className": "TFenixTabs",
+          "title": "",
+          "left": 135,
+          "top": 86,
+          "width": 261,
+          "height": 36
+        },
+        {
+          "hwnd": 3738058,
+          "className": "TGradientPanel",
+          "title": "",
+          "left": 429,
+          "top": 86,
+          "width": 138,
+          "height": 36
+        },
+        {
+          "hwnd": 1640924,
+          "className": "TPanel",
+          "title": "",
+          "left": 83,
+          "top": 173,
+          "width": 488,
+          "height": 30
+        },
+        {
+          "hwnd": 1247856,
+          "className": "TPowerMeterPnl",
+          "title": "",
+          "left": 83,
+          "top": 173,
+          "width": 488,
+          "height": 30
+        }
+      ]
+    },
+    "capturedAt": "2026-12-01T13:57:53.8432165-04:00"
+  },
+  "realTimeSamples": [
+    {
+      "sampleIndex": 1,
+      "capturedWallClock": "2026-12-01T17:57:57.691Z",
+      "valid": true,
+      "reason": null,
+      "totalNodePollMs": 3654,
+      "extractorLatencyMs": 2182,
+      "platformState": {
+        "isSimulator": true,
+        "openPositionQty": 0,
+        "hasStopProtection": false,
+        "replayDate": "01/12/2026",
+        "openPositionSide": null,
+        "hasOpenPosition": false,
+        "isReplay": false,
+        "replaySpeed": "1X",
+        "asset": "WINZ26",
+        "replayClock": "14:55",
+        "isPaused": false,
+        "accountLabel": "Simulador",
+        "accountType": "SIMULADOR",
+        "dayPnlText": "",
+        "isRealAccount": false,
+        "stopOffsetPts": 0
+      },
+      "marketData": {
+        "ema9": 0,
+        "ema21": 0,
+        "financialVolume": 0,
+        "vwapDaily": 0,
+        "vwap": 0,
+        "atrUpper": 0,
+        "orderFlow": {
+          "domClock": "",
+          "domLastPrice": 176180,
+          "domAvailable": true,
+          "sessionSellAggressionContracts": 0,
+          "timesAndTradesRows": [],
+          "sessionTradesCount": 0,
+          "sessionBuyAggressionContracts": 0,
+          "timesAndTradesVisible": false,
+          "asks": [
+            {
+              "price": 176180,
+              "qty": 140
+            },
+            {
+              "price": 176185,
+              "qty": 262
+            },
+            {
+              "price": 176190,
+              "qty": 432
+            },
+            {
+              "price": 176195,
+              "qty": 445
+            },
+            {
+              "price": 176200,
+              "qty": 467
+            },
+            {
+              "price": 176210,
+              "qty": 376
+            }
+          ],
+          "sessionSellAggressionPct": 0,
+          "sessionBuyAggressionPct": 0,
+          "bids": [
+            {
+              "price": 176170,
+              "qty": 166
+            },
+            {
+              "price": 176160,
+              "qty": 225
+            },
+            {
+              "price": 176155,
+              "qty": 203
+            },
+            {
+              "price": 176150,
+              "qty": 315
+            },
+            {
+              "price": 176135,
+              "qty": 195
+            },
+            {
+              "price": 176125,
+              "qty": 293
+            },
+            {
+              "price": 176120,
+              "qty": 397
+            },
+            {
+              "price": 176115,
+              "qty": 276
+            }
+          ]
+        },
+        "candleDeltaSaldo": 0,
+        "anchoredVwapOrigin": "01/12/2026",
+        "candleSellAggression": 0,
+        "candle": {
+          "low": 176115,
+          "close": 176456,
+          "open": 176315,
+          "high": 176456
+        },
+        "cumulativeDelta": "",
+        "candleBuyAggression": 0,
+        "ravi": 0,
+        "atrLower": 0,
+        "anchoredVwap": 176210,
+        "rsi": 0,
+        "cumulativeDeltaNumeric": 0
+      },
+      "rawLinesCount": 195,
+      "rawTextSample": "Ativo\nO WINZ26 -F ¯\nÚltimo\nVariação Hora\n5Min\n-2,00% +\n• WINZ265Min v, (Abr 176.315 Máx 176.320 Mín 176.115 Fch 176.456)\nNZ26 176.180\n584,33B 53559\n(82,91k)\nS Simulador 1m42061 -Antony Nelson de Oliveira Both\nX (-) CQtd. Comg Preço Qtd. Venda (-) C X\nR$\nVWAP D\nVWAP - A partir de 01/12/2026\nVWAP M\nVWAP\n176.210\n176.205\n176.200\n176.195\n376\n396\n467\n445\n179.566 180.161 177.783\nsão - Çompiá\n22.533,00\n, -6.781,00\n177.188\n176.594\nWINZ26@ — X\nBC\nCD\nCD\n0111212026\niOZ.3*U\n182.005\n181.670\n181.335\n181.000\n180.588\n179.7\n179.51\n15 minutos\nDescrição\nprofitpqa < Arquivo\nGráfico\n15Mn\nGrafico\nGráfico\nExibir\nEstudos\nFerramentas Nobtias\nExibir +\n('v WINZ265Min\nEstratégias Copy Invest\nTicker PETR4\nJanela Aprenda\nAjuda p <\nFerramentas\nWINZ26\núltmo\n01/12/2026 14:55 @\np\nAtuo\nVariação Hora\nVolume\n584.338 53559\np\nWINZ26 176.180\n14:57:55\n(82.910\n\"mulador 103042061- Antony Nelson de Oliveira\nWINZ265Min\nVWAP D\nVWAP - A partir de\nVWAP M\nVWAP S\nSampleVWAP [0.60]\n(Abr 176.315 Máx 176.320 Mín 176.115 Fch 176.180 V A 176.456)\n179.566 180.161 177.783 177.188 176.594\nS Sim 103042061 -Ant..\nEsfrat.\nWIN\nPreço\n180.390\nX (-) CQtd. ComÇ\n491\nCompra\nInverter\nWorkspace\nPrego Qtd. Venda (-) C X\n176.210\n176.205\n176.200\n176.195\n176.190\n176.185\n176.180\n176.175\n176.170\n176.165\n176.160\n176.155\n176.150\n176.145\n176.140\n176.135\n176.130\n176.125\n176.120\n176.115\n176.110\nC Mercado\n09:03\n01/12/2026\nProíndidade\nR$\n15 minutos\n27,75k\nOfertas\nsão\n22.533,00\nsão - Salda\n-6.781,\n182.005\n181.670\n181.335\n181.000\n180.588\n179.7\n179.5\nBC\n01/12/2026 14:57 @\nStop Of.\nQtd\nTotal\n150\n36.078,00\n10:33\nt Trading —\n12:04\nVolume At Market\nO Ildez\n13:34\n01/12/2026\nCompr ador es\n176.320,MJ\n176.300,00\n176.280,00\n176.260,\n00\n176.240,00\n176.220,00\n176.175,00\n176.140,00\n176.120,00\n176.100,00\n176.080,00\n176.060,00\n176.040,00\n176.020,00\n176.cm,oo\n176.130\nTabela\nTotal\nSim 103042061- Ant...\nEstrat >\nPreço 79.815\nstop Of.\nc stop\nC Mercado\nCancel Ord.\nCancelar ordens\nQtd\nRes.\nRes. do Dia\nTotal\nc stop\nC Mercado\nAgr essores\nDIR\naolução no Tempo\nR$\nAgressores - Saldo\n14R\nGráfico\n01/12/2026 01/12/2026\nOrdem Original\nA Alerta de Performance 01/12/2026 5.0.4.42\n0,00\nR$ 7,00\nR$ 0,00\n100% +"
+    },
+    {
+      "sampleIndex": 2,
+      "capturedWallClock": "2026-12-01T17:58:12.961Z",
+      "valid": true,
+      "reason": null,
+      "totalNodePollMs": 13213,
+      "extractorLatencyMs": 5347,
+      "platformState": {
+        "isSimulator": true,
+        "openPositionQty": 0,
+        "hasStopProtection": false,
+        "replayDate": "01/12/2026",
+        "openPositionSide": null,
+        "hasOpenPosition": false,
+        "isReplay": false,
+        "replaySpeed": "1X",
+        "asset": "WINZ26",
+        "replayClock": "14:55",
+        "isPaused": false,
+        "accountLabel": "Simulador",
+        "accountType": "SIMULADOR",
+        "dayPnlText": "",
+        "isRealAccount": false,
+        "stopOffsetPts": 0
+      },
+      "marketData": {
+        "ema9": 0,
+        "ema21": 0,
+        "financialVolume": 0,
+        "vwapDaily": 0,
+        "vwap": 176447,
+        "atrUpper": 0,
+        "orderFlow": {
+          "domClock": "",
+          "domLastPrice": 176205,
+          "domAvailable": true,
+          "sessionSellAggressionContracts": 0,
+          "timesAndTradesRows": [],
+          "sessionTradesCount": 0,
+          "sessionBuyAggressionContracts": 0,
+          "timesAndTradesVisible": false,
+          "asks": [
+            {
+              "price": 176205,
+              "qty": 32
+            },
+            {
+              "price": 176210,
+              "qty": 227
+            },
+            {
+              "price": 176225,
+              "qty": 420
+            },
+            {
+              "price": 176230,
+              "qty": 423
+            },
+            {
+              "price": 176235,
+              "qty": 618
+            }
+          ],
+          "sessionSellAggressionPct": 0,
+          "sessionBuyAggressionPct": 0,
+          "bids": [
+            {
+              "price": 176195,
+              "qty": 183
+            },
+            {
+              "price": 176185,
+              "qty": 214
+            },
+            {
+              "price": 176180,
+              "qty": 236
+            },
+            {
+              "price": 176175,
+              "qty": 207
+            },
+            {
+              "price": 176170,
+              "qty": 191
+            },
+            {
+              "price": 176165,
+              "qty": 377
+            },
+            {
+              "price": 176160,
+              "qty": 255
+            },
+            {
+              "price": 176155,
+              "qty": 1
+            },
+            {
+              "price": 176150,
+              "qty": 378
+            },
+            {
+              "price": 176140,
+              "qty": 216
+            }
+          ]
+        },
+        "candleDeltaSaldo": 0,
+        "anchoredVwapOrigin": "01/12/2026",
+        "candleSellAggression": 0,
+        "candle": {
+          "low": 176115,
+          "close": 176205,
+          "open": 176315,
+          "high": 176320
+        },
+        "cumulativeDelta": "",
+        "candleBuyAggression": 0,
+        "ravi": 0,
+        "atrLower": 0,
+        "anchoredVwap": 176235,
+        "rsi": 0,
+        "cumulativeDeltaNumeric": 0
+      },
+      "rawLinesCount": 191,
+      "rawTextSample": "Ativo\nO WINZ26\nÚltimo\nVariação Hora\n5Min\n• WINZ265Min v, (Abr 176.315 Máx 176.320 Mín 176.115 r-ch 176.205 176.447)\nWINZ26 176.205\n-1,99%\n584,56B 53580\n(81,74k)\nS Simulador 1m42061 -Antony Nelson de Oliveira Both\nX (-) CQtd. Comg Preço Qtd. Venda (-) C X\nR$\nVWAP D\nVWAP - A partir de 01/12/2026\nVWAP M\nVWAP\n176.235\n176.230\n176.225\n176.220\n618\n423\n420\n179.566 180.160 177.782\n26.077,00\n-4.117,00\n177.187\nWINZ26@ — X\n176.593\nBC\nCD\nCD\n0111212026\n182.005\n181.670\n181.335\n181.000\n180.588\n179.7\n179.51\n15 minutos\nDescrição\nprofitpqa < Arquivo\nGráfico\n15Mn\nWINZ26\nGráfico\nExibir\nEstudos\nFerramentas Nobtias\nExibir +\n('v WINZ265Min\nEstratégias Copy Invest\nTicker PETR4\nJanela Aprenda\nAjuda p <\nFerramentas\n01/12/2026 14:55 @\np\nAtuo\núltmo\nVariação Hora\nVolume\n584.568 53580\np\nWINZ26 176.205\n-1,99% 14:58:07\n(55,20k) (81.740\n\"mulador 103042061- Antony Nelson de Oliveira\nPrego Qtd. Venda (-) C X\nWINZ265Min\nVWAP D\nVWAP - A partir de\nVWAP M\nVWAP S\nSampleVWAP [0.60]\n(Abr 176.315 Máx 176.320 Mín 176.115 Fch 176.205 V A 176.447)\n179.566 180.160 177.782 177.187 176.593\nX (-) CQtd. ComÇ\n214\n191\n216\nCompra\nInverter\nWorkspace\n182.005\n181.670\n181.335\n181.000\n180.588\n179.7\n179.5\nS Sim 103042061 -Ant..\nEsfrat.\nWIN\nPreço\n180.390\n176.235\n176.230\n176.225\n176.220\n176.215\n176.210\n176.205\n176.200\n176.195\n176.190\n176.185\n176.180\n176.175\n176.170\n176.165\n176.160\n176.155\n176.150\n176.145\n176.140\n176.135\n227\nR$\n15 minutos\nOfertas\nsão\n26.077,00\nsão - Salda\nBC\n01/12/2026 14:58 @\nStop Of.\nQtd\nTotal\n150\n36.078,00\nt Trading —\n12:04\n09:03\n01/12/2026\n10:34\nVolume At Market\nO Ildez\n13:35\n01/12/2026\nCompr ador es\n176.340,MJ\n176.320,00\n176.300,00\n176.280,00\n176.260,00\n176.240,00\n176.200,00\n176.160',00\n176.140,00\n176.120,00\n176.100,00\n176.080,00\n176.060,00\n176.040,00\n176.020,00\n176.145\nTabela\nTotal\nSim 103042061- Ant...\nEstrat >\nPreço 79.815\nstop Of.\nc stop\nC Mercado\nCancel Ord.\nCancelar ordens\nQtd\nRes.\nRes. do Dia\nGráfico\nTotal\nc stop\nC Mercado\n7,08k\nAgr essores\n-nn anR\naolução no Tempo\nR$\nC Mercado\nProíndidade\n01/12/2026 01/12/2026\nOrdem Original\nAgressores - Saldo\nA Alerta de Performance 01/12/2026 5.0.4.42\n0,00\nR$ 7,00\nR$ 0,00\n100% +"
+    },
+    {
+      "sampleIndex": 3,
+      "capturedWallClock": "2026-12-01T17:58:19.941Z",
+      "valid": true,
+      "reason": null,
+      "totalNodePollMs": 4965,
+      "extractorLatencyMs": 2968,
+      "platformState": {
+        "isSimulator": true,
+        "openPositionQty": 0,
+        "hasStopProtection": false,
+        "replayDate": "01/12/2026",
+        "openPositionSide": null,
+        "hasOpenPosition": false,
+        "isReplay": false,
+        "replaySpeed": "1X",
+        "asset": "WINZ26",
+        "replayClock": "14:55",
+        "isPaused": false,
+        "accountLabel": "Simulador",
+        "accountType": "SIMULADOR",
+        "dayPnlText": "",
+        "isRealAccount": false,
+        "stopOffsetPts": 0
+      },
+      "marketData": {
+        "ema9": 0,
+        "ema21": 0,
+        "financialVolume": 0,
+        "vwapDaily": 0,
+        "vwap": 0,
+        "atrUpper": 0,
+        "orderFlow": {
+          "domClock": "",
+          "domLastPrice": 176205,
+          "domAvailable": true,
+          "sessionSellAggressionContracts": 0,
+          "timesAndTradesRows": [],
+          "sessionTradesCount": 0,
+          "sessionBuyAggressionContracts": 0,
+          "timesAndTradesVisible": false,
+          "asks": [
+            {
+              "price": 176215,
+              "qty": 149
+            },
+            {
+              "price": 176220,
+              "qty": 282
+            },
+            {
+              "price": 176225,
+              "qty": 387
+            },
+            {
+              "price": 176235,
+              "qty": 611
+            },
+            {
+              "price": 176240,
+              "qty": 487
+            },
+            {
+              "price": 176245,
+              "qty": 525
+            },
+            {
+              "price": 176250,
+              "qty": 799
+            },
+            {
+              "price": 176260,
+              "qty": 552
+            },
+            {
+              "price": 176265,
+              "qty": 623
+            }
+          ],
+          "sessionSellAggressionPct": 0,
+          "sessionBuyAggressionPct": 0,
+          "bids": [
+            {
+              "price": 176200,
+              "qty": 1
+            },
+            {
+              "price": 176195,
+              "qty": 191
+            },
+            {
+              "price": 176190,
+              "qty": 218
+            },
+            {
+              "price": 176185,
+              "qty": 183
+            },
+            {
+              "price": 176170,
+              "qty": 195
+            }
+          ]
+        },
+        "candleDeltaSaldo": 0,
+        "anchoredVwapOrigin": "",
+        "candleSellAggression": 0,
+        "candle": {
+          "low": 176115,
+          "close": 176446,
+          "open": 176315,
+          "high": 176446
+        },
+        "cumulativeDelta": "",
+        "candleBuyAggression": 0,
+        "ravi": 0,
+        "atrLower": 0,
+        "anchoredVwap": 0,
+        "rsi": 0,
+        "cumulativeDeltaNumeric": 0
+      },
+      "rawLinesCount": 196,
+      "rawTextSample": "Ativo\nO WINZ26\nÚltimo\nVariação Hora\nWINZ26 5Min\n• WINZ265Min v, (Abr 176.315 Máx 176.320 Mín 176.115 Fch 176.446)\nWINZ26 176.205\n-1,99%\n584,66B 53588\n(81,91k)\nS Simulador 1m42061 -Antony Nelson de Oliveira Both\nX (-) CQtd. Comg Preço Qtd. Venda (-) C X\nR$\n176.265\n176.260\n176.255\n176.250\n623\n552\n799\nVWAP D\nVWAP - A partir de 01/12/2026\nVWAP M\nVWAP\nSampleVWAP [0.60)\n179.565 180.160 177.782 177.187 176.592\nsão - Çompiá\n27.245,00\nBC\nCD\nCD\n0111212026\niOZ.3*U\n182.005\n181.670\n181.335\n181.000\n180.588\n179.7\n179.51\n15 minutos Descrição\n, -3.505,00\nprofitpqa < Arquivo\nGráfico\n15Mn\nGrafico\nGráfico\nExibir\nEstudos\nFerramentas Nobtias\nExibir +\n('v WINZ265Min\nEstratégias Copy Invest\nTicker PETR4\nJanela Aprenda\nAjuda p <\nFerramentas\nWINZ26\núltmo\n01/12/2026 14:55 @\np\nAtuo\nVariação Hora\nVolume\n584sB 53588\np\nWINZ26 176.205\n-1,99% 14:58:17\n(81.910\n\"mulador 103042061- Antony Nelson de Oliveira\nPrego Qtd. Venda (-) C X\nWINZ265Min\nVWAP D\nVWAP - A partir de\nVWAP M\nVWAP S\nSampleVWAP [0.60]\n251,48k\n(Abr 176.315 Máx 176.320 Mín 176.115 Fch 176.210 V A 176.446)\n179.565 180.160 177.782 177.187 176.592\nX (-) CQtd. ComÇ\n214\n191\nCompra\nInverter\nWorkspace\n182.005\n181.670\n181.335\n181.000\n180.588\n179.7\n179.5\nS Sim 103042061 -Ant..\nEsfrat.\nWIN\nPreço\n180.390\n176.265\n176.260\n176.255\n176.250\n176.245\n176.240\n176.235\n176.230\n176.225\n176.220\n176.215\n176.210\n176.205\n176. MM)\n176.195\n176.190\n176.185\n176.180\n176.175\n176.170\n176.165\nR$\n15 minutos\n21,30k\nOfertas\nsão\n27.245,00\nsão - Salda\n3.505,\nBC\n01/12/2026 14:58 @\nStop Of.\nQtd\nTotal\n150\n36.078,00\n611\n149\nt Trading —\n12:04\nVolume At Market\nO Ildez\n13:35\n01/12/2026\nCompr ador es\n176.360,00\n176.340,00\n176.320,00\n176.3U\n00\n176.280,00\n176.260,00\n176.240,00\n176.205,00\n176.180,00\n176.160,00\n176.140,00\n176.120,00\n176.1U00\n176.080,00\n176.060,00\n176.040,00\n176.170\nTabela\nTotal\nSim 103042061- Ant...\nEstrat >\nPreço 79.815\nstop Of.\nc stop\nC Mercado\nCancel Ord.\nCancelar ordens\nQtd\nRes.\nRes. do Dia\n10:34\nTotal\nc stop\nC Mercado\nAgressores\n-nn RIR\naolução no Tempo\nR$\nC Mercado\nProíndidade\n09:03\n01/12/2026\nAgressores - Saldo\nona\nGráfico\n01/12/2026 01/12/2026\nOrdem Original\nA Alertadeperformance 01/12/2026 5.0.4.42\n0,00\nR$ 7,00\nR$ 0,00\n100% +"
+    }
+  ],
+  "multitemporalAudit": {
+    "ativo": "WIN",
+    "live1mAudit": {
+      "label": "1M_BASE",
+      "count": 99,
+      "closedCount": 98,
+      "formingCount": 1,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "intradayGaps": 3,
+      "firstTime": "2026-12-01T13:08:00.000Z",
+      "lastTime": "2026-12-01T17:58:00.000Z",
+      "lastCandle": {
+        "minuteStart": 1796147880000,
+        "time": "2026-12-01T17:58:00.000Z",
+        "timestamp": 1796147880000,
+        "open": 176205,
+        "high": 176446,
+        "low": 176205,
+        "close": 176446,
+        "volume": 0,
+        "buyerVolume": 0,
+        "sellerVolume": 0,
+        "volumeAvailable": false,
+        "openCumDelta": 0,
+        "openFinVol": 0,
+        "cumDelta": 0,
+        "ticks": 2,
+        "isClosed": false,
+        "source": "LIVE_FEED_TORO_OCR",
+        "candleDelta": 0
+      }
+    },
+    "context15mAudit": {
+      "label": "15M",
+      "count": 9,
+      "closedCount": 8,
+      "formingCount": 1,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "intradayGaps": 1,
+      "firstTime": "2026-12-01T13:00:00.000Z",
+      "lastTime": "2026-12-01T17:45:00.000Z",
+      "lastCandle": {
+        "time": "2026-12-01T17:45:00.000Z",
+        "open": 176265,
+        "high": 176456,
+        "low": 176205,
+        "close": 176446,
+        "volume": 0,
+        "buyerVolume": 0,
+        "sellerVolume": 0,
+        "delta": 0,
+        "barsCount": 3,
+        "isClosed": false,
+        "isProvisional": true
+      }
+    },
+    "decision5mAudit": {
+      "label": "5M",
+      "count": 22,
+      "closedCount": 21,
+      "formingCount": 1,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "intradayGaps": 1,
+      "firstTime": "2026-12-01T13:05:00.000Z",
+      "lastTime": "2026-12-01T17:55:00.000Z",
+      "lastCandle": {
+        "time": "2026-12-01T17:55:00.000Z",
+        "open": 176265,
+        "high": 176456,
+        "low": 176205,
+        "close": 176446,
+        "volume": 0,
+        "buyerVolume": 0,
+        "sellerVolume": 0,
+        "delta": 0,
+        "barsCount": 3,
+        "isClosed": false,
+        "isProvisional": true
+      }
+    },
+    "trigger2mAudit": {
+      "label": "2M",
+      "count": 51,
+      "closedCount": 50,
+      "formingCount": 1,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "intradayGaps": 2,
+      "firstTime": "2026-12-01T13:08:00.000Z",
+      "lastTime": "2026-12-01T17:58:00.000Z",
+      "lastCandle": {
+        "time": "2026-12-01T17:58:00.000Z",
+        "open": 176205,
+        "high": 176446,
+        "low": 176205,
+        "close": 176446,
+        "volume": 0,
+        "buyerVolume": 0,
+        "sellerVolume": 0,
+        "delta": 0,
+        "barsCount": 1,
+        "isClosed": false,
+        "isProvisional": true
+      }
+    }
+  },
+  "sixCoresAudit": {
+    "core1_quantitative": {
+      "strategyTriggered": false,
+      "strategyReason": "Nenhum setup atingiu as condições exatas de gatilho.",
+      "confluenceScore5m": 35,
+      "contextualVerdict": {
+        "summary": "Classificação: COMPRA_MODERADA | Score Técnico: 52% | Probabilidade Estatística: 52%.",
+        "executionStatus": "ORDEM BLOQUEADA: Probabilidade empírica real (52%) inferior ao filtro de 55%. Proteção patrimonial ativa."
+      }
+    },
+    "core2_machineLearning": {
+      "available": false,
+      "calibratedProbabilityPct": null,
+      "explanation": null
+    },
+    "core3_reinforcementLearning": {
+      "stateKey": "WIN|STRAT_CONFLUENCIA_TECNICA|CONSOLIDACAO_LATERAL|BUY|ATR_NORMAL",
+      "recommendedAction": "EXECUTE_IF_CALIBRATED",
+      "vetoEntry": false,
+      "qExecute": 0.9875,
+      "qAbstain": 0,
+      "visits": 2,
+      "policyStatus": "AMOSTRA_RL_EM_FORMACAO"
+    },
+    "core4_microstructure": {
+      "eventOrderFlowAvailable": true,
+      "metricsAvailability": {
+        "timesAndTrades": {
+          "availability": "INDISPONIVEL_JANELA_COBERTA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "aggression": {
+          "availability": "INDISPONIVEL_NA_TELA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "delta": {
+          "availability": "INDISPONIVEL_NA_TELA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "footprintCluster": {
+          "availability": "INDISPONIVEL_SEM_FLUXO_INCREMENTAL",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "volumeByPrice": {
+          "availability": "INDISPONIVEL_SEM_FLUXO_INCREMENTAL",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "dom": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "bidAskImbalance": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "orderFlowImbalanceOFI": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "microprice": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "tradeVelocity": {
+          "availability": "INDISPONIVEL_SEM_DELTA_TEMPORAL",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "tradeSizeDistribution": {
+          "availability": "INDISPONIVEL_NA_TELA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "largeTradeDetection": {
+          "availability": "INDISPONIVEL_NA_TELA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "liquiditySweeps": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "replenishment": {
+          "availability": "INDISPONIVEL_REQUER_DOM_E_AGRESSAO",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "absorption": {
+          "availability": "INDISPONIVEL_REQUER_DOM_E_AGRESSAO",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "exhaustion": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_DOM_E_BANDAS",
+          "hasValue": true
+        },
+        "spreadDynamics": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "queueDynamics": {
+          "availability": "DISPONIVEL",
+          "origin": "PROFIT_SUPERDOM_OCR",
+          "hasValue": true
+        },
+        "priceImpact": {
+          "availability": "PARCIAL",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "volumeProfileReal": {
+          "availability": "INDISPONIVEL_SEM_NIVEIS_REAIS_SUFICIENTES",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        }
+      },
+      "complementaryAvailability": {
+        "anchoredVwap": {
+          "availability": "INDISPONIVEL_NA_TELA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "openingRange": {
+          "availability": "INDISPONIVEL_SEM_BARRAS_09H00_09H15",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "initialBalance": {
+          "availability": "INDISPONIVEL_SEM_JANELA_09H_10H",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "previousDayHighLow": {
+          "availability": "INDISPONIVEL_SEM_SESSAO_ANTERIOR",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "overnightHighLow": {
+          "availability": "INDISPONIVEL_SEM_SESSAO_ANTERIOR",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "atrPercentile": {
+          "availability": "INDISPONIVEL_HISTORICO_5M_CURTO",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "realizedVolatility": {
+          "availability": "DISPONIVEL",
+          "origin": "CANDLES_5M_B3",
+          "hasValue": true
+        },
+        "volumeRelativeToTime": {
+          "availability": "INDISPONIVEL_REQUER_MULTI_SESSAO_COM_VOLUME",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "vwapSlope": {
+          "availability": "INDISPONIVEL_AMOSTRA_VWAP_CURTA",
+          "origin": "INDISPONIVEL",
+          "hasValue": false
+        },
+        "keltnerChannels": {
+          "availability": "DISPONIVEL",
+          "origin": "CANDLES_5M_B3",
+          "hasValue": true
+        }
+      }
+    },
+    "core5_macroAndNews": {
+      "macroLockout": false,
+      "winBias": 58,
+      "wdoBias": 0,
+      "intermarketAssets": [],
+      "yieldCurve": null
+    },
+    "core6_riskAndSurveillance": {
+      "environmentValidation": {
+        "selectedEnvironment": "SIMULATION",
+        "detectedEnvironment": "SIMULATION",
+        "confidence": "ALTA",
+        "status": "CONFIRMADO",
+        "canExecute": true,
+        "evidence": [
+          "Marcador de simulador encontrado na tela (/\\bSimulador\\b/i)."
+        ],
+        "platformReplay": false,
+        "message": "Ambiente SIMULATION confirmado na plataforma (confiança ALTA).",
+        "validatedAt": "2026-12-01T17:58:21.113Z"
+      },
+      "currentPositionInternal": null,
+      "cooldownActive": false,
+      "circuitBreakerTripped": false,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT"
+    }
+  }
+}
