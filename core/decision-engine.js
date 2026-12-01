@@ -18,6 +18,9 @@
 const fs = require('fs');
 const path = require('path');
 const EventEmitter = require('events');
+const infra = require('./infrastructure-resilience');
+const aiGovernance = require('./ai-governance-registry');
+const agentLearningMemory = require('./agent-learning-memory');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const HYPOTHESIS_LOG_FILE = path.join(DATA_DIR, 'decision-hypotheses.json');
@@ -32,11 +35,8 @@ class DecisionEngine extends EventEmitter {
 
   loadHypotheses() {
     try {
-      if (fs.existsSync(HYPOTHESIS_LOG_FILE)) {
-        const raw = fs.readFileSync(HYPOTHESIS_LOG_FILE, 'utf8');
-        const data = JSON.parse(raw);
-        if (Array.isArray(data)) return data.slice(-500);
-      }
+      const res = infra.readVerifiedJson(HYPOTHESIS_LOG_FILE, []);
+      if (Array.isArray(res.data)) return res.data.slice(-500);
     } catch {
       // Leitura defensiva
     }
@@ -45,7 +45,7 @@ class DecisionEngine extends EventEmitter {
 
   saveHypotheses() {
     try {
-      fs.writeFileSync(HYPOTHESIS_LOG_FILE, JSON.stringify(this.hypothesesAudit.slice(-500), null, 2), 'utf8');
+      infra.writeAtomicJson(HYPOTHESIS_LOG_FILE, this.hypothesesAudit.slice(-500), true);
     } catch (err) {
       console.error('[DecisionEngine] Erro ao salvar log de hipóteses:', err.message);
     }
@@ -286,6 +286,27 @@ class DecisionEngine extends EventEmitter {
       marketRegime
     });
 
+    // Avaliação de Política RL Contextual e Explicabilidade ML
+    const dirSign = candidateDirection === 'COMPRA' ? 1 : (candidateDirection === 'VENDA' ? -1 : 0);
+    const refVwap = vwapData.status === 'OK' ? vwapData.vwap : (pi.vwap || currentPrice);
+    const mlPrediction = aiGovernance.predictWithExplanation('B3_5M_DIRECTIONAL', {
+      vwapDistNorm: ((currentPrice - refVwap) * dirSign) / 100,
+      emaSpreadNorm: emaTrend5m === 'ALTA' ? dirSign : (emaTrend5m === 'BAIXA' ? -dirSign : 0),
+      rsiDirectional: dirSign === 1 ? (rsi9 - 50) / 20 : (50 - rsi9) / 20,
+      raviStrength: ravi.status === 'OK' ? ravi.value : (pi.ravi || 0),
+      flowAlignment: dirSign === 1 ? (aggressionRatio - 50) / 20 : (50 - aggressionRatio) / 20
+    });
+
+    const rlEvaluation = candidateDirection !== 'SEM_ENTRADA'
+      ? agentLearningMemory.evaluateRlAction({
+          ativo,
+          strategyId: setupId,
+          regime: marketRegime,
+          side: candidateDirection === 'COMPRA' ? 'BUY' : 'SELL',
+          volRange: 'ATR_NORMAL'
+        })
+      : null;
+
     const reasons = [];
     let isApproved = false;
     let finalDecision = 'SEM_ENTRADA';
@@ -309,6 +330,9 @@ class DecisionEngine extends EventEmitter {
     } else if (!probEval.approved && !probEval.isAuthorized) {
       status = probEval.status || 'PROBABILIDADE_INSUFICIENTE';
       reasons.push(probEval.reason || `Probabilidade calibrada (${probEval.calibratedProbability || 'N/A'}%) não atinge limiar de ${effectiveThreshold}%.`);
+    } else if (rlEvaluation && rlEvaluation.vetoEntry) {
+      status = 'VETO_POLITICA_RL';
+      reasons.push(`Política RL vetou entrada no estado [${rlEvaluation.stateKey}] por expectativa negativa observada (Q=${rlEvaluation.qExecute}).`);
     } else if (missingData.length >= 3) {
       status = 'DADOS_INSUFICIENTES';
       reasons.push(`Confiança degradada por excesso de dados ausentes (${missingData.join(', ')}).`);
@@ -344,6 +368,8 @@ class DecisionEngine extends EventEmitter {
       sampleSize_N: probEval.sampleSize_N || 0,
       brierScore: probEval.brierScore || null,
       calibrationQuality: probEval.calibrationQuality || 'DADOS_INSUFICIENTES',
+      mlGovernance: mlPrediction,
+      rlEvaluation,
       strategyResponsible: strategyName,
       reasons,
       minThresholdRequired: effectiveThreshold,

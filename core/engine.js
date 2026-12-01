@@ -33,6 +33,10 @@ const safetyWatchdog = require('./safety-watchdog');
 const environmentManager = require('./environment-manager');
 const liveMarketFeed = require('./live-market-feed');
 const executionRouter = require('./execution-router');
+const institutionalOmsEms = require('./institutional-oms-ems');
+const aiGovernanceRegistry = require('./ai-governance-registry');
+const intermarketIntelligence = require('./intermarket-intelligence');
+const infrastructureResilience = require('./infrastructure-resilience');
 
 class TradingEngine extends EventEmitter {
   constructor() {
@@ -128,6 +132,12 @@ class TradingEngine extends EventEmitter {
       
       strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
       safetyWatchdog.registerTradeOutcome(trade);
+      if (this.lastExecution && this.lastExecution.clOrdId) {
+        institutionalOmsEms.markClosed(this.lastExecution.clOrdId, trade.exitPrice, trade.closeReason);
+      }
+      if (trade.predictedScenario && trade.predictedScenario.estimatedProbability) {
+        aiGovernanceRegistry.recordPredictionOutcome('B3_5M_DIRECTIONAL', trade.predictedScenario.estimatedProbability, trade.isWin);
+      }
 
       // Loop de Aprendizado Adaptativo Real Pós-Trade
       const lesson = agentLearningMemory.learnFromClosedTrade(trade);
@@ -373,9 +383,13 @@ class TradingEngine extends EventEmitter {
    * Executa a análise de 1 ciclo de mercado (LIVE/SIMULATION: feed atual | REPLAY: histórico isolado)
    */
   async executeTick() {
+    const cycleStartMs = Date.now();
     safetyWatchdog.heartbeat();
 
     const hasMarketData = await this.acquireMarketData();
+    if (this.isLiveData() && liveMarketFeed.lastLatencyMs > 0) {
+      infrastructureResilience.recordLatency('feedPollMs', liveMarketFeed.lastLatencyMs);
+    }
     if (!hasMarketData) {
       this.emit('tick_processed', this.getState());
       return;
@@ -516,6 +530,18 @@ class TradingEngine extends EventEmitter {
       });
     }
 
+    this.lastIntermarket = intermarketIntelligence.analyzeWinWdoDynamics(
+      liveMarketFeed.getCandles('WIN'),
+      liveMarketFeed.getCandles('WDO'),
+      macroReport
+    );
+    agentLearningMemory.publishSharedContext('macro', { winBias: macroReport.winBias, wdoBias: macroReport.wdoBias, isEventLockout: macroReport.isEventLockout });
+    agentLearningMemory.publishSharedContext('intermarket', { regime: this.lastIntermarket.regime, correlations: this.lastIntermarket.correlations });
+    agentLearningMemory.publishSharedContext('risk', riskManager.getTelemetryStats());
+    agentLearningMemory.publishSharedContext('omsTca', institutionalOmsEms.getSummary());
+    agentLearningMemory.publishSharedContext('aiGovernance', aiGovernanceRegistry.getGovernanceSummary());
+    infrastructureResilience.recordLatency('decisionCycleMs', Date.now() - cycleStartMs);
+
     this.emit('tick_processed', this.getState());
   }
 
@@ -622,6 +648,16 @@ class TradingEngine extends EventEmitter {
       strategyStatus: strategyManager.getStatus(),
       probabilityFilter: probabilityFilterManager.getState(),
       learningState: agentLearningMemory.getDashboardData(),
+      institutionalGrade: {
+        omsEms: institutionalOmsEms.getSummary(),
+        aiGovernance: aiGovernanceRegistry.getGovernanceSummary(),
+        intermarket: this.lastIntermarket || intermarketIntelligence.analyzeWinWdoDynamics(
+          liveMarketFeed.getCandles('WIN'),
+          liveMarketFeed.getCandles('WDO'),
+          macroRadar.getReport()
+        ),
+        observability: infrastructureResilience.getObservabilityReport()
+      },
       auditLogs: this.auditLogs.slice(0, 50),
       timestamp: new Date().toISOString()
     };

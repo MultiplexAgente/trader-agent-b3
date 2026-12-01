@@ -39,6 +39,8 @@ class ExecutionRouter {
   get feed() { return this.deps.feed || require('./live-market-feed'); }
   get environment() { return this.deps.environment || require('./environment-manager'); }
   get watchdog() { return this.deps.watchdog || require('./safety-watchdog'); }
+  get oms() { return this.deps.oms || require('./institutional-oms-ems'); }
+  get infra() { return this.deps.infra || require('./infrastructure-resilience'); }
   get confirmDelayMs() { return this.deps.confirmDelayMs !== undefined ? this.deps.confirmDelayMs : 1500; }
 
   loadLog() {
@@ -125,16 +127,46 @@ class ExecutionRouter {
       return entry;
     }
 
+    // Registro e controles pré-negociação no OMS/EMS institucional
+    const livePrice = (this.feed.lastPrice && this.feed.lastPrice[ativo]) || signal.price;
+    const omsOrder = this.oms.createOrder({
+      ativo,
+      side: signal.side,
+      quantity: contracts,
+      decisionPrice: signal.price,
+      arrivalPrice: livePrice,
+      strategyId: signal.strategyId,
+      environment: this.environment.getSelectedEnvironment(),
+      maxApprovedContracts: contracts
+    });
+
+    if (omsOrder.status === 'REJECTED') {
+      const entry = {
+        ...base,
+        clOrdId: omsOrder.clOrdId,
+        dispatched: false,
+        status: 'BLOQUEIO_PRE_TRADE_OMS',
+        reason: omsOrder.preTradeCheck.violations.join(' | ')
+      };
+      this.record(entry);
+      return entry;
+    }
+
+    this.oms.markRouted(omsOrder.clOrdId, `Enviada via Win32 Bridge (${omsOrder.emsPlan.algorithm})`);
+    const t0 = Date.now();
     let platformResult;
     try {
       platformResult = signal.side === 'BUY'
         ? await this.bridge.buyMarket(contracts, ativo)
         : await this.bridge.sellMarket(contracts, ativo);
     } catch (err) {
-      const entry = { ...base, dispatched: false, status: 'FALHA_ENVIO', reason: err.message, environmentValidation: pf.validation };
+      this.oms.transition(omsOrder.clOrdId, 'REJECTED', err.message);
+      const entry = { ...base, clOrdId: omsOrder.clOrdId, dispatched: false, status: 'FALHA_ENVIO', reason: err.message, environmentValidation: pf.validation };
       this.record(entry);
       return entry;
     }
+    const dispatchLatencyMs = Date.now() - t0;
+    this.infra.recordLatency('orderDispatchMs', dispatchLatencyMs);
 
     const keystrokeOk = !!(platformResult && (platformResult.result ? platformResult.result.success : platformResult.success));
 
@@ -146,8 +178,23 @@ class ExecutionRouter {
       confirmation = this.detectPosition(this.feed.lastSnapshot);
     } catch { /* leitura de confirmação falhou */ }
 
+    const fillPx = (this.feed.lastPrice && this.feed.lastPrice[ativo]) || livePrice;
+    if (keystrokeOk) {
+      this.oms.recordFill(omsOrder.clOrdId, {
+        fillQty: contracts,
+        fillPrice: fillPx,
+        latencyMs: dispatchLatencyMs,
+        venueConfirmed: !!confirmation.found
+      });
+    } else {
+      this.oms.transition(omsOrder.clOrdId, 'REJECTED', 'Falha de acionamento na ponte Win32');
+    }
+
     const entry = {
       ...base,
+      clOrdId: omsOrder.clOrdId,
+      emsAlgorithm: omsOrder.emsPlan ? omsOrder.emsPlan.algorithm : 'MARKET_IMMEDIATE',
+      tca: omsOrder.tca || null,
       dispatched: keystrokeOk,
       status: !keystrokeOk ? 'FALHA_ENVIO' : (confirmation.found ? 'EXECUCAO_CONFIRMADA' : 'ENVIADA_NAO_CONFIRMADA'),
       executionConfirmed: !!confirmation.found,

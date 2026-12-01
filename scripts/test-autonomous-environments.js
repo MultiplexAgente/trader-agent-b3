@@ -19,6 +19,7 @@ const { execSync } = require('child_process');
 const { EnvironmentManager } = require('../core/environment-manager');
 const { LiveMarketFeed } = require('../core/live-market-feed');
 const { ExecutionRouter } = require('../core/execution-router');
+const { InstitutionalOmsEms } = require('../core/institutional-oms-ems');
 const safetyWatchdog = require('../core/safety-watchdog');
 const strategyManager = require('../core/strategy-manager');
 const riskManager = require('../core/risk-manager');
@@ -80,8 +81,13 @@ async function runTest(name, fn) {
     assert.strictEqual(v1.status, 'CONFIRMADO');
     assert.strictEqual(v1.canExecute, true);
 
-    // Usuário seleciona REAL mas plataforma segue em Simulador -> DIVERGENTE, seleção preservada em REAL
+    // Usuário seleciona REAL: com trava de dev ativa bloqueia; ao liberar trava em teste isolado valida divergência/confirmação
     env.setEnvironment('REAL', 'USUARIO');
+    const vDevLock = env.validate(simSnap);
+    assert.strictEqual(vDevLock.canExecute, false);
+    assert.strictEqual(vDevLock.status, 'CONTA_REAL_DESABILITADA_EM_DEV');
+
+    env.setRealAccountDevLock(false, 'USUARIO');
     const v2 = env.validate(simSnap);
     assert.strictEqual(v2.status, 'DIVERGENTE');
     assert.strictEqual(v2.canExecute, false);
@@ -153,7 +159,7 @@ async function runTest(name, fn) {
     const env = new EnvironmentManager(tmpConfig);
     env.setEnvironment('SIMULATION', 'USUARIO');
     const feed = new LiveMarketFeed({ extractor: async () => ({ success: false }) });
-    const router = new ExecutionRouter({ bridge: mockBridge, feed, environment: env, watchdog: safetyWatchdog, confirmDelayMs: 0, disablePersistence: true });
+    const router = new ExecutionRouter({ bridge: mockBridge, feed, environment: env, watchdog: safetyWatchdog, oms: new InstitutionalOmsEms({ disablePersistence: true }), confirmDelayMs: 0, disablePersistence: true });
 
     const r = await router.dispatch({
       signal: { ativo: 'WIN', side: 'BUY', price: 171000, strategyId: 'VWAP_PULLBACK' },
@@ -192,7 +198,7 @@ async function runTest(name, fn) {
       buyMarket: async (qty, ativo) => { orderSent = { qty, ativo, side: 'BUY' }; return { result: { success: true } }; },
       sellMarket: async () => ({ result: { success: true } })
     };
-    const router = new ExecutionRouter({ bridge: mockBridge, feed, environment: env, watchdog: safetyWatchdog, confirmDelayMs: 0, disablePersistence: true });
+    const router = new ExecutionRouter({ bridge: mockBridge, feed, environment: env, watchdog: safetyWatchdog, oms: new InstitutionalOmsEms({ disablePersistence: true }), confirmDelayMs: 0, disablePersistence: true });
 
     const exec = await router.dispatch({
       signal: { ativo: 'WIN', side: 'BUY', price: 171100, strategyId: 'VWAP_PULLBACK' },
@@ -208,6 +214,7 @@ async function runTest(name, fn) {
   await runTest('Fluxo completo em REAL opera com a mesma autonomia quando conta REAL está ativa na plataforma', async () => {
     safetyWatchdog.resetDailyMetrics();
     const env = new EnvironmentManager(tmpConfig);
+    env.setRealAccountDevLock(false, 'USUARIO');
     env.setEnvironment('REAL', 'USUARIO');
     env.setApprovedContracts(2, 'USUARIO');
 
@@ -232,7 +239,7 @@ async function runTest(name, fn) {
       buyMarket: async () => ({ result: { success: true } }),
       sellMarket: async (qty, ativo) => { orderSent = { qty, ativo, side: 'SELL' }; return { result: { success: true } }; }
     };
-    const router = new ExecutionRouter({ bridge: mockBridge, feed, environment: env, watchdog: safetyWatchdog, confirmDelayMs: 0, disablePersistence: true });
+    const router = new ExecutionRouter({ bridge: mockBridge, feed, environment: env, watchdog: safetyWatchdog, oms: new InstitutionalOmsEms({ disablePersistence: true }), confirmDelayMs: 0, disablePersistence: true });
 
     const exec = await router.dispatch({
       signal: { ativo: 'WIN', side: 'SELL', price: 171000, strategyId: 'BREAKOUT_5M' },

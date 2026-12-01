@@ -54,6 +54,7 @@ class EnvironmentManager extends EventEmitter {
       selectedEnvironment: 'SIMULATION',
       engineMode: 'SIMULATION',
       approvedContracts: 1,
+      realAccountDevLock: true,
       updatedAt: null,
       updatedBy: null,
       history: []
@@ -199,12 +200,37 @@ class EnvironmentManager extends EventEmitter {
     return { detected: 'REAL', confidence: 'MEDIA', evidence };
   }
 
+  setRealAccountDevLock(locked, source = 'USUARIO') {
+    if (source !== 'USUARIO') {
+      return { success: false, reason: 'Somente o usuário pode alterar a trava de desenvolvimento da conta real.' };
+    }
+    this.state.realAccountDevLock = Boolean(locked);
+    this.state.updatedAt = new Date().toISOString();
+    this.save();
+    return { success: true, realAccountDevLock: this.state.realAccountDevLock };
+  }
+
   /**
    * Valida se o ambiente da plataforma corresponde ao selecionado pelo usuário.
-   * Nunca altera a seleção. Retorna canExecute=false em divergência ou sem evidência.
+   * Nunca altera a seleção. Retorna canExecute=false em divergência, sem evidência, ou se trava de dev estiver ativa para REAL.
    */
   validate(snapshot) {
     const selected = this.state.selectedEnvironment;
+    if (selected === 'REAL' && this.state.realAccountDevLock) {
+      const lockedRes = {
+        selectedEnvironment: selected,
+        detectedEnvironment: 'BLOQUEIO_DEV_ATIVO',
+        confidence: 'ALTA',
+        status: 'CONTA_REAL_DESABILITADA_EM_DEV',
+        canExecute: false,
+        evidence: ['Trava de segurança de desenvolvimento/testes ativa (realAccountDevLock=true).'],
+        platformReplay: false,
+        message: 'Capacidade REAL preservada na arquitetura, porém desabilitada durante desenvolvimento/testes.',
+        validatedAt: new Date().toISOString()
+      };
+      this.lastValidation = lockedRes;
+      return lockedRes;
+    }
     const cls = this.classifyPlatformAccount(snapshot);
     let status;
     if (cls.detected === 'INDETERMINADO') status = 'INDETERMINADO';

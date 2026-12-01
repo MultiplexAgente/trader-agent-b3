@@ -2,7 +2,8 @@
   "selectedEnvironment": "SIMULATION",
   "engineMode": "SIMULATION",
   "approvedContracts": 1,
-  "updatedAt": "2026-11-30T19:06:05.774Z",
+  "realAccountDevLock": true,
+  "updatedAt": "2026-12-01T13:06:59.587Z",
   "updatedBy": "USUARIO",
   "history": [
     {
@@ -160,6 +161,96 @@
       "from": 1,
       "to": 1,
       "at": "2026-11-30T19:06:05.774Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-11-30T19:07:15.289Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:01:39.928Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T13:01:39.929Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:01:39.931Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T13:01:39.933Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:02:31.281Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T13:02:31.282Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:02:31.282Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T13:02:31.284Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:02:32.249Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "REAL",
+      "at": "2026-12-01T13:02:32.254Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "REAL",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:02:32.256Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T13:02:32.258Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T13:06:59.578Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T13:06:59.586Z"
     }
   ]
 }

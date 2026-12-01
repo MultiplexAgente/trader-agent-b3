@@ -1,165 +1,5 @@
 [
   {
-    "id": "sig-WDO-569",
-    "timestamp": "2026-11-23T13:05:00.000Z",
-    "ativo": "WDO",
-    "side": "BUY",
-    "price": 5622.5,
-    "confluencesCount": 4,
-    "probability": 77,
-    "filterThreshold": 85,
-    "executed": false,
-    "rejectionReason": "Probabilidade empírica (77%) abaixo do filtro exigido de 85%",
-    "indicators": {
-      "adx15m": {
-        "adx": 20,
-        "plusDI": 20,
-        "minusDI": 20,
-        "trend": "NEUTRA"
-      },
-      "vp15m": {
-        "poc": 5622,
-        "vah": 5625,
-        "val": 5585,
-        "totalVolume": 24881
-      },
-      "vwap15m": 5598,
-      "ema9_5m": 5622,
-      "ema21_5m": 5616,
-      "rsi5m": 73,
-      "atr5m": 4,
-      "candleDelta2m": -29,
-      "cumDelta": 5772,
-      "aggressionRatio": 50
-    },
-    "riskPlan": {
-      "stopLoss": 5618.5,
-      "takeProfit": 5629.5,
-      "stopPoints": 4,
-      "targetPoints": 7
-    }
-  },
-  {
-    "id": "sig-WDO-571",
-    "timestamp": "2026-11-23T13:07:00.000Z",
-    "ativo": "WDO",
-    "side": "BUY",
-    "price": 5622.5,
-    "confluencesCount": 4,
-    "probability": 77,
-    "filterThreshold": 85,
-    "executed": false,
-    "rejectionReason": "Probabilidade empírica (77%) abaixo do filtro exigido de 85%",
-    "indicators": {
-      "adx15m": {
-        "adx": 20,
-        "plusDI": 20,
-        "minusDI": 20,
-        "trend": "NEUTRA"
-      },
-      "vp15m": {
-        "poc": 5621,
-        "vah": 5625,
-        "val": 5586,
-        "totalVolume": 24568
-      },
-      "vwap15m": 5599,
-      "ema9_5m": 5622,
-      "ema21_5m": 5616,
-      "rsi5m": 73,
-      "atr5m": 4,
-      "candleDelta2m": -13,
-      "cumDelta": 5759,
-      "aggressionRatio": 58.9
-    },
-    "riskPlan": {
-      "stopLoss": 5617.5,
-      "takeProfit": 5630.5,
-      "stopPoints": 5,
-      "targetPoints": 8
-    }
-  },
-  {
-    "id": "sig-WDO-572",
-    "timestamp": "2026-11-23T13:08:00.000Z",
-    "ativo": "WDO",
-    "side": "BUY",
-    "price": 5623,
-    "confluencesCount": 5,
-    "probability": 81.5,
-    "filterThreshold": 85,
-    "executed": false,
-    "rejectionReason": "Probabilidade empírica (81.5%) abaixo do filtro exigido de 85%",
-    "indicators": {
-      "adx15m": {
-        "adx": 20,
-        "plusDI": 20,
-        "minusDI": 20,
-        "trend": "NEUTRA"
-      },
-      "vp15m": {
-        "poc": 5621,
-        "vah": 5625,
-        "val": 5586,
-        "totalVolume": 24384
-      },
-      "vwap15m": 5600,
-      "ema9_5m": 5622,
-      "ema21_5m": 5616,
-      "rsi5m": 74,
-      "atr5m": 4,
-      "candleDelta2m": 14,
-      "cumDelta": 5773,
-      "aggressionRatio": 59
-    },
-    "riskPlan": {
-      "stopLoss": 5618,
-      "takeProfit": 5631,
-      "stopPoints": 5,
-      "targetPoints": 8
-    }
-  },
-  {
-    "id": "sig-WDO-573",
-    "timestamp": "2026-11-23T13:09:00.000Z",
-    "ativo": "WDO",
-    "side": "BUY",
-    "price": 5623.5,
-    "confluencesCount": 4,
-    "probability": 77,
-    "filterThreshold": 85,
-    "executed": false,
-    "rejectionReason": "Probabilidade empírica (77%) abaixo do filtro exigido de 85%",
-    "indicators": {
-      "adx15m": {
-        "adx": 20,
-        "plusDI": 20,
-        "minusDI": 20,
-        "trend": "NEUTRA"
-      },
-      "vp15m": {
-        "poc": 5621,
-        "vah": 5625,
-        "val": 5587,
-        "totalVolume": 24298
-      },
-      "vwap15m": 5600,
-      "ema9_5m": 5622,
-      "ema21_5m": 5616,
-      "rsi5m": 75,
-      "atr5m": 4,
-      "candleDelta2m": 35,
-      "cumDelta": 5794,
-      "aggressionRatio": 59.3
-    },
-    "riskPlan": {
-      "stopLoss": 5618.5,
-      "takeProfit": 5631.5,
-      "stopPoints": 5,
-      "targetPoints": 8
-    }
-  },
-  {
     "id": "sig-WDO-574",
     "timestamp": "2026-11-23T13:10:00.000Z",
     "ativo": "WDO",
@@ -40270,6 +40110,248 @@
   {
     "id": "sig-1796040163781-654",
     "timestamp": "2026-11-30T12:02:43.781Z",
+    "ativo": "WIN",
+    "price": 128000,
+    "decision": "AGUARDAR",
+    "side": "BUY",
+    "technicalConfluenceScore": 29,
+    "historicalWinRate": null,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize": 0,
+    "calibrationStatus": "DADOS_INSUFICIENTES",
+    "minThresholdRequired": 55,
+    "isAuthorized": false,
+    "executed": false,
+    "orderLifecycleState": "SIGNAL_DETECTED",
+    "blockReason": "Evidência estatística insuficiente para o setup [STAT_ENGINE_BUY] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
+    "indicators": {
+      "adx15m": {
+        "status": "DADOS_INSUFICIENTES",
+        "adx": null,
+        "plusDI": null,
+        "minusDI": null,
+        "trend": "INDEFINIDO",
+        "minCandlesRequired": 28,
+        "candlesProvided": 4
+      },
+      "volumeProfile15m": {
+        "poc": 127950,
+        "vah": 128020,
+        "val": 127950,
+        "totalVolume": 35000,
+        "isRealTickProfile": false,
+        "methodology": "ESTIMATIVA_INTERPOLADA_CANDLES",
+        "confidence": "BAIXA_ESTIMATIVA",
+        "disclaimer": "Volume interpolado por range de candle OHLCV; não representa volume negociado real por nível (Tape Reading/Book). Níveis POC/VAH/VAL devem ser tratados como estimativa técnica aproximada."
+      },
+      "vwap15m": 128000,
+      "ema9_5m": 128000,
+      "ema21_5m": 128000,
+      "rsi5m": 50,
+      "atr5m": 100,
+      "candleDelta2m": 0,
+      "cumulativeDelta": 0,
+      "aggressionRatio": 50
+    },
+    "confluences": [
+      "Preço acima do POC (127950)",
+      "2M: Teste de suporte na EMA 9 / Banda VWAP"
+    ],
+    "riskPlan": {
+      "userConfiguredStopLoss": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetPoints": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT",
+      "stopPoints": null,
+      "targetPoints": 200,
+      "protectionStatus": "MONITORANDO_PLATAFORMA"
+    }
+  },
+  {
+    "id": "sig-1796130154710-145",
+    "timestamp": "2026-12-01T13:02:34.710Z",
+    "ativo": "WIN",
+    "price": 128400,
+    "decision": "AGUARDAR",
+    "side": "BUY",
+    "technicalConfluenceScore": 57,
+    "historicalWinRate": null,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize": 0,
+    "calibrationStatus": "DADOS_INSUFICIENTES",
+    "minThresholdRequired": 55,
+    "isAuthorized": false,
+    "executed": false,
+    "orderLifecycleState": "SIGNAL_DETECTED",
+    "blockReason": "Evidência estatística insuficiente para o setup [STAT_ENGINE_BUY] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
+    "indicators": {
+      "adx15m": {
+        "status": "DADOS_INSUFICIENTES",
+        "adx": null,
+        "plusDI": null,
+        "minusDI": null,
+        "trend": "INDEFINIDO",
+        "minCandlesRequired": 28,
+        "candlesProvided": 4
+      },
+      "volumeProfile15m": {
+        "poc": 128220,
+        "vah": 128380,
+        "val": 128100,
+        "totalVolume": 40000,
+        "isRealTickProfile": false,
+        "methodology": "ESTIMATIVA_INTERPOLADA_CANDLES",
+        "confidence": "BAIXA_ESTIMATIVA",
+        "disclaimer": "Volume interpolado por range de candle OHLCV; não representa volume negociado real por nível (Tape Reading/Book). Níveis POC/VAH/VAL devem ser tratados como estimativa técnica aproximada."
+      },
+      "vwap15m": 128217,
+      "ema9_5m": 128222,
+      "ema21_5m": 128395,
+      "rsi5m": 50,
+      "atr5m": 100,
+      "candleDelta2m": 0,
+      "cumulativeDelta": 500,
+      "aggressionRatio": 70
+    },
+    "confluences": [
+      "Preço acima do POC (128220)",
+      "Agressão Compradora Forte (70.0%)",
+      "Delta Acumulado Comprador (+500)",
+      "2M: Teste de suporte na EMA 9 / Banda VWAP"
+    ],
+    "riskPlan": {
+      "userConfiguredStopLoss": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetPoints": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT",
+      "stopPoints": null,
+      "targetPoints": 200,
+      "protectionStatus": "MONITORANDO_PLATAFORMA"
+    }
+  },
+  {
+    "id": "sig-1796130154729-292",
+    "timestamp": "2026-12-01T13:02:34.729Z",
+    "ativo": "WIN",
+    "price": 128200,
+    "decision": "AGUARDAR",
+    "side": "BUY",
+    "technicalConfluenceScore": 29,
+    "historicalWinRate": null,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize": 0,
+    "calibrationStatus": "DADOS_INSUFICIENTES",
+    "minThresholdRequired": 55,
+    "isAuthorized": false,
+    "executed": false,
+    "orderLifecycleState": "SIGNAL_DETECTED",
+    "blockReason": "Evidência estatística insuficiente para o setup [STAT_ENGINE_BUY] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
+    "indicators": {
+      "adx15m": {
+        "status": "DADOS_INSUFICIENTES",
+        "adx": null,
+        "plusDI": null,
+        "minusDI": null,
+        "trend": "INDEFINIDO",
+        "minCandlesRequired": 28,
+        "candlesProvided": 4
+      },
+      "volumeProfile15m": {
+        "poc": 128080,
+        "vah": 128170,
+        "val": 128040,
+        "totalVolume": 35000,
+        "isRealTickProfile": false,
+        "methodology": "ESTIMATIVA_INTERPOLADA_CANDLES",
+        "confidence": "BAIXA_ESTIMATIVA",
+        "disclaimer": "Volume interpolado por range de candle OHLCV; não representa volume negociado real por nível (Tape Reading/Book). Níveis POC/VAH/VAL devem ser tratados como estimativa técnica aproximada."
+      },
+      "vwap15m": 128097,
+      "ema9_5m": 128175,
+      "ema21_5m": 128175,
+      "rsi5m": 50,
+      "atr5m": 100,
+      "candleDelta2m": 0,
+      "cumulativeDelta": 0,
+      "aggressionRatio": 50
+    },
+    "confluences": [
+      "Preço acima do POC (128080)",
+      "2M: Teste de suporte na EMA 9 / Banda VWAP"
+    ],
+    "riskPlan": {
+      "userConfiguredStopLoss": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetPoints": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT",
+      "stopPoints": null,
+      "targetPoints": 200,
+      "protectionStatus": "MONITORANDO_PLATAFORMA"
+    }
+  },
+  {
+    "id": "sig-1796130154774-90",
+    "timestamp": "2026-12-01T13:02:34.774Z",
+    "ativo": "WIN",
+    "price": 128000,
+    "decision": "AGUARDAR",
+    "side": "BUY",
+    "technicalConfluenceScore": 29,
+    "historicalWinRate": null,
+    "calibratedProbability": null,
+    "confidenceInterval": null,
+    "sampleSize": 0,
+    "calibrationStatus": "DADOS_INSUFICIENTES",
+    "minThresholdRequired": 55,
+    "isAuthorized": false,
+    "executed": false,
+    "orderLifecycleState": "SIGNAL_DETECTED",
+    "blockReason": "Evidência estatística insuficiente para o setup [STAT_ENGINE_BUY] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
+    "indicators": {
+      "adx15m": {
+        "status": "DADOS_INSUFICIENTES",
+        "adx": null,
+        "plusDI": null,
+        "minusDI": null,
+        "trend": "INDEFINIDO",
+        "minCandlesRequired": 28,
+        "candlesProvided": 4
+      },
+      "volumeProfile15m": {
+        "poc": 127950,
+        "vah": 128020,
+        "val": 127950,
+        "totalVolume": 35000,
+        "isRealTickProfile": false,
+        "methodology": "ESTIMATIVA_INTERPOLADA_CANDLES",
+        "confidence": "BAIXA_ESTIMATIVA",
+        "disclaimer": "Volume interpolado por range de candle OHLCV; não representa volume negociado real por nível (Tape Reading/Book). Níveis POC/VAH/VAL devem ser tratados como estimativa técnica aproximada."
+      },
+      "vwap15m": 128000,
+      "ema9_5m": 128000,
+      "ema21_5m": 128000,
+      "rsi5m": 50,
+      "atr5m": 100,
+      "candleDelta2m": 0,
+      "cumulativeDelta": 0,
+      "aggressionRatio": 50
+    },
+    "confluences": [
+      "Preço acima do POC (127950)",
+      "2M: Teste de suporte na EMA 9 / Banda VWAP"
+    ],
+    "riskPlan": {
+      "userConfiguredStopLoss": "DEFINIDO_PELO_USUARIO_NO_PROFIT",
+      "userInitialTargetPoints": 200,
+      "stopControlMode": "EXCLUSIVO_USUARIO_PROFIT",
+      "stopPoints": null,
+      "targetPoints": 200,
+      "protectionStatus": "MONITORANDO_PLATAFORMA"
+    }
+  },
+  {
+    "id": "sig-1796130154788-888",
+    "timestamp": "2026-12-01T13:02:34.788Z",
     "ativo": "WIN",
     "price": 128000,
     "decision": "AGUARDAR",

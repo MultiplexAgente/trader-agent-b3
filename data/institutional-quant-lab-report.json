@@ -1,0 +1,297 @@
+{
+  "generatedAt": "2026-12-01T13:02:41.288Z",
+  "sourceCandlesCount": 21105,
+  "validatedPortfolioOOS": {
+    "sampleSizeOOS": 79,
+    "monteCarlo": {
+      "status": "OK",
+      "iterations": 1000,
+      "horizonTrades": 79,
+      "blockSize": 3,
+      "netPnlDistributionBRL": {
+        "p05": 1707.9,
+        "p50": 2070.7,
+        "p95": 2437.7
+      },
+      "maxDrawdownDistributionBRL": {
+        "p50": 56.6,
+        "p95": 78.7,
+        "p99": 101.2
+      },
+      "annualizedSharpeCI90": [
+        12.08,
+        19.45
+      ],
+      "calmarMedianRatio": 26.31,
+      "riskOfRuinPct": 0,
+      "ruinThresholdBRL": -1500
+    },
+    "scaleCapacity1To100": {
+      "status": "OK",
+      "ativo": "WIN",
+      "linearMultiplicationUsed": false,
+      "baseExpectancy1ContractBRL": 26.33,
+      "maxViableCapacityContracts": 100,
+      "tiers": [
+        {
+          "targetContracts": 1,
+          "avgFilledContracts": 1,
+          "partialFillRatePct": 0,
+          "avgPovPct": 0.012,
+          "totalNetPnlBRL": 1596.8,
+          "netExpectancyPerContractBRL": 20.21,
+          "edgeRetentionPct": 76.8,
+          "isCapacityViable": true
+        },
+        {
+          "targetContracts": 2,
+          "avgFilledContracts": 2,
+          "partialFillRatePct": 0,
+          "avgPovPct": 0.024,
+          "totalNetPnlBRL": 3035.6,
+          "netExpectancyPerContractBRL": 19.21,
+          "edgeRetentionPct": 73,
+          "isCapacityViable": true
+        },
+        {
+          "targetContracts": 5,
+          "avgFilledContracts": 5,
+          "partialFillRatePct": 0,
+          "avgPovPct": 0.059,
+          "totalNetPnlBRL": 7589,
+          "netExpectancyPerContractBRL": 19.21,
+          "edgeRetentionPct": 73,
+          "isCapacityViable": true
+        },
+        {
+          "targetContracts": 10,
+          "avgFilledContracts": 10,
+          "partialFillRatePct": 0,
+          "avgPovPct": 0.118,
+          "totalNetPnlBRL": 14862,
+          "netExpectancyPerContractBRL": 18.81,
+          "edgeRetentionPct": 71.4,
+          "isCapacityViable": true
+        },
+        {
+          "targetContracts": 25,
+          "avgFilledContracts": 25,
+          "partialFillRatePct": 0,
+          "avgPovPct": 0.294,
+          "totalNetPnlBRL": 36365,
+          "netExpectancyPerContractBRL": 18.41,
+          "edgeRetentionPct": 69.9,
+          "isCapacityViable": true
+        },
+        {
+          "targetContracts": 50,
+          "avgFilledContracts": 50,
+          "partialFillRatePct": 0,
+          "avgPovPct": 0.588,
+          "totalNetPnlBRL": 69570,
+          "netExpectancyPerContractBRL": 17.61,
+          "edgeRetentionPct": 66.9,
+          "isCapacityViable": true
+        },
+        {
+          "targetContracts": 100,
+          "avgFilledContracts": 100,
+          "partialFillRatePct": 0,
+          "avgPovPct": 1.176,
+          "totalNetPnlBRL": 124120.71,
+          "netExpectancyPerContractBRL": 15.71,
+          "edgeRetentionPct": 59.7,
+          "isCapacityViable": true
+        }
+      ]
+    }
+  },
+  "candidateWalkForward5m": {
+    "status": "OK",
+    "totalTradesAllWindows": 83,
+    "oosSampleSize": 50,
+    "wins": 19,
+    "losses": 31,
+    "winRatePct": 38,
+    "profitFactor": 0.58,
+    "expectancyBRL": -10.5,
+    "netPnlBRL": -525,
+    "maxDrawdownBRL": 563.5
+  },
+  "monteCarlo": {
+    "status": "OK",
+    "iterations": 1000,
+    "horizonTrades": 50,
+    "blockSize": 3,
+    "netPnlDistributionBRL": {
+      "p05": -865,
+      "p50": -525,
+      "p95": -125
+    },
+    "maxDrawdownDistributionBRL": {
+      "p50": 604,
+      "p95": 925,
+      "p99": 1065
+    },
+    "annualizedSharpeCI90": [
+      -7.71,
+      -1
+    ],
+    "calmarMedianRatio": -0.57,
+    "riskOfRuinPct": 0,
+    "ruinThresholdBRL": -1500
+  },
+  "regimeDegradation": {
+    "status": "OK",
+    "regimes": {
+      "CONSOLIDACAO": {
+        "trades": 21,
+        "winRatePct": 42.9,
+        "profitFactor": 0.69,
+        "expectancyBRL": -7.17,
+        "netPnlBRL": -150.5
+      },
+      "TENDENCIA_BAIXA": {
+        "trades": 14,
+        "winRatePct": 35.7,
+        "profitFactor": 0.54,
+        "expectancyBRL": -11.93,
+        "netPnlBRL": -167
+      },
+      "TENDENCIA_ALTA": {
+        "trades": 15,
+        "winRatePct": 33.3,
+        "profitFactor": 0.49,
+        "expectancyBRL": -13.83,
+        "netPnlBRL": -207.5
+      }
+    },
+    "degradedRegimes": [
+      "CONSOLIDACAO",
+      "TENDENCIA_BAIXA",
+      "TENDENCIA_ALTA"
+    ],
+    "robustAcrossRegimes": false
+  },
+  "sensitivityAnalysis": {
+    "status": "OK",
+    "stabilityScorePct": 0,
+    "overfittingSuspected": true,
+    "grid": [
+      {
+        "perturbationPct": -20,
+        "oosTrades": 42,
+        "winRatePct": 33.3,
+        "profitFactor": 0.49,
+        "netPnlBRL": -581
+      },
+      {
+        "perturbationPct": -10,
+        "oosTrades": 44,
+        "winRatePct": 36.4,
+        "profitFactor": 0.54,
+        "netPnlBRL": -522
+      },
+      {
+        "perturbationPct": 0,
+        "oosTrades": 50,
+        "winRatePct": 38,
+        "profitFactor": 0.58,
+        "netPnlBRL": -525
+      },
+      {
+        "perturbationPct": 10,
+        "oosTrades": 54,
+        "winRatePct": 42.6,
+        "profitFactor": 0.71,
+        "netPnlBRL": -367
+      },
+      {
+        "perturbationPct": 20,
+        "oosTrades": 59,
+        "winRatePct": 42.4,
+        "profitFactor": 0.7,
+        "netPnlBRL": -409.5
+      }
+    ]
+  },
+  "scaleCapacityStressTest": {
+    "status": "OK",
+    "ativo": "WIN",
+    "linearMultiplicationUsed": false,
+    "baseExpectancy1ContractBRL": -10.5,
+    "maxViableCapacityContracts": 1,
+    "tiers": [
+      {
+        "targetContracts": 1,
+        "avgFilledContracts": 1,
+        "partialFillRatePct": 0,
+        "avgPovPct": 0.012,
+        "totalNetPnlBRL": -525,
+        "netExpectancyPerContractBRL": -10.5,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      },
+      {
+        "targetContracts": 2,
+        "avgFilledContracts": 2,
+        "partialFillRatePct": 0,
+        "avgPovPct": 0.024,
+        "totalNetPnlBRL": -1150,
+        "netExpectancyPerContractBRL": -11.5,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      },
+      {
+        "targetContracts": 5,
+        "avgFilledContracts": 5,
+        "partialFillRatePct": 0,
+        "avgPovPct": 0.059,
+        "totalNetPnlBRL": -2875,
+        "netExpectancyPerContractBRL": -11.5,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      },
+      {
+        "targetContracts": 10,
+        "avgFilledContracts": 10,
+        "partialFillRatePct": 0,
+        "avgPovPct": 0.118,
+        "totalNetPnlBRL": -5950,
+        "netExpectancyPerContractBRL": -11.9,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      },
+      {
+        "targetContracts": 25,
+        "avgFilledContracts": 25,
+        "partialFillRatePct": 0,
+        "avgPovPct": 0.294,
+        "totalNetPnlBRL": -15375,
+        "netExpectancyPerContractBRL": -12.3,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      },
+      {
+        "targetContracts": 50,
+        "avgFilledContracts": 50,
+        "partialFillRatePct": 0,
+        "avgPovPct": 0.588,
+        "totalNetPnlBRL": -32750,
+        "netExpectancyPerContractBRL": -13.1,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      },
+      {
+        "targetContracts": 100,
+        "avgFilledContracts": 100,
+        "partialFillRatePct": 0,
+        "avgPovPct": 1.176,
+        "totalNetPnlBRL": -76014.29,
+        "netExpectancyPerContractBRL": -15.2,
+        "edgeRetentionPct": 0,
+        "isCapacityViable": false
+      }
+    ]
+  }
+}

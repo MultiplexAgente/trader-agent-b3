@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0.0",
+  "activeVersions": {},
+  "previousActiveStack": {},
+  "models": {
+    "B3_5M_DIRECTIONAL-v1.0.0": {
+      "versionId": "B3_5M_DIRECTIONAL-v1.0.0",
+      "modelFamily": "B3_5M_DIRECTIONAL",
+      "createdAt": "2026-12-01T12:50:22.714Z",
+      "status": "CANDIDATE",
+      "hyperparameters": {
+        "l2Lambda": 0.05,
+        "learningRate": 0.08,
+        "epochs": 250,
+        "trainRatio": 0.7
+      },
+      "featureNames": [
+        "vwapDistNorm",
+        "emaSpreadNorm",
+        "rsiDirectional",
+        "raviStrength",
+        "flowAlignment"
+      ],
+      "scaler": {
+        "vwapDistNorm": {
+          "mean": 2.086220689655175,
+          "std": 0.9740770283494737
+        },
+        "emaSpreadNorm": {
+          "mean": 2.6622517241379198,
+          "std": 1.9313897753227587
+        },
+        "rsiDirectional": {
+          "mean": 0.36111206896551723,
+          "std": 0.2560808237697933
+        },
+        "raviStrength": {
+          "mean": 0.32862068965517244,
+          "std": 0.23653729221080746
+        },
+        "flowAlignment": {
+          "mean": 0.4689310196173412,
+          "std": 0.30267485541727335
+        }
+      },
+      "weights": {
+        "vwapDistNorm": 0.090600841098569,
+        "emaSpreadNorm": -0.06214388747766843,
+        "rsiDirectional": 0.2435218524520197,
+        "raviStrength": -0.03828365218405087,
+        "flowAlignment": 0.10529359500589669
+      },
+      "bias": -0.27994974373104736,
+      "plattCalibration": {
+        "a": 0.9607996985686919,
+        "b": -0.39093177374068955
+      },
+      "trainingWindow": {
+        "samplesTrain": 58,
+        "samplesOOS": 25,
+        "startTimestamp": 1791289800000,
+        "splitTimestamp": 1794236400000,
+        "endTimestamp": 1795785000000
+      },
+      "oosMetrics": {
+        "sampleSize": 25,
+        "brierScore": 0.2539,
+        "ece": 0.1521,
+        "overallBaseRatePct": 48,
+        "highConfSampleSize": 0,
+        "highConfWinRatePct": null,
+        "reliabilityBins": [
+          {
+            "range": [
+              0,
+              0.2
+            ],
+            "count": 1,
+            "avgPredicted": 0.168,
+            "observedFreq": 0,
+            "gap": 0.168
+          },
+          {
+            "range": [
+              0.2,
+              0.4
+            ],
+            "count": 20,
+            "avgPredicted": 0.333,
+            "observedFreq": 0.45,
+            "gap": 0.117
+          },
+          {
+            "range": [
+              0.4,
+              0.6000000000000001
+            ],
+            "count": 4,
+            "avgPredicted": 0.428,
+            "observedFreq": 0.75,
+            "gap": 0.322
+          },
+          {
+            "range": [
+              0.6000000000000001,
+              0.8
+            ],
+            "count": 0,
+            "avgPredicted": null,
+            "observedFreq": null,
+            "gap": 0
+          },
+          {
+            "range": [
+              0.8,
+              1
+            ],
+            "count": 0,
+            "avgPredicted": null,
+            "observedFreq": null,
+            "gap": 0
+          }
+        ]
+      },
+      "referenceFeatureDistribution": {
+        "cuts": [
+          0.7935414152512204,
+          0.9899389625402568,
+          1.1774549078440173,
+          1.465623060477825
+        ],
+        "bucketShare": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      }
+    }
+  },
+  "promotionLog": [],
+  "driftLog": [],
+  "livePredictions": {}
+}

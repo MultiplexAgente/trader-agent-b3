@@ -9,3 +9,7 @@ Thumbs.db
 
 # Screenshots temporários
 *.png
+
+# Backups rotativos locais de Disaster Recovery e arquivos temporários atômicos
+data/backups/
+*.tmp

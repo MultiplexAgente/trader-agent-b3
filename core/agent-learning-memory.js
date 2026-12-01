@@ -27,6 +27,7 @@
 const fs = require('fs');
 const path = require('path');
 const EventEmitter = require('events');
+const infra = require('./infrastructure-resilience');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const MEMORY_FILE = path.join(DATA_DIR, 'agent-learning-memory.json');
@@ -46,18 +47,27 @@ class AgentLearningMemory extends EventEmitter {
     };
 
     this.MIN_SAMPLE_SIZE = 15; // Amostra mínima para autorizar adaptação estatística de pesos
+    this.sharedBus = {
+      macro: null,
+      intermarket: null,
+      microstructure: null,
+      risk: null,
+      omsTca: null,
+      aiGovernance: null,
+      updatedAt: null
+    };
 
     this.state = this.loadMemory();
+    if (!this.state.rlPolicy) {
+      this.state.rlPolicy = { totalUpdates: 0, states: {} };
+    }
   }
 
   loadMemory() {
     try {
-      if (fs.existsSync(MEMORY_FILE)) {
-        const raw = fs.readFileSync(MEMORY_FILE, 'utf8');
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.version === '4.0.0' && parsed.indicatorStats) {
-          return parsed;
-        }
+      const verified = infra.readVerifiedJson(MEMORY_FILE, null);
+      if (verified.data && verified.data.version === '4.0.0' && verified.data.indicatorStats) {
+        return verified.data;
       }
     } catch (err) {
       console.warn(`[AgentLearning] Falha ao carregar memória persistente: ${err.message}`);
@@ -184,7 +194,7 @@ class AgentLearningMemory extends EventEmitter {
     try {
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
       state.lastUpdated = new Date().toISOString();
-      fs.writeFileSync(MEMORY_FILE, JSON.stringify(state, null, 2));
+      infra.writeAtomicJson(MEMORY_FILE, state, true);
       this.state = state;
       this.emit('memory_saved', this.state);
       return true;
@@ -192,6 +202,74 @@ class AgentLearningMemory extends EventEmitter {
       console.error(`[AgentLearning] Erro ao salvar memória: ${err.message}`);
       return false;
     }
+  }
+
+  /**
+   * Barramento de Memória Compartilhada Institucional (integra Quant, Macro, Intermarket, Risco e OMS)
+   */
+  publishSharedContext(domain, payload) {
+    if (!domain) return;
+    this.sharedBus[domain] = payload;
+    this.sharedBus.updatedAt = new Date().toISOString();
+  }
+
+  getSharedContext() {
+    return { ...this.sharedBus };
+  }
+
+  /**
+   * Reinforcement Learning (Contextual Bandit / Q-Policy em R-Múltiplos sem look-ahead)
+   */
+  updateRlPolicy({ ativo = 'WIN', strategyId = 'DEFAULT', regime = 'CONSOLIDACAO_LATERAL', side = 'BUY', volRange = 'ATR_NORMAL', action = 'EXECUTE', rewardR = 0 }) {
+    this.state.rlPolicy = this.state.rlPolicy || { totalUpdates: 0, states: {} };
+    const stateKey = `${ativo}|${strategyId}|${regime}|${side}|${volRange}`;
+    if (!this.state.rlPolicy.states[stateKey]) {
+      this.state.rlPolicy.states[stateKey] = {
+        EXECUTE: { q: 0, n: 0, sumR: 0 },
+        ABSTAIN: { q: 0, n: 0, sumR: 0 }
+      };
+    }
+    const arm = this.state.rlPolicy.states[stateKey][action];
+    if (!arm) return null;
+    arm.n += 1;
+    arm.sumR = Math.round((arm.sumR + rewardR) * 1000) / 1000;
+    const alpha = Math.max(0.05, 1 / arm.n);
+    arm.q = Math.round((arm.q + alpha * (rewardR - arm.q)) * 10000) / 10000;
+    this.state.rlPolicy.totalUpdates += 1;
+    return { stateKey, action, q: arm.q, n: arm.n };
+  }
+
+  evaluateRlAction({ ativo = 'WIN', strategyId = 'DEFAULT', regime = null, side = 'BUY', volRange = 'ATR_NORMAL' }) {
+    this.state.rlPolicy = this.state.rlPolicy || { totalUpdates: 0, states: {} };
+    const reg = regime || this.state.activeRegime || 'CONSOLIDACAO_LATERAL';
+    const stateKey = `${ativo}|${strategyId}|${reg}|${side}|${volRange}`;
+    const entry = this.state.rlPolicy.states[stateKey];
+    if (!entry || (entry.EXECUTE.n + entry.ABSTAIN.n) < 10) {
+      return {
+        stateKey,
+        recommendedAction: 'EXECUTE_IF_CALIBRATED',
+        vetoEntry: false,
+        qExecute: entry ? entry.EXECUTE.q : 0,
+        qAbstain: entry ? entry.ABSTAIN.q : 0,
+        visits: entry ? (entry.EXECUTE.n + entry.ABSTAIN.n) : 0,
+        policyStatus: 'AMOSTRA_RL_EM_FORMACAO'
+      };
+    }
+    const totalN = Math.max(1, this.state.rlPolicy.totalUpdates);
+    const ucbExec = entry.EXECUTE.q + Math.sqrt((0.5 * Math.log(totalN)) / Math.max(1, entry.EXECUTE.n));
+    const ucbAbst = entry.ABSTAIN.q + Math.sqrt((0.5 * Math.log(totalN)) / Math.max(1, entry.ABSTAIN.n));
+    const vetoEntry = entry.EXECUTE.n >= 10 && entry.EXECUTE.q < -0.25 && entry.ABSTAIN.q >= entry.EXECUTE.q;
+    return {
+      stateKey,
+      recommendedAction: vetoEntry ? 'ABSTAIN' : 'EXECUTE',
+      vetoEntry,
+      qExecute: entry.EXECUTE.q,
+      qAbstain: entry.ABSTAIN.q,
+      ucbExecute: Math.round(ucbExec * 1000) / 1000,
+      ucbAbstain: Math.round(ucbAbst * 1000) / 1000,
+      visits: entry.EXECUTE.n + entry.ABSTAIN.n,
+      policyStatus: vetoEntry ? 'VETO_EXPECTATIVA_NEGATIVA_RL' : 'POLITICA_ATIVA_POSITIVA'
+    };
   }
 
   // =========================================================================
@@ -367,6 +445,9 @@ class AgentLearningMemory extends EventEmitter {
     }
 
     // 1. Atualização da Fatia Estratificada (Asset x Strategy x Regime x Side)
+    const unitStopPts = ativo === 'WIN' ? 200 : 10;
+    const rewardR = ((Number(closedPoints) || 0) / unitStopPts) - 0.0125;
+    this.updateRlPolicy({ ativo, strategyId, regime, side, volRange, action: 'EXECUTE', rewardR });
     const sliceKey = `${strategyId}_${regime}_${side}_${volRange}`;
     if (!this.state.learningSlices[ativo]) this.state.learningSlices[ativo] = {};
     if (!this.state.learningSlices[ativo][sliceKey]) {
@@ -658,6 +739,18 @@ class AgentLearningMemory extends EventEmitter {
     this.state.learningJournal.unshift(lesson);
     if (this.state.learningJournal.length > 60) this.state.learningJournal.pop();
 
+    // Atualização contrafatual da ação ABSTAIN na política de RL
+    const abstainReward = isFalseNegative === false ? 0.50 : (isFalseNegative === true ? -0.35 : 0.05);
+    this.updateRlPolicy({
+      ativo: shadow.ativo || 'WIN',
+      strategyId: shadow.strategyId || 'DEFAULT',
+      regime: shadow.regimeAtEntry || this.state.activeRegime,
+      side: shadow.side || 'BUY',
+      volRange: 'ATR_NORMAL',
+      action: 'ABSTAIN',
+      rewardR: abstainReward
+    });
+
     this.saveMemory();
   }
 
@@ -703,6 +796,11 @@ class AgentLearningMemory extends EventEmitter {
         recentResolved: this.state.shadowTracking.completedShadowTrades.slice(0, 5)
       },
       totalTradesLearned: this.state.totalTradesLearned,
+      rlSummary: {
+        totalUpdates: this.state.rlPolicy ? this.state.rlPolicy.totalUpdates : 0,
+        learnedStates: this.state.rlPolicy ? Object.keys(this.state.rlPolicy.states).length : 0
+      },
+      sharedContextUpdatedAt: this.sharedBus.updatedAt,
       lastUpdated: this.state.lastUpdated
     };
   }
