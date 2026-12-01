@@ -284,7 +284,9 @@ class TradingEngine extends EventEmitter {
    */
   resolvePlatformExitPrice(pos, perceivedPrice) {
     if (!pos || !(perceivedPrice > 0)) return perceivedPrice;
-    const stopPts = this.userStopConfig.defaultLossPts;
+    const stopPts = this.userStopConfig.detectedPlatformStopPts > 0
+      ? this.userStopConfig.detectedPlatformStopPts
+      : this.userStopConfig.defaultLossPts;
     const gainPts = this.userStopConfig.defaultGainPts;
     const dir = pos.side === 'BUY' ? 1 : -1;
     let pts = (perceivedPrice - pos.entryPrice) * dir;
@@ -343,6 +345,10 @@ class TradingEngine extends EventEmitter {
 
       // Reconciliação contínua de posição entre memória interna e boleta da plataforma Toro
       const platState = (snap && snap.platformState) || {};
+      if (platState.stopOffsetPts > 0 && platState.stopOffsetPts !== this.userStopConfig.detectedPlatformStopPts) {
+        this.userStopConfig.detectedPlatformStopPts = platState.stopOffsetPts;
+        this.throttledLog('STOP_PLATAFORMA_DETECTADO', `Stop Offset configurado pelo usuário no Profit reconhecido dinamicamente: ${platState.stopOffsetPts} pts (controle exclusivo do usuário).`, 'INFO');
+      }
       if (riskManager.currentPosition) {
         this.orphanPlatformCount = 0;
         if (platState.hasOpenPosition) {
@@ -352,7 +358,7 @@ class TradingEngine extends EventEmitter {
           }
           if (platState.hasStopProtection && !riskManager.currentPosition.isStopConfirmedOnPlatform) {
             const pos = riskManager.currentPosition;
-            const pts = platState.stopOffsetPts > 0 ? platState.stopOffsetPts : this.userStopConfig.defaultLossPts;
+            const pts = platState.stopOffsetPts > 0 ? platState.stopOffsetPts : (this.userStopConfig.detectedPlatformStopPts || this.userStopConfig.defaultLossPts);
             const stopPx = pos.side === 'BUY' ? pos.entryPrice - pts : pos.entryPrice + pts;
             riskManager.updatePosition(res.price, { userPlatformStopLoss: stopPx });
           }
@@ -364,7 +370,8 @@ class TradingEngine extends EventEmitter {
               this.flatPlatformCount = 0;
               const pos = riskManager.currentPosition;
               const exitPx = this.resolvePlatformExitPrice(pos, res.price);
-              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) confirmada pela boleta. Preço percebido ${res.price}; saída registrada em ${exitPx} (stop ${this.userStopConfig.defaultLossPts} pts / gain ${this.userStopConfig.defaultGainPts} pts do usuário).`, 'SUCCESS');
+              const effStop = this.userStopConfig.detectedPlatformStopPts || this.userStopConfig.defaultLossPts;
+              this.log('POSICAO_ZERADA_PLATAFORMA', `Posição encerrada no Profit/Toro (Gain/Stop/Manual) confirmada pela boleta. Preço percebido ${res.price}; saída registrada em ${exitPx} (stop ${effStop} pts / gain ${this.userStopConfig.defaultGainPts} pts do usuário).`, 'SUCCESS');
               riskManager.closePosition(exitPx, 'Encerrado no Profit/Toro', true);
             }
           }

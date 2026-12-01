@@ -141,5 +141,18 @@
   },
   "promotionLog": [],
   "driftLog": [],
-  "livePredictions": {}
+  "livePredictions": {
+    "B3_5M_DIRECTIONAL": [
+      {
+        "prob": 0.7090000000000001,
+        "label": 0,
+        "at": "2026-12-01T18:40:18.781Z"
+      },
+      {
+        "prob": 0.748,
+        "label": 0,
+        "at": "2026-12-01T18:43:14.060Z"
+      }
+    ]
+  }
 }

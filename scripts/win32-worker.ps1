@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Action = "scan",
     [string]$Target = "chart",
     [int]$X = 0,
@@ -34,8 +34,10 @@ public class Win32Worker {
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
     [DllImport("user32.dll")] public static extern bool SetPhysicalCursorPos(int X, int Y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -46,6 +48,8 @@ public class Win32Worker {
         public int Bottom;
     }
 
+    public const byte VK_MENU = 0x12;
+    public const uint KEYEVENTF_KEYUP = 0x0002;
     public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const uint MOUSEEVENTF_LEFTUP   = 0x0004;
 
@@ -54,6 +58,7 @@ public class Win32Worker {
         public long PanelHandle { get; set; }
         public long MdiHandle { get; set; }
         public string Title { get; set; }
+        public bool ButtonsLocatedByPixel { get; set; }
         public int MainLeft { get; set; }
         public int MainTop { get; set; }
         public int MainWidth { get; set; }
@@ -79,40 +84,59 @@ public class Win32Worker {
             if (ys[i] - prev <= 5) {
                 prev = ys[i];
             } else {
-                if (prev - start >= 10) bands.Add(new int[] { start, prev });
+                if (prev - start >= 8) bands.Add(new int[] { start, prev });
                 start = ys[i];
                 prev = ys[i];
             }
         }
-        if (prev - start >= 10) bands.Add(new int[] { start, prev });
+        if (prev - start >= 8) bands.Add(new int[] { start, prev });
         return bands;
     }
 
-    public static bool LocateBoletaButtonsFromScreen(RECT chartRect, out int buyX, out int buyY, out int sellX, out int sellY, out int zerarX, out int zerarY) {
+    // Usa PrintWindow diretamente no TKoTMDIForm (100% imune a janelas de outros apps na frente!)
+    public static bool LocateBoletaButtonsViaPrintWindow(IntPtr chartHwnd, RECT chartRect, out int buyX, out int buyY, out int sellX, out int sellY, out int zerarX, out int zerarY) {
         buyX = 0; buyY = 0; sellX = 0; sellY = 0; zerarX = 0; zerarY = 0;
+        if (chartHwnd == IntPtr.Zero) return false;
         int cw = chartRect.Right - chartRect.Left;
         int ch = chartRect.Bottom - chartRect.Top;
         if (cw < 350 || ch < 250) return false;
 
-        int stripW = Math.Min(300, Math.Max(180, (int)(cw * 0.26)));
-        int stripLeft = chartRect.Right - stripW;
-        int stripTop = chartRect.Top;
-
-        using (Bitmap bmp = new Bitmap(stripW, ch, PixelFormat.Format32bppArgb)) {
-            using (Graphics g = Graphics.FromImage(bmp)) {
-                g.CopyFromScreen(stripLeft, stripTop, 0, 0, new Size(stripW, ch), CopyPixelOperation.SourceCopy);
+        using (Bitmap fullChart = new Bitmap(cw, ch, PixelFormat.Format32bppArgb)) {
+            using (Graphics g = Graphics.FromImage(fullChart)) {
+                IntPtr hdc = g.GetHdc();
+                PrintWindow(chartHwnd, hdc, 2);
+                g.ReleaseHdc(hdc);
             }
+
+            // Verifica se PrintWindow renderizou na escala logica (DPI virtualization dentro do bitmap)
+            int actualRightEdge = cw - 1;
+            for (int x = cw - 1; x >= (int)(cw * 0.5); x -= 4) {
+                Color cTest = fullChart.GetPixel(x, (int)(ch * 0.35));
+                if (cTest.R > 8 || cTest.G > 8 || cTest.B > 8) {
+                    actualRightEdge = x;
+                    break;
+                }
+            }
+            double scaleX = actualRightEdge > 200 ? (double)cw / (double)(actualRightEdge + 1) : 1.0;
+            if (scaleX < 1.02 || scaleX > 2.2) scaleX = 1.0;
+            double scaleY = scaleX;
+
+            int bmpRight = (int)Math.Round(cw / scaleX);
+            int bmpHeight = (int)Math.Round(ch / scaleY);
+            int stripW = Math.Min(280, Math.Max(150, (int)(bmpRight * 0.24)));
+            int stripStartX = Math.Max(0, bmpRight - stripW);
+
             var yellowYs = new List<int>();
             var greenYs = new List<int>();
             var redYs = new List<int>();
-            int yellowXSum = 0, yellowCnt = 0;
-            int greenXSum = 0, greenCnt = 0;
-            int redXSum = 0, redCnt = 0;
+            long yellowXSum = 0, yellowCnt = 0;
+            long greenXSum = 0, greenCnt = 0;
+            long redXSum = 0, redCnt = 0;
 
-            for (int y = (int)(ch * 0.25); y < (int)(ch * 0.90); y += 2) {
+            for (int y = (int)(bmpHeight * 0.28); y < Math.Min(fullChart.Height - 2, (int)(bmpHeight * 0.90)); y += 2) {
                 int yRowHits = 0, gRowHits = 0, rRowHits = 0;
-                for (int x = 8; x < stripW - 8; x += 4) {
-                    Color c = bmp.GetPixel(x, y);
+                for (int x = stripStartX + 4; x < Math.Min(fullChart.Width - 2, bmpRight - 4); x += 3) {
+                    Color c = fullChart.GetPixel(x, y);
                     if (c.R > 200 && c.G > 135 && c.B < 55) {
                         yRowHits++; yellowXSum += x; yellowCnt++;
                     } else if (c.R < 65 && c.G > 130 && c.B < 110) {
@@ -130,35 +154,23 @@ public class Win32Worker {
             var gBands = GroupRows(greenYs);
             var rBands = GroupRows(redYs);
 
-            // Na boleta Chart Trading do ProfitPro:
-            // Faixa 0 amarela = 'C Stop' | Faixa 1 amarela = 'C Mercado'
-            // Faixa 0 verde   = 'V Limite' | Faixa 1 verde = 'V Mercado'
-            // Faixa 0 vermelha = 'Zerar'
             if (yBands.Count >= 2 && yellowCnt > 0) {
-                int avgX = yellowXSum / yellowCnt;
-                int midY = (yBands[1][0] + yBands[1][1]) / 2;
-                buyX = stripLeft + avgX;
-                buyY = stripTop + midY;
-            } else if (yBands.Count == 1 && yellowCnt > 0) {
-                buyX = stripLeft + (yellowXSum / yellowCnt);
-                buyY = stripTop + (yBands[0][0] + yBands[0][1]) / 2;
+                double bxBmp = (double)yellowXSum / yellowCnt;
+                double byBmp = (yBands[1][0] + yBands[1][1]) / 2.0;
+                buyX = chartRect.Left + (int)Math.Round(bxBmp * scaleX);
+                buyY = chartRect.Top + (int)Math.Round(byBmp * scaleY);
             }
-
             if (gBands.Count >= 2 && greenCnt > 0) {
-                int avgX = greenXSum / greenCnt;
-                int midY = (gBands[1][0] + gBands[1][1]) / 2;
-                sellX = stripLeft + avgX;
-                sellY = stripTop + midY;
-            } else if (gBands.Count == 1 && greenCnt > 0) {
-                sellX = stripLeft + (greenXSum / greenCnt);
-                sellY = stripTop + (gBands[0][0] + gBands[0][1]) / 2;
+                double sxBmp = (double)greenXSum / greenCnt;
+                double syBmp = (gBands[1][0] + gBands[1][1]) / 2.0;
+                sellX = chartRect.Left + (int)Math.Round(sxBmp * scaleX);
+                sellY = chartRect.Top + (int)Math.Round(syBmp * scaleY);
             }
-
             if (rBands.Count >= 1 && redCnt > 0) {
-                int avgX = redXSum / redCnt;
-                int midY = (rBands[0][0] + rBands[0][1]) / 2;
-                zerarX = stripLeft + avgX;
-                zerarY = stripTop + midY;
+                double zxBmp = (double)redXSum / redCnt;
+                double zyBmp = (rBands[0][0] + rBands[0][1]) / 2.0;
+                zerarX = chartRect.Left + (int)Math.Round(zxBmp * scaleX);
+                zerarY = chartRect.Top + (int)Math.Round(zyBmp * scaleY);
             }
 
             return (buyX > 0 && sellX > 0);
@@ -193,6 +205,7 @@ public class Win32Worker {
                         layout.MainWidth = r.Right - r.Left;
                         layout.MainHeight = r.Bottom - r.Top;
 
+                        IntPtr bestChartHwnd = hWnd;
                         RECT bestChartRect = r;
                         long bestArea = 0;
 
@@ -221,6 +234,7 @@ public class Win32Worker {
                                 if (a > bestArea) {
                                     bestArea = a;
                                     bestChartRect = cr;
+                                    bestChartHwnd = hChild;
                                     layout.MdiHandle = hChild.ToInt64();
                                 }
                             }
@@ -228,11 +242,13 @@ public class Win32Worker {
                         }, IntPtr.Zero);
 
                         int bx, by, sx, sy, zx, zy;
-                        if (LocateBoletaButtonsFromScreen(bestChartRect, out bx, out by, out sx, out sy, out zx, out zy)) {
+                        if (LocateBoletaButtonsViaPrintWindow(bestChartHwnd, bestChartRect, out bx, out by, out sx, out sy, out zx, out zy)) {
+                            layout.ButtonsLocatedByPixel = true;
                             layout.BuyBtnX = bx; layout.BuyBtnY = by;
                             layout.SellBtnX = sx; layout.SellBtnY = sy;
                             layout.ZerarBtnX = zx; layout.ZerarBtnY = zy;
                         } else {
+                            layout.ButtonsLocatedByPixel = false;
                             layout.BuyBtnX = bestChartRect.Right - 190;
                             layout.BuyBtnY = bestChartRect.Top + (int)((bestChartRect.Bottom - bestChartRect.Top) * 0.56);
                             layout.SellBtnX = bestChartRect.Right - 65;
@@ -289,14 +305,7 @@ public class Win32Worker {
         Thread th = new Thread(() => {
             if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
 
-            if (mainHwnd != IntPtr.Zero) {
-                if (IsIconic(mainHwnd)) ShowWindow(mainHwnd, 9); // SW_RESTORE sem alterar tamanho definido pelo usuario
-                BringWindowToTop(mainHwnd);
-                SetForegroundWindow(mainHwnd);
-                SwitchToThisWindow(mainHwnd, true);
-                Thread.Sleep(180);
-            }
-
+            IntPtr chartHwnd = mainHwnd;
             RECT chartRect;
             GetWindowRect(mainHwnd, out chartRect);
             long bestArea = 0;
@@ -308,32 +317,48 @@ public class Win32Worker {
                     RECT cr;
                     if (GetWindowRect(hChild, out cr)) {
                         long a = (long)Math.Max(0, cr.Right - cr.Left) * Math.Max(0, cr.Bottom - cr.Top);
-                        if (a > bestArea) { bestArea = a; chartRect = cr; }
+                        if (a > bestArea) { bestArea = a; chartRect = cr; chartHwnd = hChild; }
                     }
                 }
                 return true;
             }, IntPtr.Zero);
 
             int bx, by, sx, sy, zx, zy;
-            bool located = LocateBoletaButtonsFromScreen(chartRect, out bx, out by, out sx, out sy, out zx, out zy);
+            bool located = LocateBoletaButtonsViaPrintWindow(chartHwnd, chartRect, out bx, out by, out sx, out sy, out zx, out zy);
+            if (!located) {
+                bx = chartRect.Right - 190;
+                by = chartRect.Top + (int)((chartRect.Bottom - chartRect.Top) * 0.56);
+                sx = chartRect.Right - 65;
+                sy = by;
+                zx = chartRect.Right - 128;
+                zy = chartRect.Top + (int)((chartRect.Bottom - chartRect.Top) * 0.66);
+            }
+
             int clickX = 0, clickY = 0;
             if (command == "buy") { clickX = bx; clickY = by; }
             else if (command == "sell") { clickX = sx; clickY = sy; }
             else if (command == "zerar") { clickX = zx; clickY = zy; }
 
-            if (!located || clickX <= 0 || clickY <= 0) {
-                res["error"] = "Botao da boleta Chart Trading nao localizado na tela.";
-                return;
+            // Desbloqueia ForegroundLockTimeout do Windows via pulso ALT e traz ProfitPro para frente antes do clique
+            if (mainHwnd != IntPtr.Zero) {
+                if (IsIconic(mainHwnd)) ShowWindow(mainHwnd, 9);
+                keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
+                keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                BringWindowToTop(mainHwnd);
+                SetForegroundWindow(mainHwnd);
+                SwitchToThisWindow(mainHwnd, true);
+                Thread.Sleep(220);
             }
 
             SetPhysicalCursorPos(clickX, clickY);
-            Thread.Sleep(50);
+            Thread.Sleep(60);
             mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(45);
+            Thread.Sleep(50);
             mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(80);
+            Thread.Sleep(100);
 
             res["success"] = true;
+            res["locatedByPixel"] = located;
             res["method"] = "BOLETA_DIRECT_BUTTON_CLICK";
             res["clickX"] = clickX;
             res["clickY"] = clickY;

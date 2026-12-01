@@ -10,11 +10,96 @@
  * - NUNCA mistura candles históricos de arquivo com o feed atual.
  */
 
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const path = require('path');
 const EventEmitter = require('events');
 
 const EXTRACTOR_SCRIPT = path.join(__dirname, '..', 'scripts', 'toro-live-extractor.ps1');
+const PERSISTENT_WORKER_SCRIPT = path.join(__dirname, '..', 'scripts', 'profit-persistent-worker.ps1');
+
+let persistentWorkerProc = null;
+let persistentWorkerReady = false;
+let persistentBuffer = '';
+let pendingQueue = [];
+let inFlightCapture = null;
+
+function flushWorkerError(errMsg) {
+  if (inFlightCapture) {
+    clearTimeout(inFlightCapture.timer);
+    inFlightCapture.resolve({ success: false, error: errMsg });
+    inFlightCapture = null;
+  }
+  while (pendingQueue.length > 0) {
+    const item = pendingQueue.shift();
+    clearTimeout(item.timer);
+    item.resolve({ success: false, error: errMsg });
+  }
+}
+
+function processNextWorkerRequest() {
+  if (inFlightCapture || !persistentWorkerReady || !persistentWorkerProc || pendingQueue.length === 0) return;
+  inFlightCapture = pendingQueue.shift();
+  try {
+    persistentWorkerProc.stdin.write('CAPTURE\n');
+  } catch (err) {
+    flushWorkerError(`Falha ao escrever no worker persistente: ${err.message}`);
+  }
+}
+
+function ensurePersistentWorker() {
+  if (persistentWorkerProc && !persistentWorkerProc.killed) return;
+  persistentWorkerReady = false;
+  persistentBuffer = '';
+  persistentWorkerProc = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PERSISTENT_WORKER_SCRIPT], {
+    windowsHide: true,
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
+
+  persistentWorkerProc.stdout.setEncoding('utf8');
+  persistentWorkerProc.stdout.on('data', chunk => {
+    persistentBuffer += chunk;
+    let idx;
+    while ((idx = persistentBuffer.indexOf('\n')) !== -1) {
+      const line = persistentBuffer.slice(0, idx).trim();
+      persistentBuffer = persistentBuffer.slice(idx + 1);
+      if (!line) continue;
+      let parsed = null;
+      try { parsed = JSON.parse(line); } catch { continue; }
+      if (parsed && parsed.ready === true) {
+        persistentWorkerReady = true;
+        processNextWorkerRequest();
+        continue;
+      }
+      if (inFlightCapture) {
+        clearTimeout(inFlightCapture.timer);
+        inFlightCapture.resolve(parsed);
+        inFlightCapture = null;
+        processNextWorkerRequest();
+      }
+    }
+  });
+
+  persistentWorkerProc.on('exit', code => {
+    persistentWorkerProc = null;
+    persistentWorkerReady = false;
+    flushWorkerError(`Worker persistente encerrado (exit ${code}).`);
+  });
+
+  persistentWorkerProc.on('error', err => {
+    persistentWorkerProc = null;
+    persistentWorkerReady = false;
+    flushWorkerError(`Erro no worker persistente: ${err.message}`);
+  });
+}
+
+function shutdownPersistentWorker() {
+  if (persistentWorkerProc) {
+    try { persistentWorkerProc.stdin.write('QUIT\n'); } catch {}
+    try { persistentWorkerProc.kill(); } catch {}
+    persistentWorkerProc = null;
+    persistentWorkerReady = false;
+  }
+}
 
 function normalizeAsset(code) {
   const c = String(code || '').toUpperCase();
@@ -23,7 +108,7 @@ function normalizeAsset(code) {
   return null;
 }
 
-function defaultExtractor() {
+function fallbackSingleShotExtractor() {
   return new Promise(resolve => {
     execFile('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', EXTRACTOR_SCRIPT],
       { windowsHide: true, timeout: 15000, maxBuffer: 4 * 1024 * 1024 },
@@ -35,6 +120,28 @@ function defaultExtractor() {
           resolve({ success: false, error: `Saída do extrator inválida: ${e.message}` });
         }
       });
+  });
+}
+
+function defaultExtractor() {
+  return new Promise(resolve => {
+    try {
+      ensurePersistentWorker();
+      const timer = setTimeout(() => {
+        if (inFlightCapture && inFlightCapture.resolve === resolve) {
+          inFlightCapture = null;
+          shutdownPersistentWorker();
+          fallbackSingleShotExtractor().then(resolve);
+        } else {
+          pendingQueue = pendingQueue.filter(p => p.resolve !== resolve);
+          fallbackSingleShotExtractor().then(resolve);
+        }
+      }, 15000);
+      pendingQueue.push({ resolve, timer });
+      processNextWorkerRequest();
+    } catch {
+      fallbackSingleShotExtractor().then(resolve);
+    }
   });
 }
 
@@ -59,7 +166,7 @@ class LiveMarketFeed extends EventEmitter {
    * Sincroniza candles reais de 1 minuto (com volume comprador/vendedor exato da B3)
    * diretamente do banco binário atualizado em tempo real pelo ProfitPro no disco local.
    */
-  syncNelogicaBinaryCandles(asset) {
+  syncNelogicaBinaryCandles(asset, requireFreshPeer = false) {
     if (!this.enableNelogicaBinarySync) return;
     const now = this.now();
     if (now - (this.lastBinarySyncAt[asset] || 0) < 15000) return;
@@ -89,7 +196,15 @@ class LiveMarketFeed extends EventEmitter {
           }
         }
       }
-      if (!bestFile) return;
+      if (!bestFile) {
+        if (requireFreshPeer) this.simultaneousFeedStatus[asset] = 'INDISPONIVEL_SEM_ARQUIVO_ATUAL';
+        return;
+      }
+      if (requireFreshPeer && (now - bestMtime) > 15 * 60 * 1000) {
+        this.simultaneousFeedStatus[asset] = 'INDISPONIVEL_SEM_FEED_ATUAL';
+        return;
+      }
+      if (requireFreshPeer) this.simultaneousFeedStatus[asset] = 'DISPONIVEL_BINARIO_ATUAL';
 
       const recSize = 128;
       const totalRecs = Math.floor(bestFile.size / recSize);
@@ -226,6 +341,8 @@ class LiveMarketFeed extends EventEmitter {
     this.lastError = null;
     this.lastLatencyMs = 0;
     this.consecutiveFailures = 0;
+    this.divergenceLog = [];
+    this.simultaneousFeedStatus = { WIN: 'INDISPONIVEL', WDO: 'INDISPONIVEL' };
     this.stats = { polls: 0, valid: 0, rejected: 0, recoveries: 0 };
   }
 
@@ -235,6 +352,23 @@ class LiveMarketFeed extends EventEmitter {
     const c = md.candle || {};
     const asset = normalizeAsset(snap.platformState && snap.platformState.asset);
     if (!asset) return { valid: false, reason: 'Ativo do gráfico não identificado (WIN/WDO).' };
+    if (snap.priceValidation && snap.priceValidation.valid === false) {
+      const pv = snap.priceValidation;
+      const entry = {
+        at: new Date(this.now()).toISOString(),
+        asset,
+        status: pv.status || 'DIVERGENCIA_PRECO',
+        candleClose: pv.candleClose,
+        domLastPrice: pv.domLastPrice,
+        divergencePts: pv.divergencePts,
+        origin: pv.origin || 'EXTRACTOR'
+      };
+      this.divergenceLog = (this.divergenceLog || []).concat(entry).slice(-100);
+      return {
+        valid: false,
+        reason: `Preço rejeitado por divergência cruzada (${pv.status}: candle=${pv.candleClose}, dom=${pv.domLastPrice}, diff=${pv.divergencePts} pts).`
+      };
+    }
     if (!(c.close > 0)) return { valid: false, reason: 'Preço atual não lido na tela (OCR sem cotação).' };
     if (c.high > 0 && c.low > 0) {
       if (c.high < c.low) return { valid: false, reason: `OHLC incoerente (máx ${c.high} < mín ${c.low}).` };
@@ -388,6 +522,9 @@ class LiveMarketFeed extends EventEmitter {
     this.lastValidAt[v.asset] = ts;
     this.lastValidSnapshot = this.lastSnapshot;
     this.syncNelogicaBinaryCandles(v.asset);
+    const peerAsset = v.asset === 'WIN' ? 'WDO' : 'WIN';
+    this.syncNelogicaBinaryCandles(peerAsset, true);
+    this.simultaneousFeedStatus[v.asset] = 'DISPONIVEL_AO_VIVO';
     this.ingestTick(v.asset, v.price, ts, v.candle, v.marketData);
     try {
       const perceptionEngine = require('./market-perception-engine');
@@ -466,3 +603,5 @@ module.exports = new LiveMarketFeed({
 });
 module.exports.LiveMarketFeed = LiveMarketFeed;
 module.exports.normalizeAsset = normalizeAsset;
+module.exports.shutdownPersistentWorker = shutdownPersistentWorker;
+module.exports.fallbackSingleShotExtractor = fallbackSingleShotExtractor;

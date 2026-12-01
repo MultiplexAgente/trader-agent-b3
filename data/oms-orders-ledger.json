@@ -1,0 +1,3625 @@
+[
+  {
+    "clOrdId": "B3-WIN-S-1796150372146-df4039122d",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7039",
+    "createdAt": "2026-12-01T18:39:32.146Z",
+    "createdAtMs": 1796150372146,
+    "updatedAt": "2026-12-01T18:40:18.603Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "CLOSED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175990,
+    "arrivalPrice": 175990,
+    "avgFillPrice": 175990,
+    "fills": [
+      {
+        "fillId": "fill-1-1796150379417",
+        "at": "2026-12-01T18:39:39.417Z",
+        "qty": 1,
+        "price": 175990,
+        "latencyMs": 2124,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:39:32.146Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:39:32.147Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:39:32.220Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:39:39.417Z",
+        "reason": "Fill 1c @ 175990 (acumulado 1/1)"
+      },
+      {
+        "to": "CLOSED",
+        "at": "2026-12-01T18:40:18.603Z",
+        "reason": "Encerrado no Profit/Toro"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35198
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796150372146-df4039122d",
+      "at": "2026-12-01T18:39:39.417Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175990,
+      "arrivalPrice": 175990,
+      "avgFillPrice": 175990,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 0,
+      "implementationShortfallPts": 0,
+      "implementationShortfallBps": 0,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 0,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 0.5
+    },
+    "exitPrice": 176045
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150552563-dfbe3924e8",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7044",
+    "createdAt": "2026-12-01T18:42:32.563Z",
+    "createdAtMs": 1796150552563,
+    "updatedAt": "2026-12-01T18:43:13.845Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "CLOSED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 176110,
+    "arrivalPrice": 176110,
+    "avgFillPrice": 176130,
+    "fills": [
+      {
+        "fillId": "fill-1-1796150560222",
+        "at": "2026-12-01T18:42:40.222Z",
+        "qty": 1,
+        "price": 176130,
+        "latencyMs": 1984,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:42:32.563Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:42:32.563Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:42:32.650Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:42:40.222Z",
+        "reason": "Fill 1c @ 176130 (acumulado 1/1)"
+      },
+      {
+        "to": "CLOSED",
+        "at": "2026-12-01T18:43:13.845Z",
+        "reason": "Encerrado no Profit/Toro"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35222
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796150552563-dfbe3924e8",
+      "at": "2026-12-01T18:42:40.222Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 176110,
+      "arrivalPrice": 176110,
+      "avgFillPrice": 176130,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -20,
+      "implementationShortfallPts": -20,
+      "implementationShortfallBps": -1.14,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -4,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -3.5
+    },
+    "exitPrice": 176140
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150869086-3c7787a9b5",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7043",
+    "createdAt": "2026-12-01T18:47:49.086Z",
+    "createdAtMs": 1796150869086,
+    "updatedAt": "2026-12-01T18:47:56.348Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176090,
+    "arrivalPrice": 176090,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:47:49.086Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:47:49.087Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:47:49.161Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:47:56.348Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35218
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150882965-92e2ad98dd",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7038",
+    "createdAt": "2026-12-01T18:48:02.965Z",
+    "createdAtMs": 1796150882965,
+    "updatedAt": "2026-12-01T18:48:13.453Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175960,
+    "arrivalPrice": 175960,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:48:02.965Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:48:02.965Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:48:03.075Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:48:13.453Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35192
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150907331-875c456ac0",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:48:27.331Z",
+    "createdAtMs": 1796150907331,
+    "updatedAt": "2026-12-01T18:48:36.075Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175900,
+    "arrivalPrice": 175900,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:48:27.331Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:48:27.331Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:48:27.397Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:48:36.075Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35180
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150922438-0f42240d19",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:48:42.438Z",
+    "createdAtMs": 1796150922438,
+    "updatedAt": "2026-12-01T18:48:50.515Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175880,
+    "arrivalPrice": 175880,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:48:42.438Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:48:42.438Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:48:42.506Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:48:50.515Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35176
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150939624-685227dafa",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:48:59.624Z",
+    "createdAtMs": 1796150939624,
+    "updatedAt": "2026-12-01T18:49:08.751Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175910,
+    "arrivalPrice": 175910,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:48:59.624Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:48:59.624Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:48:59.691Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:49:08.751Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35182
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150955692-375741fc1b",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:49:15.692Z",
+    "createdAtMs": 1796150955692,
+    "updatedAt": "2026-12-01T18:49:22.622Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175930,
+    "arrivalPrice": 175930,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:49:15.692Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:49:15.692Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:49:15.760Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:49:22.622Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35186
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150969284-0cee8ac4c0",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:49:29.284Z",
+    "createdAtMs": 1796150969284,
+    "updatedAt": "2026-12-01T18:49:36.378Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175915,
+    "arrivalPrice": 175915,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:49:29.284Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:49:29.284Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:49:29.358Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:49:36.378Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35183
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150983208-545b6dba99",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7038",
+    "createdAt": "2026-12-01T18:49:43.208Z",
+    "createdAtMs": 1796150983208,
+    "updatedAt": "2026-12-01T18:49:50.166Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175970,
+    "arrivalPrice": 175970,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:49:43.208Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:49:43.208Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:49:43.276Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:49:50.166Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35194
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796150996547-bfcaa54c14",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:49:56.547Z",
+    "createdAtMs": 1796150996547,
+    "updatedAt": "2026-12-01T18:50:04.108Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175935,
+    "arrivalPrice": 175935,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:49:56.547Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:49:56.547Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:49:56.654Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:50:04.108Z",
+        "reason": "Falha de acionamento na ponte Win32"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35187
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151124157-648cd53e1a",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7039",
+    "createdAt": "2026-12-01T18:52:04.157Z",
+    "createdAtMs": 1796151124157,
+    "updatedAt": "2026-12-01T18:52:16.478Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175980,
+    "arrivalPrice": 175980,
+    "avgFillPrice": 175950,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151136478",
+        "at": "2026-12-01T18:52:16.478Z",
+        "qty": 1,
+        "price": 175950,
+        "latencyMs": 2193,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:52:04.157Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:52:04.157Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:52:04.230Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:52:16.478Z",
+        "reason": "Fill 1c @ 175950 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35196
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151124157-648cd53e1a",
+      "at": "2026-12-01T18:52:16.479Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175980,
+      "arrivalPrice": 175980,
+      "avgFillPrice": 175950,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 30,
+      "implementationShortfallPts": 30,
+      "implementationShortfallBps": 1.7,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 6,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 6.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151146466-33347ddb15",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7038",
+    "createdAt": "2026-12-01T18:52:26.466Z",
+    "createdAtMs": 1796151146466,
+    "updatedAt": "2026-12-01T18:52:33.733Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175965,
+    "arrivalPrice": 175965,
+    "avgFillPrice": 175970,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151153733",
+        "at": "2026-12-01T18:52:33.733Z",
+        "qty": 1,
+        "price": 175970,
+        "latencyMs": 1932,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:52:26.466Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:52:26.466Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:52:26.534Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:52:33.733Z",
+        "reason": "Fill 1c @ 175970 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35193
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151146466-33347ddb15",
+      "at": "2026-12-01T18:52:33.733Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175965,
+      "arrivalPrice": 175965,
+      "avgFillPrice": 175970,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -5,
+      "implementationShortfallPts": -5,
+      "implementationShortfallBps": -0.28,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -1,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -0.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151159803-8c2c556908",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7038",
+    "createdAt": "2026-12-01T18:52:39.803Z",
+    "createdAtMs": 1796151159803,
+    "updatedAt": "2026-12-01T18:52:39.803Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175955,
+    "arrivalPrice": 175955,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:52:39.803Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:52:39.803Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151146466-33347ddb15) há 13337ms."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151146466-33347ddb15) há 13337ms."
+      ],
+      "notionalBRL": 35191
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151188850-877ec8b273",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:53:08.850Z",
+    "createdAtMs": 1796151188850,
+    "updatedAt": "2026-12-01T18:53:16.338Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175880,
+    "arrivalPrice": 175880,
+    "avgFillPrice": 175925,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151196338",
+        "at": "2026-12-01T18:53:16.338Z",
+        "qty": 1,
+        "price": 175925,
+        "latencyMs": 2339,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:53:08.850Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:53:08.850Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:53:08.915Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:53:16.338Z",
+        "reason": "Fill 1c @ 175925 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35176
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151188850-877ec8b273",
+      "at": "2026-12-01T18:53:16.338Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175880,
+      "arrivalPrice": 175880,
+      "avgFillPrice": 175925,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -45,
+      "implementationShortfallPts": -45,
+      "implementationShortfallBps": -2.56,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -9,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -8.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151202518-63f01eb542",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:53:22.518Z",
+    "createdAtMs": 1796151202518,
+    "updatedAt": "2026-12-01T18:53:29.173Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175930,
+    "arrivalPrice": 175930,
+    "avgFillPrice": 175925,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151209173",
+        "at": "2026-12-01T18:53:29.173Z",
+        "qty": 1,
+        "price": 175925,
+        "latencyMs": 1744,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:53:22.518Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:53:22.518Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:53:22.597Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:53:29.173Z",
+        "reason": "Fill 1c @ 175925 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35186
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151202518-63f01eb542",
+      "at": "2026-12-01T18:53:29.173Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175930,
+      "arrivalPrice": 175930,
+      "avgFillPrice": 175925,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 5,
+      "implementationShortfallPts": 5,
+      "implementationShortfallBps": 0.28,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 1,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 1.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151214709-768eeca819",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:53:34.709Z",
+    "createdAtMs": 1796151214709,
+    "updatedAt": "2026-12-01T18:53:34.709Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175935,
+    "arrivalPrice": 175935,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:53:34.709Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:53:34.709Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151202518-63f01eb542) há 12191ms."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151202518-63f01eb542) há 12191ms."
+      ],
+      "notionalBRL": 35187
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151220479-6bc86f9333",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:53:40.479Z",
+    "createdAtMs": 1796151220479,
+    "updatedAt": "2026-12-01T18:53:47.080Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175895,
+    "arrivalPrice": 175895,
+    "avgFillPrice": 175875,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151227080",
+        "at": "2026-12-01T18:53:47.080Z",
+        "qty": 1,
+        "price": 175875,
+        "latencyMs": 1854,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:53:40.479Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:53:40.479Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:53:40.552Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:53:47.080Z",
+        "reason": "Fill 1c @ 175875 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35179
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151220479-6bc86f9333",
+      "at": "2026-12-01T18:53:47.080Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175895,
+      "arrivalPrice": 175895,
+      "avgFillPrice": 175875,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 20,
+      "implementationShortfallPts": 20,
+      "implementationShortfallBps": 1.14,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 4,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 4.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151233013-c4c30a6974",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:53:53.013Z",
+    "createdAtMs": 1796151233013,
+    "updatedAt": "2026-12-01T18:53:53.013Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175875,
+    "arrivalPrice": 175875,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:53:53.013Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:53:53.013Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151220479-6bc86f9333) há 12534ms. | TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151220479-6bc86f9333) há 12534ms.",
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35175
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151239117-12a3876a17",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:53:59.117Z",
+    "createdAtMs": 1796151239117,
+    "updatedAt": "2026-12-01T18:53:59.117Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175905,
+    "arrivalPrice": 175905,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:53:59.117Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:53:59.117Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35181
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151245189-a130e9024d",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:54:05.189Z",
+    "createdAtMs": 1796151245189,
+    "updatedAt": "2026-12-01T18:54:05.189Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175915,
+    "arrivalPrice": 175915,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:54:05.189Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:54:05.189Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35183
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151263860-05c91d9251",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:54:23.860Z",
+    "createdAtMs": 1796151263860,
+    "updatedAt": "2026-12-01T18:54:30.551Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175885,
+    "arrivalPrice": 175885,
+    "avgFillPrice": 175870,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151270551",
+        "at": "2026-12-01T18:54:30.551Z",
+        "qty": 1,
+        "price": 175870,
+        "latencyMs": 1692,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:54:23.860Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:54:23.860Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:54:23.926Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:54:30.551Z",
+        "reason": "Fill 1c @ 175870 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35177
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151263860-05c91d9251",
+      "at": "2026-12-01T18:54:30.552Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175885,
+      "arrivalPrice": 175885,
+      "avgFillPrice": 175870,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 15,
+      "implementationShortfallPts": 15,
+      "implementationShortfallBps": 0.85,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 3,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 3.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151276385-211e2aec87",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:54:36.385Z",
+    "createdAtMs": 1796151276385,
+    "updatedAt": "2026-12-01T18:54:36.385Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175890,
+    "arrivalPrice": 175890,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:54:36.385Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:54:36.385Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151263860-05c91d9251) há 12525ms."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151263860-05c91d9251) há 12525ms."
+      ],
+      "notionalBRL": 35178
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151282387-be28120f64",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:54:42.387Z",
+    "createdAtMs": 1796151282387,
+    "updatedAt": "2026-12-01T18:54:48.925Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175905,
+    "arrivalPrice": 175905,
+    "avgFillPrice": 175910,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151288925",
+        "at": "2026-12-01T18:54:48.925Z",
+        "qty": 1,
+        "price": 175910,
+        "latencyMs": 1729,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:54:42.387Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:54:42.387Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:54:42.475Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:54:48.925Z",
+        "reason": "Fill 1c @ 175910 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35181
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151282387-be28120f64",
+      "at": "2026-12-01T18:54:48.925Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175905,
+      "arrivalPrice": 175905,
+      "avgFillPrice": 175910,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -5,
+      "implementationShortfallPts": -5,
+      "implementationShortfallBps": -0.28,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -1,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -0.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151325142-e5fcd3c946",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:55:25.142Z",
+    "createdAtMs": 1796151325142,
+    "updatedAt": "2026-12-01T18:55:32.199Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175900,
+    "arrivalPrice": 175900,
+    "avgFillPrice": 175905,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151332199",
+        "at": "2026-12-01T18:55:32.199Z",
+        "qty": 1,
+        "price": 175905,
+        "latencyMs": 2059,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:55:25.142Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:55:25.142Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:55:25.283Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:55:32.199Z",
+        "reason": "Fill 1c @ 175905 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35180
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151325142-e5fcd3c946",
+      "at": "2026-12-01T18:55:32.199Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175900,
+      "arrivalPrice": 175900,
+      "avgFillPrice": 175905,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -5,
+      "implementationShortfallPts": -5,
+      "implementationShortfallBps": -0.28,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -1,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -0.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151338392-b79b51c874",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:55:38.392Z",
+    "createdAtMs": 1796151338392,
+    "updatedAt": "2026-12-01T18:55:45.119Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175885,
+    "arrivalPrice": 175885,
+    "avgFillPrice": 175875,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151345119",
+        "at": "2026-12-01T18:55:45.119Z",
+        "qty": 1,
+        "price": 175875,
+        "latencyMs": 1757,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:55:38.392Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:55:38.392Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:55:38.463Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:55:45.119Z",
+        "reason": "Fill 1c @ 175875 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35177
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151338392-b79b51c874",
+      "at": "2026-12-01T18:55:45.119Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175885,
+      "arrivalPrice": 175885,
+      "avgFillPrice": 175875,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 10,
+      "implementationShortfallPts": 10,
+      "implementationShortfallBps": 0.57,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 2,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 2.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151351314-a42654d275",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7034",
+    "createdAt": "2026-12-01T18:55:51.314Z",
+    "createdAtMs": 1796151351314,
+    "updatedAt": "2026-12-01T18:55:57.895Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175865,
+    "arrivalPrice": 175865,
+    "avgFillPrice": 175935,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151357895",
+        "at": "2026-12-01T18:55:57.895Z",
+        "qty": 1,
+        "price": 175935,
+        "latencyMs": 1706,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:55:51.314Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:55:51.314Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:55:51.383Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:55:57.895Z",
+        "reason": "Fill 1c @ 175935 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35173
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151351314-a42654d275",
+      "at": "2026-12-01T18:55:57.895Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175865,
+      "arrivalPrice": 175865,
+      "avgFillPrice": 175935,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -70,
+      "implementationShortfallPts": -70,
+      "implementationShortfallBps": -3.98,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -14,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -13.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151363922-08775c53c2",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:56:03.922Z",
+    "createdAtMs": 1796151363922,
+    "updatedAt": "2026-12-01T18:56:03.922Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175925,
+    "arrivalPrice": 175925,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:56:03.922Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:56:03.922Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35185
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151369763-14ed8e7c49",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7036",
+    "createdAt": "2026-12-01T18:56:09.763Z",
+    "createdAtMs": 1796151369763,
+    "updatedAt": "2026-12-01T18:56:09.763Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175910,
+    "arrivalPrice": 175910,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:56:09.763Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:56:09.763Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35182
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151376061-759dbf475b",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:56:16.061Z",
+    "createdAtMs": 1796151376061,
+    "updatedAt": "2026-12-01T18:56:16.061Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175935,
+    "arrivalPrice": 175935,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:56:16.061Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:56:16.061Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35187
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151459585-ce4f62957c",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7037",
+    "createdAt": "2026-12-01T18:57:39.585Z",
+    "createdAtMs": 1796151459585,
+    "updatedAt": "2026-12-01T18:57:46.565Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175925,
+    "arrivalPrice": 175925,
+    "avgFillPrice": 175910,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151466565",
+        "at": "2026-12-01T18:57:46.565Z",
+        "qty": 1,
+        "price": 175910,
+        "latencyMs": 1709,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:57:39.585Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:57:39.585Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:57:39.705Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:57:46.565Z",
+        "reason": "Fill 1c @ 175910 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35185
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151459585-ce4f62957c",
+      "at": "2026-12-01T18:57:46.566Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175925,
+      "arrivalPrice": 175925,
+      "avgFillPrice": 175910,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 15,
+      "implementationShortfallPts": 15,
+      "implementationShortfallBps": 0.85,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 3,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 3.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151472656-71f6d307bb",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:57:52.656Z",
+    "createdAtMs": 1796151472656,
+    "updatedAt": "2026-12-01T18:57:59.277Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175890,
+    "arrivalPrice": 175890,
+    "avgFillPrice": 175890,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151479277",
+        "at": "2026-12-01T18:57:59.277Z",
+        "qty": 1,
+        "price": 175890,
+        "latencyMs": 1715,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:57:52.656Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:57:52.656Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:57:52.725Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:57:59.277Z",
+        "reason": "Fill 1c @ 175890 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35178
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151472656-71f6d307bb",
+      "at": "2026-12-01T18:57:59.277Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175890,
+      "arrivalPrice": 175890,
+      "avgFillPrice": 175890,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 0,
+      "implementationShortfallPts": 0,
+      "implementationShortfallBps": 0,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 0,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 0.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151485883-d1c1940058",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:58:05.883Z",
+    "createdAtMs": 1796151485883,
+    "updatedAt": "2026-12-01T18:58:05.883Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175890,
+    "arrivalPrice": 175890,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:58:05.883Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:58:05.883Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151472656-71f6d307bb) há 13227ms."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151472656-71f6d307bb) há 13227ms."
+      ],
+      "notionalBRL": 35178
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151498061-84bee65ee0",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:58:18.061Z",
+    "createdAtMs": 1796151498061,
+    "updatedAt": "2026-12-01T18:58:24.944Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175875,
+    "arrivalPrice": 175875,
+    "avgFillPrice": 175875,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151504944",
+        "at": "2026-12-01T18:58:24.944Z",
+        "qty": 1,
+        "price": 175875,
+        "latencyMs": 1840,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:58:18.061Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:58:18.061Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:58:18.137Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:58:24.944Z",
+        "reason": "Fill 1c @ 175875 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35175
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151498061-84bee65ee0",
+      "at": "2026-12-01T18:58:24.944Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175875,
+      "arrivalPrice": 175875,
+      "avgFillPrice": 175875,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 0,
+      "implementationShortfallPts": 0,
+      "implementationShortfallBps": 0,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 0,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 0.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151511006-541d11a1ec",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7034",
+    "createdAt": "2026-12-01T18:58:31.006Z",
+    "createdAtMs": 1796151511006,
+    "updatedAt": "2026-12-01T18:58:31.006Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175855,
+    "arrivalPrice": 175855,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:58:31.006Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:58:31.006Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35171
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151516950-bcfc4154e1",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T18:58:36.950Z",
+    "createdAtMs": 1796151516950,
+    "updatedAt": "2026-12-01T18:58:36.950Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175835,
+    "arrivalPrice": 175835,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:58:36.950Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:58:36.950Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35167
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151522925-cfa6e55c2f",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7034",
+    "createdAt": "2026-12-01T18:58:42.925Z",
+    "createdAtMs": 1796151522925,
+    "updatedAt": "2026-12-01T18:58:50.102Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175860,
+    "arrivalPrice": 175860,
+    "avgFillPrice": 175875,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151530102",
+        "at": "2026-12-01T18:58:50.102Z",
+        "qty": 1,
+        "price": 175875,
+        "latencyMs": 2101,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:58:42.925Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:58:42.925Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:58:43.017Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:58:50.102Z",
+        "reason": "Fill 1c @ 175875 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35172
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151522925-cfa6e55c2f",
+      "at": "2026-12-01T18:58:50.102Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175860,
+      "arrivalPrice": 175860,
+      "avgFillPrice": 175875,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -15,
+      "implementationShortfallPts": -15,
+      "implementationShortfallBps": -0.85,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -3,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -2.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151536145-0a088bf5c8",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7034",
+    "createdAt": "2026-12-01T18:58:56.145Z",
+    "createdAtMs": 1796151536145,
+    "updatedAt": "2026-12-01T18:58:56.145Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175865,
+    "arrivalPrice": 175865,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:58:56.145Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:58:56.145Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151522925-cfa6e55c2f) há 13220ms."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151522925-cfa6e55c2f) há 13220ms."
+      ],
+      "notionalBRL": 35173
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151542291-716937e331",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7034",
+    "createdAt": "2026-12-01T18:59:02.291Z",
+    "createdAtMs": 1796151542291,
+    "updatedAt": "2026-12-01T18:59:09.575Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175850,
+    "arrivalPrice": 175850,
+    "avgFillPrice": 175815,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151549575",
+        "at": "2026-12-01T18:59:09.575Z",
+        "qty": 1,
+        "price": 175815,
+        "latencyMs": 1730,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:59:02.291Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:59:02.291Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:59:02.369Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:59:09.575Z",
+        "reason": "Fill 1c @ 175815 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35170
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151542291-716937e331",
+      "at": "2026-12-01T18:59:09.575Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175850,
+      "arrivalPrice": 175850,
+      "avgFillPrice": 175815,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 35,
+      "implementationShortfallPts": 35,
+      "implementationShortfallBps": 1.99,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 7,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 7.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151555717-db2d175ba3",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T18:59:15.717Z",
+    "createdAtMs": 1796151555717,
+    "updatedAt": "2026-12-01T18:59:15.717Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175835,
+    "arrivalPrice": 175835,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:59:15.717Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:59:15.717Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35167
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151561432-fc61769a95",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T18:59:21.432Z",
+    "createdAtMs": 1796151561432,
+    "updatedAt": "2026-12-01T18:59:28.206Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175830,
+    "arrivalPrice": 175830,
+    "avgFillPrice": 175835,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151568206",
+        "at": "2026-12-01T18:59:28.206Z",
+        "qty": 1,
+        "price": 175835,
+        "latencyMs": 1888,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:59:21.432Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:59:21.432Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:59:21.505Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:59:28.206Z",
+        "reason": "Fill 1c @ 175835 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35166
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151561432-fc61769a95",
+      "at": "2026-12-01T18:59:28.206Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175830,
+      "arrivalPrice": 175830,
+      "avgFillPrice": 175835,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -5,
+      "implementationShortfallPts": -5,
+      "implementationShortfallBps": -0.28,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -1,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -0.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151574198-e86f6d7185",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T18:59:34.198Z",
+    "createdAtMs": 1796151574198,
+    "updatedAt": "2026-12-01T18:59:34.198Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175845,
+    "arrivalPrice": 175845,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:59:34.198Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:59:34.198Z",
+        "reason": "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151561432-fc61769a95) há 12766ms. | TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "IDEMPOTENCIA_OMS: Ordem idêntica já registrada (B3-WIN-S-1796151561432-fc61769a95) há 12766ms.",
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35169
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151580422-e399c5d9ce",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:59:40.422Z",
+    "createdAtMs": 1796151580422,
+    "updatedAt": "2026-12-01T18:59:40.422Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175890,
+    "arrivalPrice": 175890,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:59:40.422Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T18:59:40.422Z",
+        "reason": "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_MINUTO_EXCEDIDA: 3 ordens no último minuto (máx 3)."
+      ],
+      "notionalBRL": 35178
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151586453-1b7a82a78e",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T18:59:46.453Z",
+    "createdAtMs": 1796151586453,
+    "updatedAt": "2026-12-01T18:59:53.266Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175895,
+    "arrivalPrice": 175895,
+    "avgFillPrice": 175920,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151593266",
+        "at": "2026-12-01T18:59:53.266Z",
+        "qty": 1,
+        "price": 175920,
+        "latencyMs": 1747,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T18:59:46.453Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T18:59:46.453Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T18:59:46.531Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T18:59:53.266Z",
+        "reason": "Fill 1c @ 175920 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35179
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151586453-1b7a82a78e",
+      "at": "2026-12-01T18:59:53.266Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175895,
+      "arrivalPrice": 175895,
+      "avgFillPrice": 175920,
+      "timingDelayPts": 0,
+      "executionSlippagePts": -25,
+      "implementationShortfallPts": -25,
+      "implementationShortfallBps": -1.42,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": -5,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": -4.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151605170-b48849ade8",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T19:00:05.170Z",
+    "createdAtMs": 1796151605170,
+    "updatedAt": "2026-12-01T19:00:12.371Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "FILLED",
+    "orderQty": 1,
+    "cumQty": 1,
+    "leavesQty": 0,
+    "decisionPrice": 175880,
+    "arrivalPrice": 175880,
+    "avgFillPrice": 175870,
+    "fills": [
+      {
+        "fillId": "fill-1-1796151612371",
+        "at": "2026-12-01T19:00:12.371Z",
+        "qty": 1,
+        "price": 175870,
+        "latencyMs": 2125,
+        "venueConfirmed": false
+      }
+    ],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:00:05.170Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "PRE_TRADE_APPROVED",
+        "at": "2026-12-01T19:00:05.170Z",
+        "reason": "Aprovada nos controles pré-negociação (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "ROUTED",
+        "at": "2026-12-01T19:00:05.239Z",
+        "reason": "Enviada via Win32 Bridge (MARKET_IMMEDIATE)"
+      },
+      {
+        "to": "FILLED",
+        "at": "2026-12-01T19:00:12.371Z",
+        "reason": "Fill 1c @ 175870 (acumulado 1/1)"
+      }
+    ],
+    "emsPlan": {
+      "algorithm": "MARKET_IMMEDIATE",
+      "parentQty": 1,
+      "participationRatePct": 0.01,
+      "slices": [
+        {
+          "sliceIndex": 1,
+          "qty": 1,
+          "delayMs": 0,
+          "orderType": "MARKET"
+        }
+      ],
+      "rationale": "Lote unitário/reduzido: execução atômica imediata minimiza risco de não-execução."
+    },
+    "preTradeCheck": {
+      "approved": true,
+      "violations": [],
+      "notionalBRL": 35176
+    },
+    "tca": {
+      "clOrdId": "B3-WIN-S-1796151605170-b48849ade8",
+      "at": "2026-12-01T19:00:12.371Z",
+      "ativo": "WIN",
+      "side": "SELL",
+      "algorithm": "MARKET_IMMEDIATE",
+      "contracts": 1,
+      "fillsCount": 1,
+      "decisionPrice": 175880,
+      "arrivalPrice": 175880,
+      "avgFillPrice": 175870,
+      "timingDelayPts": 0,
+      "executionSlippagePts": 10,
+      "implementationShortfallPts": 10,
+      "implementationShortfallBps": 0.57,
+      "exAnteEstimatedSlippagePts": 0,
+      "slippageCostBRL": 2,
+      "b3FeesBRL": 0.5,
+      "totalImplementationCostBRL": 2.5
+    }
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151630758-906d1cdc67",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T19:00:30.758Z",
+    "createdAtMs": 1796151630758,
+    "updatedAt": "2026-12-01T19:00:30.758Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175845,
+    "arrivalPrice": 175845,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:00:30.758Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:00:30.758Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35169
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151703113-46f6b641e4",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T19:01:43.113Z",
+    "createdAtMs": 1796151703113,
+    "updatedAt": "2026-12-01T19:01:43.113Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175840,
+    "arrivalPrice": 175840,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:01:43.113Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:01:43.113Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35168
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151710039-efe618d0a5",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7035",
+    "createdAt": "2026-12-01T19:01:50.039Z",
+    "createdAtMs": 1796151710039,
+    "updatedAt": "2026-12-01T19:01:50.039Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175885,
+    "arrivalPrice": 175885,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:01:50.039Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:01:50.039Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35177
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151717302-700170ad40",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7034",
+    "createdAt": "2026-12-01T19:01:57.302Z",
+    "createdAtMs": 1796151717302,
+    "updatedAt": "2026-12-01T19:01:57.302Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175860,
+    "arrivalPrice": 175860,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:01:57.302Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:01:57.302Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35172
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151724427-f898e82574",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7033",
+    "createdAt": "2026-12-01T19:02:04.427Z",
+    "createdAtMs": 1796151724427,
+    "updatedAt": "2026-12-01T19:02:04.427Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175845,
+    "arrivalPrice": 175845,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:02:04.427Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:02:04.427Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35169
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151841066-3cdae34d30",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7041",
+    "createdAt": "2026-12-01T19:04:01.066Z",
+    "createdAtMs": 1796151841066,
+    "updatedAt": "2026-12-01T19:04:01.066Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176040,
+    "arrivalPrice": 176040,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:04:01.066Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:04:01.066Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35208
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151848426-f05738d593",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7041",
+    "createdAt": "2026-12-01T19:04:08.426Z",
+    "createdAtMs": 1796151848426,
+    "updatedAt": "2026-12-01T19:04:08.426Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176025,
+    "arrivalPrice": 176025,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:04:08.426Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:04:08.426Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35205
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151963372-0d2467ad4c",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7040",
+    "createdAt": "2026-12-01T19:06:03.372Z",
+    "createdAtMs": 1796151963372,
+    "updatedAt": "2026-12-01T19:06:03.372Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176000,
+    "arrivalPrice": 176000,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:03.372Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:03.372Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35200
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151969420-9a9f1424f3",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7040",
+    "createdAt": "2026-12-01T19:06:09.420Z",
+    "createdAtMs": 1796151969420,
+    "updatedAt": "2026-12-01T19:06:09.420Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176005,
+    "arrivalPrice": 176005,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:09.420Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:09.420Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35201
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151975517-933697fe03",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7039",
+    "createdAt": "2026-12-01T19:06:15.517Z",
+    "createdAtMs": 1796151975517,
+    "updatedAt": "2026-12-01T19:06:15.517Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175995,
+    "arrivalPrice": 175995,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:15.517Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:15.517Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35199
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151987744-5ce38e5bfc",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7038",
+    "createdAt": "2026-12-01T19:06:27.744Z",
+    "createdAtMs": 1796151987744,
+    "updatedAt": "2026-12-01T19:06:27.744Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175970,
+    "arrivalPrice": 175970,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:27.744Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:27.744Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35194
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796151993768-17d978294d",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7040",
+    "createdAt": "2026-12-01T19:06:33.768Z",
+    "createdAtMs": 1796151993768,
+    "updatedAt": "2026-12-01T19:06:33.768Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176015,
+    "arrivalPrice": 176015,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:33.768Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:33.768Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35203
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796152002362-f5bffe7f5e",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7039",
+    "createdAt": "2026-12-01T19:06:42.362Z",
+    "createdAtMs": 1796152002362,
+    "updatedAt": "2026-12-01T19:06:42.362Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175995,
+    "arrivalPrice": 175995,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:42.362Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:42.362Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35199
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796152012146-b634affd28",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7040",
+    "createdAt": "2026-12-01T19:06:52.146Z",
+    "createdAtMs": 1796152012146,
+    "updatedAt": "2026-12-01T19:06:52.147Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176005,
+    "arrivalPrice": 176005,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:52.146Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:52.147Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35201
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796152019938-3d5e513d5f",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7038",
+    "createdAt": "2026-12-01T19:06:59.938Z",
+    "createdAtMs": 1796152019938,
+    "updatedAt": "2026-12-01T19:06:59.938Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 175960,
+    "arrivalPrice": 175960,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:06:59.938Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:06:59.938Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35192
+    },
+    "tca": null
+  },
+  {
+    "clOrdId": "B3-WIN-S-1796152090250-d93649c425",
+    "idempotencyKey": "WIN_SELL_STRAT_CONFLUENCIA_TECNICA_7040",
+    "createdAt": "2026-12-01T19:08:10.250Z",
+    "createdAtMs": 1796152090250,
+    "updatedAt": "2026-12-01T19:08:10.250Z",
+    "ativo": "WIN",
+    "side": "SELL",
+    "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+    "environment": "SIMULATION",
+    "status": "REJECTED",
+    "orderQty": 1,
+    "cumQty": 0,
+    "leavesQty": 1,
+    "decisionPrice": 176000,
+    "arrivalPrice": 176000,
+    "avgFillPrice": null,
+    "fills": [],
+    "transitions": [
+      {
+        "to": "NEW",
+        "at": "2026-12-01T19:08:10.250Z",
+        "reason": "Ordem instanciada no OMS"
+      },
+      {
+        "to": "REJECTED",
+        "at": "2026-12-01T19:08:10.250Z",
+        "reason": "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      }
+    ],
+    "emsPlan": null,
+    "preTradeCheck": {
+      "approved": false,
+      "violations": [
+        "TAXA_ORDENS_HORA_EXCEDIDA: 20 ordens na última hora (máx 20)."
+      ],
+      "notionalBRL": 35200
+    },
+    "tca": null
+  }
+]

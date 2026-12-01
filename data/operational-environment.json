@@ -3,141 +3,9 @@
   "engineMode": "SIMULATION",
   "approvedContracts": 1,
   "realAccountDevLock": true,
-  "updatedAt": "2026-12-01T13:42:59.183Z",
+  "updatedAt": "2026-12-01T22:48:02.973Z",
   "updatedBy": "USUARIO",
   "history": [
-    {
-      "type": "ENVIRONMENT",
-      "from": "REAL",
-      "to": "SIMULATION",
-      "at": "2026-11-30T12:12:28.062Z"
-    },
-    {
-      "type": "CONTRACTS",
-      "from": 1,
-      "to": 1,
-      "at": "2026-11-30T12:12:28.063Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T12:13:40.960Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T12:19:06.800Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T12:45:39.439Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T13:01:49.654Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "REAL",
-      "at": "2026-11-30T13:01:49.656Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "REAL",
-      "to": "SIMULATION",
-      "at": "2026-11-30T13:01:49.657Z"
-    },
-    {
-      "type": "CONTRACTS",
-      "from": 1,
-      "to": 1,
-      "at": "2026-11-30T13:01:49.658Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T13:02:55.508Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T18:57:38.606Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "REAL",
-      "at": "2026-11-30T18:57:38.610Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "REAL",
-      "to": "SIMULATION",
-      "at": "2026-11-30T18:57:38.611Z"
-    },
-    {
-      "type": "CONTRACTS",
-      "from": 1,
-      "to": 1,
-      "at": "2026-11-30T18:57:38.612Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T18:59:31.057Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T19:06:05.767Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "REAL",
-      "at": "2026-11-30T19:06:05.771Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "REAL",
-      "to": "SIMULATION",
-      "at": "2026-11-30T19:06:05.773Z"
-    },
-    {
-      "type": "CONTRACTS",
-      "from": 1,
-      "to": 1,
-      "at": "2026-11-30T19:06:05.774Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-11-30T19:07:15.289Z"
-    },
-    {
-      "type": "ENVIRONMENT",
-      "from": "SIMULATION",
-      "to": "SIMULATION",
-      "at": "2026-12-01T13:01:39.928Z"
-    },
-    {
-      "type": "CONTRACTS",
-      "from": 1,
-      "to": 1,
-      "at": "2026-12-01T13:01:39.929Z"
-    },
     {
       "type": "ENVIRONMENT",
       "from": "SIMULATION",
@@ -305,6 +173,138 @@
       "from": 1,
       "to": 1,
       "at": "2026-12-01T13:42:59.183Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:35:34.501Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "REAL",
+      "at": "2026-12-01T18:35:34.503Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "REAL",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:35:34.503Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T18:35:34.504Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:37:17.733Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T18:37:17.734Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:37:17.736Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T18:37:17.746Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:40:05.190Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:46:54.303Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "REAL",
+      "at": "2026-12-01T18:46:54.306Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "REAL",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:46:54.309Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T18:46:54.313Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T18:48:23.813Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T22:47:58.677Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "REAL",
+      "at": "2026-12-01T22:47:58.679Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "REAL",
+      "to": "SIMULATION",
+      "at": "2026-12-01T22:47:58.680Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T22:47:58.681Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T22:48:02.968Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T22:48:02.969Z"
+    },
+    {
+      "type": "ENVIRONMENT",
+      "from": "SIMULATION",
+      "to": "SIMULATION",
+      "at": "2026-12-01T22:48:02.971Z"
+    },
+    {
+      "type": "CONTRACTS",
+      "from": 1,
+      "to": 1,
+      "at": "2026-12-01T22:48:02.973Z"
     }
   ]
 }

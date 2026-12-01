@@ -1,16 +1,200 @@
 {
   "version": "4.0.0",
-  "lastUpdated": "2026-12-01T13:46:56.356Z",
+  "lastUpdated": "2026-12-01T22:47:59.291Z",
   "cognitiveStatus": "APRENDENDO_ATIVAMENTE",
   "indicatorWeights": {
-    "vwapBands": 19,
-    "movingAverages": 19,
-    "frassonATR": 19,
-    "rsi": 5.1,
-    "ravi": 19,
-    "deltaVolume": 19
+    "vwapBands": 20.2,
+    "movingAverages": 20.2,
+    "frassonATR": 20.2,
+    "rsi": 5.6,
+    "ravi": 20.2,
+    "deltaVolume": 13.5
   },
   "weightAuditLog": [
+    {
+      "timestamp": "2026-12-01T22:47:59.243Z",
+      "triggerTradeId": "ind-test-1796165279243",
+      "slice": "N_31",
+      "oldWeights": {
+        "vwapBands": 20.1,
+        "movingAverages": 20.1,
+        "frassonATR": 20.1,
+        "rsi": 6.1,
+        "ravi": 20.1,
+        "deltaVolume": 13.4
+      },
+      "newWeights": {
+        "vwapBands": 20.2,
+        "movingAverages": 20.2,
+        "frassonATR": 20.2,
+        "rsi": 5.6,
+        "ravi": 20.2,
+        "deltaVolume": 13.5
+      },
+      "sampleSizeN": 31,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=31)."
+    },
+    {
+      "timestamp": "2026-12-01T22:47:59.191Z",
+      "triggerTradeId": "test-trade-1796165279190",
+      "slice": "N_30",
+      "oldWeights": {
+        "vwapBands": 20.1,
+        "movingAverages": 20.1,
+        "frassonATR": 20.1,
+        "rsi": 6.1,
+        "ravi": 20.1,
+        "deltaVolume": 13.4
+      },
+      "newWeights": {
+        "vwapBands": 20.1,
+        "movingAverages": 20.1,
+        "frassonATR": 20.1,
+        "rsi": 6.1,
+        "ravi": 20.1,
+        "deltaVolume": 13.4
+      },
+      "sampleSizeN": 30,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=30)."
+    },
+    {
+      "timestamp": "2026-12-01T18:46:55.570Z",
+      "triggerTradeId": "ind-test-1796150815570",
+      "slice": "N_29",
+      "oldWeights": {
+        "vwapBands": 20,
+        "movingAverages": 20,
+        "frassonATR": 20,
+        "rsi": 6.7,
+        "ravi": 20,
+        "deltaVolume": 13.3
+      },
+      "newWeights": {
+        "vwapBands": 20.1,
+        "movingAverages": 20.1,
+        "frassonATR": 20.1,
+        "rsi": 6.1,
+        "ravi": 20.1,
+        "deltaVolume": 13.4
+      },
+      "sampleSizeN": 29,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=29)."
+    },
+    {
+      "timestamp": "2026-12-01T18:46:55.426Z",
+      "triggerTradeId": "test-trade-1796150815423",
+      "slice": "N_28",
+      "oldWeights": {
+        "vwapBands": 20,
+        "movingAverages": 20,
+        "frassonATR": 20,
+        "rsi": 6.7,
+        "ravi": 20,
+        "deltaVolume": 13.3
+      },
+      "newWeights": {
+        "vwapBands": 20,
+        "movingAverages": 20,
+        "frassonATR": 20,
+        "rsi": 6.7,
+        "ravi": 20,
+        "deltaVolume": 13.3
+      },
+      "sampleSizeN": 28,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=28)."
+    },
+    {
+      "timestamp": "2026-12-01T18:43:14.095Z",
+      "triggerTradeId": "pos-1796150560393",
+      "slice": "N_27",
+      "oldWeights": {
+        "vwapBands": 18.8,
+        "movingAverages": 18.8,
+        "frassonATR": 18.8,
+        "rsi": 6.3,
+        "ravi": 18.8,
+        "deltaVolume": 18.8
+      },
+      "newWeights": {
+        "vwapBands": 20,
+        "movingAverages": 20,
+        "frassonATR": 20,
+        "rsi": 6.7,
+        "ravi": 20,
+        "deltaVolume": 13.3
+      },
+      "sampleSizeN": 27,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=27)."
+    },
+    {
+      "timestamp": "2026-12-01T18:40:18.818Z",
+      "triggerTradeId": "pos-1796150379594",
+      "slice": "N_26",
+      "oldWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "newWeights": {
+        "vwapBands": 18.8,
+        "movingAverages": 18.8,
+        "frassonATR": 18.8,
+        "rsi": 6.3,
+        "ravi": 18.8,
+        "deltaVolume": 18.8
+      },
+      "sampleSizeN": 26,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=26)."
+    },
+    {
+      "timestamp": "2026-12-01T18:35:35.264Z",
+      "triggerTradeId": "ind-test-1796150135263",
+      "slice": "N_25",
+      "oldWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "newWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "sampleSizeN": 25,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=25)."
+    },
+    {
+      "timestamp": "2026-12-01T18:35:35.124Z",
+      "triggerTradeId": "test-trade-1796150135123",
+      "slice": "N_24",
+      "oldWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "newWeights": {
+        "vwapBands": 19,
+        "movingAverages": 19,
+        "frassonATR": 19,
+        "rsi": 5.1,
+        "ravi": 19,
+        "deltaVolume": 19
+      },
+      "sampleSizeN": 24,
+      "rationale": "Rebalanceamento estatístico baseado na taxa empírica de contribuição preditiva (N=24)."
+    },
     {
       "timestamp": "2026-12-01T13:02:34.412Z",
       "triggerTradeId": "ind-test-1796130154411",
@@ -237,73 +421,73 @@
   ],
   "indicatorStats": {
     "vwapBands": {
-      "helpedTrades": 17,
-      "hurtTrades": 3,
+      "helpedTrades": 23,
+      "hurtTrades": 5,
       "neutralTrades": 3,
-      "totalCalls": 23,
-      "currentEfficacy": 85,
+      "totalCalls": 31,
+      "currentEfficacy": 82.1,
       "status": "VALIDADO",
       "recentTrend": "ALTA_EFICACIA"
     },
     "movingAverages": {
-      "helpedTrades": 18,
-      "hurtTrades": 2,
+      "helpedTrades": 24,
+      "hurtTrades": 4,
       "neutralTrades": 3,
-      "totalCalls": 23,
-      "currentEfficacy": 90,
+      "totalCalls": 31,
+      "currentEfficacy": 85.7,
       "status": "VALIDADO",
       "recentTrend": "ALTA_EFICACIA"
     },
     "frassonATR": {
       "helpedTrades": 0,
       "hurtTrades": 0,
-      "neutralTrades": 23,
-      "totalCalls": 23,
+      "neutralTrades": 31,
+      "totalCalls": 31,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
     },
     "rsi": {
-      "helpedTrades": 0,
-      "hurtTrades": 8,
-      "neutralTrades": 15,
-      "totalCalls": 23,
-      "currentEfficacy": 0,
+      "helpedTrades": 1,
+      "hurtTrades": 11,
+      "neutralTrades": 19,
+      "totalCalls": 31,
+      "currentEfficacy": 8.3,
       "status": "AMOSTRAGEM_INICIAL",
       "recentTrend": "BAIXA_EFICACIA"
     },
     "ravi": {
       "helpedTrades": 1,
-      "hurtTrades": 1,
-      "neutralTrades": 21,
-      "totalCalls": 23,
+      "hurtTrades": 3,
+      "neutralTrades": 27,
+      "totalCalls": 31,
       "currentEfficacy": null,
       "status": "SEM_HISTORICO",
       "recentTrend": "SEM_HISTORICO"
     },
     "deltaVolume": {
       "helpedTrades": 1,
-      "hurtTrades": 3,
-      "neutralTrades": 19,
-      "totalCalls": 23,
-      "currentEfficacy": null,
-      "status": "SEM_HISTORICO",
-      "recentTrend": "SEM_HISTORICO"
+      "hurtTrades": 4,
+      "neutralTrades": 26,
+      "totalCalls": 31,
+      "currentEfficacy": 20,
+      "status": "AMOSTRAGEM_INICIAL",
+      "recentTrend": "BAIXA_EFICACIA"
     }
   },
   "learningSlices": {
     "WIN": {
       "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL": {
-        "tradesCount": 10,
-        "wins": 10,
+        "tradesCount": 12,
+        "wins": 12,
         "losses": 0,
         "winRate": 100,
         "brierScore": null,
         "status": "AMOSTRA_INSUFICIENTE"
       },
       "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_BUY_ATR_NORMAL": {
-        "tradesCount": 4,
-        "wins": 4,
+        "tradesCount": 8,
+        "wins": 8,
         "losses": 0,
         "winRate": 100,
         "brierScore": null,
@@ -356,6 +540,14 @@
         "winRate": 0,
         "brierScore": null,
         "status": "AMOSTRA_INSUFICIENTE"
+      },
+      "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_SELL_ATR_NORMAL": {
+        "tradesCount": 2,
+        "wins": 0,
+        "losses": 2,
+        "winRate": 0,
+        "brierScore": null,
+        "status": "AMOSTRA_INSUFICIENTE"
       }
     },
     "WDO": {}
@@ -389,7 +581,7 @@
       "status": "SEM_HISTORICO"
     },
     "ROMPIMENTO_EXPANSAO": {
-      "observedTicks": 2869,
+      "observedTicks": 3027,
       "tradesExecuted": 0,
       "wins": 0,
       "losses": 0,
@@ -407,9 +599,9 @@
       "status": "SEM_HISTORICO"
     }
   },
-  "activeRegime": "CONSOLIDACAO_LATERAL",
+  "activeRegime": "ROMPIMENTO_EXPANSAO",
   "multitimeframeMemory": {
-    "activeAlignment": "PULLBACK_2M_COM_15_5_ALINHADOS",
+    "activeAlignment": "ALINHAMENTO_TOTAL_15_5_2",
     "patterns": {
       "ALINHAMENTO_TOTAL_15_5_2": {
         "trades": 0,
@@ -446,6 +638,28 @@
     }
   },
   "memorizedPriceZones": [
+    {
+      "id": "zone-1796151879347-176060",
+      "price": 176060,
+      "type": "SUPORTE_DEFENDIDO",
+      "status": "ZONA_ROMPIDA_INVALIDADA",
+      "touchCount": 3,
+      "volumeAccumulated": 149995,
+      "firstSeen": "2026-12-01T19:04:39.347Z",
+      "lastSeen": "2026-12-01T19:04:52.097Z",
+      "isStillValid": false
+    },
+    {
+      "id": "zone-1796151864913-176105",
+      "price": 176105,
+      "type": "SUPORTE_DEFENDIDO",
+      "status": "ZONA_ROMPIDA_INVALIDADA",
+      "touchCount": 2,
+      "volumeAccumulated": 105992,
+      "firstSeen": "2026-12-01T19:04:24.913Z",
+      "lastSeen": "2026-12-01T19:04:32.292Z",
+      "isStillValid": false
+    },
     {
       "id": "zone-1796040181713-171630",
       "price": 171630,
@@ -643,31 +857,697 @@
       "firstSeen": "2026-11-30T11:48:01.478Z",
       "lastSeen": "2026-11-30T11:48:01.478Z",
       "isStillValid": false
-    },
-    {
-      "id": "zone-1796039210577-173850",
-      "price": 173850,
-      "type": "SUPORTE_DEFENDIDO",
-      "status": "ZONA_ROMPIDA_INVALIDADA",
-      "touchCount": 1,
-      "volumeAccumulated": 2260378817,
-      "firstSeen": "2026-11-30T11:46:50.577Z",
-      "lastSeen": "2026-11-30T11:46:50.577Z",
-      "isStillValid": false
-    },
-    {
-      "id": "zone-1796038774833-173715",
-      "price": 173715,
-      "type": "SUPORTE_DEFENDIDO",
-      "status": "ABSORCAO_ATIVA",
-      "touchCount": 3,
-      "volumeAccumulated": 10995840685,
-      "firstSeen": "2026-11-30T11:39:34.833Z",
-      "lastSeen": "2026-11-30T11:47:20.987Z",
-      "isStillValid": false
     }
   ],
   "learningJournal": [
+    {
+      "id": "lesson-1796165279244",
+      "timestamp": "2026-12-01T22:47:59.244Z",
+      "tradeId": "ind-test-1796165279243",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_BUY_ATR_NORMAL",
+      "sliceN": 8,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "CONTRARIA",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime ROMPIMENTO_EXPANSAO. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [rsi].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-1796165279191",
+      "timestamp": "2026-12-01T22:47:59.191Z",
+      "tradeId": "test-trade-1796165279190",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_BUY_ATR_NORMAL",
+      "sliceN": 7,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime ROMPIMENTO_EXPANSAO. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [Nenhum].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-shadow-1796152071926",
+      "timestamp": "2026-12-01T19:07:51.926Z",
+      "tradeId": "shadow-1796151769390",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175930,
+      "exitPrice": 176005,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175930 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151858042",
+      "timestamp": "2026-12-01T19:04:18.042Z",
+      "tradeId": "shadow-1796151636955",
+      "type": "FALSO_NEGATIVO_DETECTADO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175845,
+      "exitPrice": 176045,
+      "points": 200,
+      "isWin": true,
+      "reflection": "Oportunidade bloqueada em 175845 teria atingido o alvo (+200 pts). Alerta de conservadorismo em ROMPIMENTO_EXPANSAO.",
+      "impact": "Conservadorismo incrementado."
+    },
+    {
+      "id": "lesson-shadow-1796151833939",
+      "timestamp": "2026-12-01T19:03:53.939Z",
+      "tradeId": "shadow-1796151491836",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175890,
+      "exitPrice": 176040,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175890 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151751303",
+      "timestamp": "2026-12-01T19:02:31.303Z",
+      "tradeId": "shadow-1796151412350",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175955,
+      "exitPrice": 175850,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175955 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151724356",
+      "timestamp": "2026-12-01T19:02:04.356Z",
+      "tradeId": "shadow-1796151388579",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175990,
+      "exitPrice": 175845,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175990 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151605126",
+      "timestamp": "2026-12-01T19:00:05.126Z",
+      "tradeId": "shadow-1796151251609",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175920,
+      "exitPrice": 175880,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175920 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151388530",
+      "timestamp": "2026-12-01T18:56:28.530Z",
+      "tradeId": "shadow-1796151023623",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175950,
+      "exitPrice": 175990,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175950 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151376012",
+      "timestamp": "2026-12-01T18:56:16.012Z",
+      "tradeId": "shadow-1796151011142",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175985,
+      "exitPrice": 175935,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175985 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796151307486",
+      "timestamp": "2026-12-01T18:55:07.486Z",
+      "tradeId": "shadow-1796150900301",
+      "type": "EXPIRADO_NEUTRO",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 175895,
+      "exitPrice": 175925,
+      "points": 0,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 175895 expirou sem tocar alvo ou stop.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796150900083",
+      "timestamp": "2026-12-01T18:48:20.083Z",
+      "tradeId": "shadow-1796150539125",
+      "type": "FILTRO_SALVOU_STOP",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 176115,
+      "exitPrice": 175915,
+      "points": -200,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 176115 teria sido stop (-200 pts). O filtro protegeu o capital.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-1796150815570",
+      "timestamp": "2026-12-01T18:46:55.570Z",
+      "tradeId": "ind-test-1796150815570",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_BUY_ATR_NORMAL",
+      "sliceN": 6,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "CONTRARIA",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime ROMPIMENTO_EXPANSAO. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [rsi].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-1796150815426",
+      "timestamp": "2026-12-01T18:46:55.426Z",
+      "tradeId": "test-trade-1796150815423",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_BUY_ATR_NORMAL",
+      "sliceN": 5,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime ROMPIMENTO_EXPANSAO. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [Nenhum].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-1796150594095",
+      "timestamp": "2026-12-01T18:43:14.095Z",
+      "tradeId": "pos-1796150560393",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "SELL",
+      "entryPrice": 176110,
+      "exitPrice": 176140,
+      "points": -30,
+      "pnl": -6,
+      "isWin": false,
+      "closeReason": "Encerrado no Profit/Toro",
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_SELL_ATR_NORMAL",
+      "sliceN": 2,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "deltaVolume": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        }
+      },
+      "reflection": "Trade com stop (-30 pts) no regime ROMPIMENTO_EXPANSAO. Indicadores que induziram a falso sinal: [vwapBands, movingAverages, ravi, deltaVolume]. Indicadores que alertaram risco: [Nenhum].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-1796150418818",
+      "timestamp": "2026-12-01T18:40:18.818Z",
+      "tradeId": "pos-1796150379594",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "ROMPIMENTO_EXPANSAO",
+      "side": "SELL",
+      "entryPrice": 175990,
+      "exitPrice": 176045,
+      "points": -55,
+      "pnl": -11,
+      "isWin": false,
+      "closeReason": "Encerrado no Profit/Toro",
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_ROMPIMENTO_EXPANSAO_SELL_ATR_NORMAL",
+      "sliceN": 1,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "FAVORAVEL_AO_RISCO",
+          "effect": "AVISO_CORRETO_IGNORADO",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "ravi": {
+          "participation": "CONTRARIA_AO_DESFECHO",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade com stop (-55 pts) no regime ROMPIMENTO_EXPANSAO. Indicadores que induziram a falso sinal: [vwapBands, movingAverages, ravi]. Indicadores que alertaram risco: [rsi].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-shadow-1796150372099",
+      "timestamp": "2026-12-01T18:39:32.099Z",
+      "tradeId": "shadow-1796132797261",
+      "type": "FILTRO_SALVOU_STOP",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 179305,
+      "exitPrice": 179105,
+      "points": -200,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 179305 teria sido stop (-200 pts). O filtro protegeu o capital.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796150372060",
+      "timestamp": "2026-12-01T18:39:32.060Z",
+      "tradeId": "shadow-1796132783384",
+      "type": "FILTRO_SALVOU_STOP",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 179245,
+      "exitPrice": 179045,
+      "points": -200,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 179245 teria sido stop (-200 pts). O filtro protegeu o capital.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796150372021",
+      "timestamp": "2026-12-01T18:39:32.021Z",
+      "tradeId": "shadow-1796132764308",
+      "type": "FALSO_NEGATIVO_DETECTADO",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "SELL",
+      "entryPrice": 179230,
+      "exitPrice": 179030,
+      "points": 200,
+      "isWin": true,
+      "reflection": "Oportunidade bloqueada em 179230 teria atingido o alvo (+200 pts). Alerta de conservadorismo em CONSOLIDACAO_LATERAL.",
+      "impact": "Conservadorismo incrementado."
+    },
+    {
+      "id": "lesson-shadow-1796150371986",
+      "timestamp": "2026-12-01T18:39:31.986Z",
+      "tradeId": "shadow-1796132738383",
+      "type": "FALSO_NEGATIVO_DETECTADO",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "SELL",
+      "entryPrice": 179265,
+      "exitPrice": 179065,
+      "points": 200,
+      "isWin": true,
+      "reflection": "Oportunidade bloqueada em 179265 teria atingido o alvo (+200 pts). Alerta de conservadorismo em CONSOLIDACAO_LATERAL.",
+      "impact": "Conservadorismo incrementado."
+    },
+    {
+      "id": "lesson-shadow-1796150371950",
+      "timestamp": "2026-12-01T18:39:31.950Z",
+      "tradeId": "shadow-1796132703754",
+      "type": "FALSO_NEGATIVO_DETECTADO",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "SELL",
+      "entryPrice": 179195,
+      "exitPrice": 178995,
+      "points": 200,
+      "isWin": true,
+      "reflection": "Oportunidade bloqueada em 179195 teria atingido o alvo (+200 pts). Alerta de conservadorismo em CONSOLIDACAO_LATERAL.",
+      "impact": "Conservadorismo incrementado."
+    },
+    {
+      "id": "lesson-shadow-1796150371914",
+      "timestamp": "2026-12-01T18:39:31.914Z",
+      "tradeId": "shadow-1796132589603",
+      "type": "FILTRO_SALVOU_STOP",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 179130,
+      "exitPrice": 178930,
+      "points": -200,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 179130 teria sido stop (-200 pts). O filtro protegeu o capital.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-shadow-1796150371878",
+      "timestamp": "2026-12-01T18:39:31.878Z",
+      "tradeId": "shadow-1796132515706",
+      "type": "FILTRO_SALVOU_STOP",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 179180,
+      "exitPrice": 178980,
+      "points": -200,
+      "isWin": false,
+      "reflection": "Oportunidade bloqueada em 179180 teria sido stop (-200 pts). O filtro protegeu o capital.",
+      "impact": "Proteção validada."
+    },
+    {
+      "id": "lesson-1796150135264",
+      "timestamp": "2026-12-01T18:35:35.264Z",
+      "tradeId": "ind-test-1796150135263",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
+      "sliceN": 12,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "CONTRARIA",
+          "effect": "PREJUDICOU_SINAL_FALSO",
+          "indSignal": "SELL",
+          "wasInSetup": true
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [rsi].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
+    {
+      "id": "lesson-1796150135124",
+      "timestamp": "2026-12-01T18:35:35.124Z",
+      "tradeId": "test-trade-1796150135123",
+      "ativo": "WIN",
+      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
+      "regime": "CONSOLIDACAO_LATERAL",
+      "side": "BUY",
+      "entryPrice": 177000,
+      "exitPrice": 177200,
+      "points": 200,
+      "pnl": 40,
+      "isWin": true,
+      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
+      "sliceN": 11,
+      "indicatorEvaluations": {
+        "vwapBands": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "movingAverages": {
+          "participation": "FAVORAVEL",
+          "effect": "AJUDOU",
+          "indSignal": "BUY",
+          "wasInSetup": true
+        },
+        "frassonATR": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "rsi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "ravi": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        },
+        "deltaVolume": {
+          "participation": "NEUTRA",
+          "effect": "NEUTRO",
+          "indSignal": "NEUTRAL",
+          "wasInSetup": false
+        }
+      },
+      "reflection": "Trade vencedor (+200 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [Nenhum].",
+      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
+    },
     {
       "id": "lesson-shadow-1796132789719",
       "timestamp": "2026-12-01T13:46:29.719Z",
@@ -1157,557 +2037,2961 @@
       "isWin": false,
       "reflection": "Oportunidade bloqueada em 182005 teria sido stop (-200 pts). O filtro protegeu o capital.",
       "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796130526979",
-      "timestamp": "2026-12-01T13:08:46.979Z",
-      "tradeId": "shadow-1796130519274",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 182005,
-      "exitPrice": 181805,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 182005 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796130519163",
-      "timestamp": "2026-12-01T13:08:39.163Z",
-      "tradeId": "shadow-1796130507456",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 182005,
-      "exitPrice": 181805,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 182005 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796130507411",
-      "timestamp": "2026-12-01T13:08:27.411Z",
-      "tradeId": "shadow-1796130492517",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 182005,
-      "exitPrice": 181805,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 182005 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796130485834",
-      "timestamp": "2026-12-01T13:08:05.834Z",
-      "tradeId": "shadow-1796073422984",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179610,
-      "exitPrice": 179810,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179610 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796130485797",
-      "timestamp": "2026-12-01T13:08:05.797Z",
-      "tradeId": "shadow-1796073387461",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179645,
-      "exitPrice": 179845,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179645 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796130485731",
-      "timestamp": "2026-12-01T13:08:05.731Z",
-      "tradeId": "shadow-1796073294886",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179670,
-      "exitPrice": 179870,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179670 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-1796130154412",
-      "timestamp": "2026-12-01T13:02:34.412Z",
-      "tradeId": "ind-test-1796130154411",
-      "ativo": "WIN",
-      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 177000,
-      "exitPrice": 177200,
-      "points": 200,
-      "pnl": 40,
-      "isWin": true,
-      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
-      "sliceN": 10,
-      "indicatorEvaluations": {
-        "vwapBands": {
-          "participation": "FAVORAVEL",
-          "effect": "AJUDOU",
-          "indSignal": "BUY",
-          "wasInSetup": true
-        },
-        "movingAverages": {
-          "participation": "FAVORAVEL",
-          "effect": "AJUDOU",
-          "indSignal": "BUY",
-          "wasInSetup": true
-        },
-        "frassonATR": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        },
-        "rsi": {
-          "participation": "CONTRARIA",
-          "effect": "PREJUDICOU_SINAL_FALSO",
-          "indSignal": "SELL",
-          "wasInSetup": true
-        },
-        "ravi": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        },
-        "deltaVolume": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        }
-      },
-      "reflection": "Trade vencedor (+200 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [rsi].",
-      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
-    },
-    {
-      "id": "lesson-1796130154371",
-      "timestamp": "2026-12-01T13:02:34.371Z",
-      "tradeId": "test-trade-1796130154366",
-      "ativo": "WIN",
-      "strategyId": "STRAT_CONFLUENCIA_TECNICA",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 177000,
-      "exitPrice": 177200,
-      "points": 200,
-      "pnl": 40,
-      "isWin": true,
-      "sliceKey": "STRAT_CONFLUENCIA_TECNICA_CONSOLIDACAO_LATERAL_BUY_ATR_NORMAL",
-      "sliceN": 9,
-      "indicatorEvaluations": {
-        "vwapBands": {
-          "participation": "FAVORAVEL",
-          "effect": "AJUDOU",
-          "indSignal": "BUY",
-          "wasInSetup": true
-        },
-        "movingAverages": {
-          "participation": "FAVORAVEL",
-          "effect": "AJUDOU",
-          "indSignal": "BUY",
-          "wasInSetup": true
-        },
-        "frassonATR": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        },
-        "rsi": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        },
-        "ravi": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        },
-        "deltaVolume": {
-          "participation": "NEUTRA",
-          "effect": "NEUTRO",
-          "indSignal": "NEUTRAL",
-          "wasInSetup": false
-        }
-      },
-      "reflection": "Trade vencedor (+200 pts) no regime CONSOLIDACAO_LATERAL. Indicadores que participaram favoravelmente: [vwapBands, movingAverages]. Divergentes: [Nenhum].",
-      "impact": "Pesos calibrados estatisticamente conforme taxa de acerto causal individual."
-    },
-    {
-      "id": "lesson-shadow-1796073369956",
-      "timestamp": "2026-11-30T21:16:09.956Z",
-      "tradeId": "shadow-1796073172134",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179700,
-      "exitPrice": 179675,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179700 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073343367",
-      "timestamp": "2026-11-30T21:15:43.367Z",
-      "tradeId": "shadow-1796073145882",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179735,
-      "exitPrice": 179705,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179735 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073294885",
-      "timestamp": "2026-11-30T21:14:54.885Z",
-      "tradeId": "shadow-1796073096901",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179675,
-      "exitPrice": 179670,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179675 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073277068",
-      "timestamp": "2026-11-30T21:14:37.068Z",
-      "tradeId": "shadow-1796073078856",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179765,
-      "exitPrice": 179700,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179765 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073268444",
-      "timestamp": "2026-11-30T21:14:28.444Z",
-      "tradeId": "shadow-1796073070087",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179815,
-      "exitPrice": 179705,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179815 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073233045",
-      "timestamp": "2026-11-30T21:13:53.045Z",
-      "tradeId": "shadow-1796073034546",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179790,
-      "exitPrice": 179730,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179790 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073145881",
-      "timestamp": "2026-11-30T21:12:25.881Z",
-      "tradeId": "shadow-1796072944370",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179740,
-      "exitPrice": 179735,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179740 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073141527",
-      "timestamp": "2026-11-30T21:12:21.527Z",
-      "tradeId": "shadow-1796072939972",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179715,
-      "exitPrice": 179740,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179715 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073061222",
-      "timestamp": "2026-11-30T21:11:01.222Z",
-      "tradeId": "shadow-1796072860447",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179635,
-      "exitPrice": 179790,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179635 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796073052104",
-      "timestamp": "2026-11-30T21:10:52.104Z",
-      "tradeId": "shadow-1796072851089",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179610,
-      "exitPrice": 179795,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179610 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796072980671",
-      "timestamp": "2026-11-30T21:09:40.671Z",
-      "tradeId": "shadow-1796072773956",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179580,
-      "exitPrice": 179710,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179580 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796072896075",
-      "timestamp": "2026-11-30T21:08:16.075Z",
-      "tradeId": "shadow-1796072687582",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179515,
-      "exitPrice": 179640,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179515 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796072869489",
-      "timestamp": "2026-11-30T21:07:49.489Z",
-      "tradeId": "shadow-1796072654134",
-      "type": "EXPIRADO_NEUTRO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179545,
-      "exitPrice": 179635,
-      "points": 0,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179545 expirou sem tocar alvo ou stop.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796072773955",
-      "timestamp": "2026-11-30T21:06:13.955Z",
-      "tradeId": "shadow-1796068116907",
-      "type": "FALSO_NEGATIVO_DETECTADO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 179365,
-      "exitPrice": 179565,
-      "points": 200,
-      "isWin": true,
-      "reflection": "Oportunidade bloqueada em 179365 teria atingido o alvo (+200 pts). Alerta de conservadorismo em CONSOLIDACAO_LATERAL.",
-      "impact": "Conservadorismo incrementado."
-    },
-    {
-      "id": "lesson-shadow-1796072654133",
-      "timestamp": "2026-11-30T21:04:14.133Z",
-      "tradeId": "shadow-1796067995352",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179340,
-      "exitPrice": 179540,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179340 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796072654132",
-      "timestamp": "2026-11-30T21:04:14.132Z",
-      "tradeId": "shadow-1796067942170",
-      "type": "FILTRO_SALVOU_STOP",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "SELL",
-      "entryPrice": 179315,
-      "exitPrice": 179515,
-      "points": -200,
-      "isWin": false,
-      "reflection": "Oportunidade bloqueada em 179315 teria sido stop (-200 pts). O filtro protegeu o capital.",
-      "impact": "Proteção validada."
-    },
-    {
-      "id": "lesson-shadow-1796072654130",
-      "timestamp": "2026-11-30T21:04:14.130Z",
-      "tradeId": "shadow-1796067937559",
-      "type": "FALSO_NEGATIVO_DETECTADO",
-      "regime": "CONSOLIDACAO_LATERAL",
-      "side": "BUY",
-      "entryPrice": 179320,
-      "exitPrice": 179520,
-      "points": 200,
-      "isWin": true,
-      "reflection": "Oportunidade bloqueada em 179320 teria atingido o alvo (+200 pts). Alerta de conservadorismo em CONSOLIDACAO_LATERAL.",
-      "impact": "Conservadorismo incrementado."
     }
   ],
   "shadowTracking": {
     "activeShadowTrades": [
       {
-        "id": "shadow-1796132515706",
-        "timestamp": "2026-12-01T13:41:55.706Z",
+        "id": "shadow-1796151769390",
+        "timestamp": "2026-12-01T19:02:49.390Z",
         "ativo": "WIN",
         "side": "BUY",
         "strategyId": "Matriz Técnica Confluente",
         "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179180,
-        "targetPrice": 179380,
-        "stopPrice": 178980,
-        "probabilityCalculated": 20,
+        "entryPrice": 175930,
+        "targetPrice": 176130,
+        "stopPrice": 175730,
+        "probabilityCalculated": 61.3,
         "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 175,
+        "maxAdverseExcursion": 85,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 15,
+              "progressPct": 20
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177874,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1944,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177874), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 5,
+              "progressPct": 60
+            },
+            "movingAverages": {
+              "ema9": 175965,
+              "ema21": 176181,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 249,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178123,
+                "stdDev": 1193,
+                "upper1": 179100,
+                "upper2": 180294,
+                "upper3": 181487,
+                "lower1": 176714,
+                "lower2": 175521,
+                "lower3": 174328
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177239,
+              "upper": 177886,
+              "lower": 176592,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 35.8,
+              "rsiPrev": 34.5,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.68,
+              "ravi": 0.68,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.68% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 216,
+              "center": 176263,
+              "upper": 176707,
+              "upperBand": 176551,
+              "lower": 175819,
+              "lowerBand": 175689,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1765,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 57.7,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 7622,
+              "avg20": 127147,
+              "volumeAvg20": 127147,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:02:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175933,
+              "ema21": 176008,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 75,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 2093,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 176005,
+        "resolvedAt": "2026-12-01T19:07:51.925Z"
+      },
+      {
+        "id": "shadow-1796151818914",
+        "timestamp": "2026-12-01T19:03:38.914Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 176005,
+        "targetPrice": 176205,
+        "stopPrice": 175805,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "MONITORING",
+        "candlesMonitored": 37,
+        "maxFavorableExcursion": 100,
+        "maxAdverseExcursion": 110,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 15,
+              "progressPct": 27
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177874,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1869,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177874), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 5,
+              "progressPct": 80
+            },
+            "movingAverages": {
+              "ema9": 175973,
+              "ema21": 176185,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 241,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178119,
+                "stdDev": 1193,
+                "upper1": 179100,
+                "upper2": 180293,
+                "upper3": 181487,
+                "lower1": 176714,
+                "lower2": 175521,
+                "lower3": 174328
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177239,
+              "upper": 177886,
+              "lower": 176592,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 40.4,
+              "rsiPrev": 34.5,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.68,
+              "ravi": 0.68,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.68% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 215,
+              "center": 176270,
+              "upper": 176724,
+              "upperBand": 176549,
+              "lower": 175816,
+              "lowerBand": 175691,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1642,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 57.4,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 7377,
+              "avg20": 127135,
+              "volumeAvg20": 127135,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:02:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 2,
+              "totalExpectedBars": 2,
+              "progressPct": 100
+            },
+            "movingAverages": {
+              "ema9": 175948,
+              "ema21": 176015,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 67,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1970,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        }
+      },
+      {
+        "id": "shadow-1796151827010",
+        "timestamp": "2026-12-01T19:03:47.010Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 176040,
+        "targetPrice": 176240,
+        "stopPrice": 175840,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "MONITORING",
+        "candlesMonitored": 36,
+        "maxFavorableExcursion": 65,
+        "maxAdverseExcursion": 145,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 15,
+              "progressPct": 27
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177874,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1834,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177874), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 5,
+              "progressPct": 80
+            },
+            "movingAverages": {
+              "ema9": 175977,
+              "ema21": 176187,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 237,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178118,
+                "stdDev": 1193,
+                "upper1": 179100,
+                "upper2": 180293,
+                "upper3": 181486,
+                "lower1": 176714,
+                "lower2": 175521,
+                "lower3": 174328
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177239,
+              "upper": 177886,
+              "lower": 176592,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 42.3,
+              "rsiPrev": 34.5,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.67,
+              "ravi": 0.67,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.67% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 215,
+              "center": 176273,
+              "upper": 176733,
+              "upperBand": 176549,
+              "lower": 175813,
+              "lowerBand": 175691,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1642,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 57.4,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 7377,
+              "avg20": 127135,
+              "volumeAvg20": 127135,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:02:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 2,
+              "totalExpectedBars": 2,
+              "progressPct": 100
+            },
+            "movingAverages": {
+              "ema9": 175955,
+              "ema21": 176018,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 63,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1970,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        }
+      },
+      {
+        "id": "shadow-1796151833988",
+        "timestamp": "2026-12-01T19:03:53.988Z",
+        "ativo": "WIN",
+        "side": "SELL",
+        "strategyId": "Matriz Técnica (6 Indicadores)",
+        "strategyName": "Matriz Técnica (6 Indicadores)",
+        "entryPrice": 176040,
+        "targetPrice": 175840,
+        "stopPrice": 176240,
+        "probabilityCalculated": 59.8,
+        "blockedReason": "VETO_MICROESTRUTURA_ABSORCAO: Absorção passiva compradora detectada no DOM contra venda.",
         "status": "MONITORING",
         "candlesMonitored": 35,
-        "maxFavorableExcursion": 125,
-        "maxAdverseExcursion": 75,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
+        "maxFavorableExcursion": 80,
+        "maxAdverseExcursion": 65,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 15,
+              "progressPct": 27
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177870,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1830,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177870), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 5,
+              "progressPct": 80
+            },
+            "movingAverages": {
+              "ema9": 175978,
+              "ema21": 176187,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 237,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178118,
+                "stdDev": 1196,
+                "upper1": 179098,
+                "upper2": 180293,
+                "upper3": 181489,
+                "lower1": 176707,
+                "lower2": 175511,
+                "lower3": 174316
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177235,
+              "upper": 177885,
+              "lower": 176584,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 42.3,
+              "rsiPrev": 34.5,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.67,
+              "ravi": 0.67,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.67% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 214,
+              "center": 176273,
+              "upper": 176733,
+              "upperBand": 176548,
+              "lower": 175813,
+              "lowerBand": 175692,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": -19471,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 36.5,
+              "flowDominance": "VENDEDORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 48059,
+              "avg20": 129169,
+              "volumeAvg20": 129169,
+              "ratioVsAvg": 0.37,
+              "volumeRatio": 0.37,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:02:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 2,
+              "totalExpectedBars": 2,
+              "progressPct": 100
+            },
+            "movingAverages": {
+              "ema9": 175955,
+              "ema21": 176018,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 63,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": -19143,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 35.7,
+              "flowDominance": "VENDEDORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        }
       },
       {
-        "id": "shadow-1796132589603",
-        "timestamp": "2026-12-01T13:43:09.603Z",
+        "id": "shadow-1796151864921",
+        "timestamp": "2026-12-01T19:04:24.921Z",
         "ativo": "WIN",
         "side": "BUY",
         "strategyId": "Matriz Técnica Confluente",
         "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179130,
-        "targetPrice": 179330,
-        "stopPrice": 178930,
-        "probabilityCalculated": 20,
+        "entryPrice": 176105,
+        "targetPrice": 176305,
+        "stopPrice": 175905,
+        "probabilityCalculated": 61.3,
         "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
         "status": "MONITORING",
-        "candlesMonitored": 24,
+        "candlesMonitored": 31,
+        "maxFavorableExcursion": 0,
+        "maxAdverseExcursion": 145,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 5,
+              "totalExpectedBars": 15,
+              "progressPct": 33
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177869,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1764,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177869), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 5,
+              "totalExpectedBars": 5,
+              "progressPct": 100
+            },
+            "movingAverages": {
+              "ema9": 175984,
+              "ema21": 176190,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 230,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178115,
+                "stdDev": 1196,
+                "upper1": 179098,
+                "upper2": 180293,
+                "upper3": 181489,
+                "lower1": 176706,
+                "lower2": 175511,
+                "lower3": 174315
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177234,
+              "upper": 177885,
+              "lower": 176584,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 45.6,
+              "rsiPrev": 34.5,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.67,
+              "ravi": 0.67,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.67% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 214,
+              "center": 176279,
+              "upper": 176747,
+              "upperBand": 176547,
+              "lower": 175811,
+              "lowerBand": 175693,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": -16928,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 39.4,
+              "flowDominance": "VENDEDORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 53145,
+              "avg20": 129423,
+              "volumeAvg20": 129423,
+              "ratioVsAvg": 0.41,
+              "volumeRatio": 0.41,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:04:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175985,
+              "ema21": 176026,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 41,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 2543,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        }
+      },
+      {
+        "id": "shadow-1796151981485",
+        "timestamp": "2026-12-01T19:06:21.485Z",
+        "ativo": "WIN",
+        "side": "SELL",
+        "strategyId": "Matriz Técnica (6 Indicadores)",
+        "strategyName": "Matriz Técnica (6 Indicadores)",
+        "entryPrice": 175995,
+        "targetPrice": 175795,
+        "stopPrice": 176195,
+        "probabilityCalculated": 59.8,
+        "blockedReason": "VETO_MICROESTRUTURA_SPREAD: Spread alargado (8 ticks) indica retração de liquidez no livro.",
+        "status": "MONITORING",
+        "candlesMonitored": 12,
+        "maxFavorableExcursion": 35,
+        "maxAdverseExcursion": 20,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 7,
+              "totalExpectedBars": 15,
+              "progressPct": 47
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177869,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1874,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177869), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:05:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 2,
+              "totalExpectedBars": 5,
+              "progressPct": 40
+            },
+            "movingAverages": {
+              "ema9": 176026,
+              "ema21": 176247,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 221,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 177902,
+                "stdDev": 1196,
+                "upper1": 179098,
+                "upper2": 180293,
+                "upper3": 181489,
+                "lower1": 176707,
+                "lower2": 175511,
+                "lower3": 174316
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177211,
+              "upper": 177848,
+              "lower": 176573,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 40.3,
+              "rsiPrev": 41.5,
+              "direction": "BAIXA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.64,
+              "ravi": 0.64,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.64% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 224,
+              "center": 176247,
+              "upper": 176695,
+              "upperBand": 176695,
+              "lower": 175799,
+              "lowerBand": 175799,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 0,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 50,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 0,
+              "avg20": 116347,
+              "volumeAvg20": 116347,
+              "ratioVsAvg": 0,
+              "volumeRatio": 0,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:06:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175969,
+              "ema21": 176014,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 45,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 0,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 50,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        }
+      }
+    ],
+    "completedShadowTrades": [
+      {
+        "id": "shadow-1796151769390",
+        "timestamp": "2026-12-01T19:02:49.390Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175930,
+        "targetPrice": 176130,
+        "stopPrice": 175730,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
         "maxFavorableExcursion": 175,
-        "maxAdverseExcursion": 0,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
+        "maxAdverseExcursion": 85,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 15,
+              "progressPct": 20
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177874,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1944,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177874), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179520,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 5,
+              "progressPct": 60
+            },
+            "movingAverages": {
+              "ema9": 175965,
+              "ema21": 176181,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 249,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178123,
+                "stdDev": 1193,
+                "upper1": 179100,
+                "upper2": 180294,
+                "upper3": 181487,
+                "lower1": 176714,
+                "lower2": 175521,
+                "lower3": 174328
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177239,
+              "upper": 177886,
+              "lower": 176592,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 35.8,
+              "rsiPrev": 34.5,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.68,
+              "ravi": 0.68,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.68% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 216,
+              "center": 176263,
+              "upper": 176707,
+              "upperBand": 176551,
+              "lower": 175819,
+              "lowerBand": 175689,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1765,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 57.7,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 7622,
+              "avg20": 127147,
+              "volumeAvg20": 127147,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:02:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175933,
+              "ema21": 176008,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 75,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 2093,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 176005,
+        "resolvedAt": "2026-12-01T19:07:51.925Z"
       },
       {
-        "id": "shadow-1796132703754",
-        "timestamp": "2026-12-01T13:45:03.754Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179195,
-        "targetPrice": 178995,
-        "stopPrice": 179395,
-        "probabilityCalculated": 25,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "MONITORING",
-        "candlesMonitored": 16,
-        "maxFavorableExcursion": 20,
-        "maxAdverseExcursion": 110,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
-      },
-      {
-        "id": "shadow-1796132738383",
-        "timestamp": "2026-12-01T13:45:38.383Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179265,
-        "targetPrice": 179065,
-        "stopPrice": 179465,
-        "probabilityCalculated": 25,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "MONITORING",
-        "candlesMonitored": 11,
-        "maxFavorableExcursion": 90,
-        "maxAdverseExcursion": 40,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
-      },
-      {
-        "id": "shadow-1796132764308",
-        "timestamp": "2026-12-01T13:46:04.308Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179230,
-        "targetPrice": 179030,
-        "stopPrice": 179430,
-        "probabilityCalculated": 25,
-        "blockedReason": "VETO_MICROESTRUTURA_SPREAD: Spread alargado (4 ticks) indica retração de liquidez no livro.",
-        "status": "MONITORING",
-        "candlesMonitored": 7,
-        "maxFavorableExcursion": 10,
-        "maxAdverseExcursion": 75,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
-      },
-      {
-        "id": "shadow-1796132783384",
-        "timestamp": "2026-12-01T13:46:23.384Z",
+        "id": "shadow-1796151636955",
+        "timestamp": "2026-12-01T19:00:36.955Z",
         "ativo": "WIN",
         "side": "BUY",
         "strategyId": "Matriz Técnica Confluente",
         "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179245,
-        "targetPrice": 179445,
-        "stopPrice": 179045,
-        "probabilityCalculated": 35,
+        "entryPrice": 175845,
+        "targetPrice": 176045,
+        "stopPrice": 175645,
+        "probabilityCalculated": 62.8,
         "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
-        "status": "MONITORING",
-        "candlesMonitored": 4,
-        "maxFavorableExcursion": 60,
+        "status": "ALVO_ATINGIDO_FALSO_NEGATIVO",
+        "candlesMonitored": 31,
+        "maxFavorableExcursion": 200,
+        "maxAdverseExcursion": 5,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 15,
+              "progressPct": 7
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177875,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 2030,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177875), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 5,
+              "progressPct": 20
+            },
+            "movingAverages": {
+              "ema9": 175956,
+              "ema21": 176177,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 258,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178130,
+                "stdDev": 1193,
+                "upper1": 179101,
+                "upper2": 180293,
+                "upper3": 181486,
+                "lower1": 176715,
+                "lower2": 175523,
+                "lower3": 174330
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177240,
+              "upper": 177887,
+              "lower": 176594,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 32.3,
+              "rsiPrev": 34.5,
+              "direction": "BAIXA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.69,
+              "ravi": 0.69,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.69% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 217,
+              "center": 176256,
+              "upper": 176696,
+              "upperBand": 176553,
+              "lower": 175816,
+              "lowerBand": 175687,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 458,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.6,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 917,
+              "avg20": 126812,
+              "volumeAvg20": 126812,
+              "ratioVsAvg": 0.01,
+              "volumeRatio": 0.01,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T19:00:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175931,
+              "ema21": 176015,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 84,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 458,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.6,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 176045,
+        "resolvedAt": "2026-12-01T19:04:18.042Z"
+      },
+      {
+        "id": "shadow-1796151491836",
+        "timestamp": "2026-12-01T18:58:11.836Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175890,
+        "targetPrice": 176090,
+        "stopPrice": 175690,
+        "probabilityCalculated": 62.8,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 150,
+        "maxAdverseExcursion": 75,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 13,
+              "totalExpectedBars": 15,
+              "progressPct": 87
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177876,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1986,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177876), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:55:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 4,
+              "totalExpectedBars": 5,
+              "progressPct": 80
+            },
+            "movingAverages": {
+              "ema9": 175991,
+              "ema21": 176221,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 263,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178138,
+                "stdDev": 1192,
+                "upper1": 179101,
+                "upper2": 180293,
+                "upper3": 181486,
+                "lower1": 176717,
+                "lower2": 175524,
+                "lower3": 174332
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177259,
+              "upper": 177916,
+              "lower": 176602,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 33.8,
+              "rsiPrev": 35.3,
+              "direction": "BAIXA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.71,
+              "ravi": 0.71,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.71% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 260,
+              "center": 176295,
+              "upper": 176761,
+              "upperBand": 176727,
+              "lower": 175829,
+              "lowerBand": 175688,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 55,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 50.2,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 8279,
+              "avg20": 141190,
+              "volumeAvg20": 141190,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:58:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175948,
+              "ema21": 176030,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 82,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 121,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 176040,
+        "resolvedAt": "2026-12-01T19:03:53.939Z"
+      },
+      {
+        "id": "shadow-1796151412350",
+        "timestamp": "2026-12-01T18:56:52.350Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175955,
+        "targetPrice": 176155,
+        "stopPrice": 175755,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 35,
+        "maxAdverseExcursion": 140,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 11,
+              "totalExpectedBars": 15,
+              "progressPct": 73
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177877,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1922,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177877), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:55:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 2,
+              "totalExpectedBars": 5,
+              "progressPct": 40
+            },
+            "movingAverages": {
+              "ema9": 175997,
+              "ema21": 176224,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 256,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178141,
+                "stdDev": 1192,
+                "upper1": 179101,
+                "upper2": 180293,
+                "upper3": 181485,
+                "lower1": 176718,
+                "lower2": 175526,
+                "lower3": 174334
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177260,
+              "upper": 177916,
+              "lower": 176603,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 36.5,
+              "rsiPrev": 35.3,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.71,
+              "ravi": 0.71,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.71% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 260,
+              "center": 176301,
+              "upper": 176767,
+              "upperBand": 176727,
+              "lower": 175835,
+              "lowerBand": 175688,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1749,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 65,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 3886,
+              "avg20": 140970,
+              "volumeAvg20": 140970,
+              "ratioVsAvg": 0.03,
+              "volumeRatio": 0.03,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:56:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175975,
+              "ema21": 176050,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 74,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1846,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 175850,
+        "resolvedAt": "2026-12-01T19:02:31.303Z"
+      },
+      {
+        "id": "shadow-1796151388579",
+        "timestamp": "2026-12-01T18:56:28.579Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175990,
+        "targetPrice": 176190,
+        "stopPrice": 175790,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 0,
+        "maxAdverseExcursion": 175,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 11,
+              "totalExpectedBars": 15,
+              "progressPct": 73
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177877,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1887,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177877), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:55:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 2,
+              "totalExpectedBars": 5,
+              "progressPct": 40
+            },
+            "movingAverages": {
+              "ema9": 176001,
+              "ema21": 176226,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 252,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178142,
+                "stdDev": 1192,
+                "upper1": 179101,
+                "upper2": 180293,
+                "upper3": 181485,
+                "lower1": 176718,
+                "lower2": 175526,
+                "lower3": 174334
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177260,
+              "upper": 177916,
+              "lower": 176603,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 38.5,
+              "rsiPrev": 35.3,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.7,
+              "ravi": 0.7,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.7% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 260,
+              "center": 176304,
+              "upper": 176770,
+              "upperBand": 176727,
+              "lower": 175838,
+              "lowerBand": 175688,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1330,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 64.5,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 3049,
+              "avg20": 140928,
+              "volumeAvg20": 140928,
+              "ratioVsAvg": 0.02,
+              "volumeRatio": 0.02,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:56:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175982,
+              "ema21": 176053,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 70,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1427,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        },
+        "resolutionPrice": 175845,
+        "resolvedAt": "2026-12-01T19:02:04.356Z"
+      },
+      {
+        "id": "shadow-1796151251609",
+        "timestamp": "2026-12-01T18:54:11.609Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175920,
+        "targetPrice": 176120,
+        "stopPrice": 175720,
+        "probabilityCalculated": 62.8,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 70,
+        "maxAdverseExcursion": 105,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 9,
+              "totalExpectedBars": 15,
+              "progressPct": 60
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177877,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1957,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177877), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:50:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 5,
+              "totalExpectedBars": 5,
+              "progressPct": 100
+            },
+            "movingAverages": {
+              "ema9": 176019,
+              "ema21": 176287,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 270,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178148,
+                "stdDev": 1192,
+                "upper1": 179102,
+                "upper2": 180293,
+                "upper3": 181485,
+                "lower1": 176718,
+                "lower2": 175527,
+                "lower3": 174335
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177314,
+              "upper": 178006,
+              "lower": 176621,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 34.9,
+              "rsiPrev": 35.3,
+              "direction": "BAIXA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.72,
+              "ravi": 0.72,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.72% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 259,
+              "center": 176334,
+              "upper": 176826,
+              "upperBand": 176726,
+              "lower": 175842,
+              "lowerBand": 175689,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 126,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 50.5,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 9193,
+              "avg20": 153334,
+              "volumeAvg20": 153334,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:54:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 175978,
+              "ema21": 176058,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 80,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 199,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 175880,
+        "resolvedAt": "2026-12-01T19:00:05.126Z"
+      },
+      {
+        "id": "shadow-1796151023623",
+        "timestamp": "2026-12-01T18:50:23.623Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175950,
+        "targetPrice": 176150,
+        "stopPrice": 175750,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 40,
+        "maxAdverseExcursion": 85,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 5,
+              "totalExpectedBars": 15,
+              "progressPct": 33
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177878,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1928,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177878), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:50:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 5,
+              "progressPct": 20
+            },
+            "movingAverages": {
+              "ema9": 176022,
+              "ema21": 176288,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 266,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178158,
+                "stdDev": 1191,
+                "upper1": 179102,
+                "upper2": 180293,
+                "upper3": 181484,
+                "lower1": 176720,
+                "lower2": 175529,
+                "lower3": 174338
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177314,
+              "upper": 178006,
+              "lower": 176622,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 36.1,
+              "rsiPrev": 35.3,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.72,
+              "ravi": 0.72,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.72% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 260,
+              "center": 176337,
+              "upper": 176819,
+              "upperBand": 176728,
+              "lower": 175855,
+              "lowerBand": 175687,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1023,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 2047,
+              "avg20": 152976,
+              "volumeAvg20": 152976,
+              "ratioVsAvg": 0.01,
+              "volumeRatio": 0.01,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:50:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 176011,
+              "ema21": 176087,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 76,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1023,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 175990,
+        "resolvedAt": "2026-12-01T18:56:28.530Z"
+      },
+      {
+        "id": "shadow-1796151011142",
+        "timestamp": "2026-12-01T18:50:11.142Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175985,
+        "targetPrice": 176185,
+        "stopPrice": 175785,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 5,
+        "maxAdverseExcursion": 120,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 5,
+              "totalExpectedBars": 15,
+              "progressPct": 33
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177878,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1893,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177878), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179510,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:50:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 5,
+              "progressPct": 20
+            },
+            "movingAverages": {
+              "ema9": 176026,
+              "ema21": 176290,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 263,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178158,
+                "stdDev": 1191,
+                "upper1": 179102,
+                "upper2": 180293,
+                "upper3": 181484,
+                "lower1": 176720,
+                "lower2": 175529,
+                "lower3": 174337
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177314,
+              "upper": 178006,
+              "lower": 176622,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 37.9,
+              "rsiPrev": 35.3,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.72,
+              "ravi": 0.72,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.72% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 260,
+              "center": 176340,
+              "upper": 176822,
+              "upperBand": 176728,
+              "lower": 175858,
+              "lowerBand": 175687,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1248,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 2497,
+              "avg20": 152999,
+              "volumeAvg20": 152999,
+              "ratioVsAvg": 0.02,
+              "volumeRatio": 0.02,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:50:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 176018,
+              "ema21": 176090,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 72,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 1248,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 175935,
+        "resolvedAt": "2026-12-01T18:56:16.012Z"
+      },
+      {
+        "id": "shadow-1796150900301",
+        "timestamp": "2026-12-01T18:48:20.301Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 175895,
+        "targetPrice": 176095,
+        "stopPrice": 175695,
+        "probabilityCalculated": 62.8,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "EXPIRADO_SEM_RESOLUCAO",
+        "candlesMonitored": 45,
+        "maxFavorableExcursion": 95,
         "maxAdverseExcursion": 25,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 15,
+              "progressPct": 20
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177890,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1995,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177890), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179490,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:45:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 5,
+              "progressPct": 60
+            },
+            "movingAverages": {
+              "ema9": 176051,
+              "ema21": 176350,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 279,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178166,
+                "stdDev": 1185,
+                "upper1": 179108,
+                "upper2": 180293,
+                "upper3": 181479,
+                "lower1": 176738,
+                "lower2": 175552,
+                "lower3": 174367
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177363,
+              "upper": 178086,
+              "lower": 176640,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 34.3,
+              "rsiPrev": 43.7,
+              "direction": "BAIXA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.74,
+              "ravi": 0.74,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.74% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 256,
+              "center": 176372,
+              "upper": 176868,
+              "upperBand": 176720,
+              "lower": 175876,
+              "lowerBand": 175695,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": -24,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 48.9,
+              "flowDominance": "FLUXO_EQUILIBRADO",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 714,
+              "avg20": 152524,
+              "volumeAvg20": 152524,
+              "ratioVsAvg": 0,
+              "volumeRatio": 0,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:48:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 176018,
+              "ema21": 176097,
+              "direction": "BAIXA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 79,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 166,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.6,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "BAIXA"
+          }
+        },
+        "resolutionPrice": 175925,
+        "resolvedAt": "2026-12-01T18:55:07.486Z"
+      },
+      {
+        "id": "shadow-1796150539125",
+        "timestamp": "2026-12-01T18:42:19.125Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 176115,
+        "targetPrice": 176315,
+        "stopPrice": 175915,
+        "probabilityCalculated": 61.3,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
+        "candlesMonitored": 5,
+        "maxFavorableExcursion": 5,
+        "maxAdverseExcursion": 245,
+        "regimeAtEntry": "ROMPIMENTO_EXPANSAO",
+        "indicatorSnapshot": {
+          "timeframe15m": {
+            "barInfo": {
+              "timeframe": "15m",
+              "time": "2026-12-01T18:30:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 9,
+              "totalExpectedBars": 15,
+              "progressPct": 60
+            },
+            "adx": {
+              "adx": 20,
+              "plusDI": 20,
+              "minusDI": 20,
+              "trend": "NEUTRA",
+              "bias": "NEUTRO",
+              "regimeCategory": "TRANSICAO",
+              "sampleConfidence": {
+                "status": "VALIDADO",
+                "sampleSize_N": 183
+              },
+              "isProvisional": true
+            },
+            "vwap": {
+              "value": 177890,
+              "priceVsVwap": "ABAIXO",
+              "distancePts": 1775,
+              "bias": "VENDEDOR",
+              "isProvisional": true,
+              "interpretation": "Preço trabalhando abaixo da VWAP diária (177890), pressão vendedora predominante."
+            },
+            "volumeProfile": {
+              "poc": 177280,
+              "vah": 179490,
+              "val": 176900,
+              "location": "ABAIXO_VAL (Região de Rompimento Vendedor)",
+              "bias": "BEARISH_EXPANSION",
+              "isProvisional": true
+            }
+          },
+          "timeframe5m": {
+            "barInfo": {
+              "timeframe": "5m",
+              "time": "2026-12-01T18:40:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 3,
+              "totalExpectedBars": 5,
+              "progressPct": 60
+            },
+            "movingAverages": {
+              "ema9": 176108,
+              "ema21": 176409,
+              "direction": "BAIXA",
+              "alignment": "BAIXA (MM9 < MM21)",
+              "spread": 286,
+              "crossover": "NONE",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "vwapBands": {
+              "bands": {
+                "vwap": 178190,
+                "stdDev": 1185,
+                "upper1": 179108,
+                "upper2": 180293,
+                "upper3": 181479,
+                "lower1": 176738,
+                "lower2": 175553,
+                "lower3": 174368
+              },
+              "position": "BANDA_INFERIOR_1",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "sampleVWAP": {
+              "value": 177397,
+              "upper": 178156,
+              "lower": 176639,
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "rsi": {
+              "value": 40,
+              "rsiPrev": 35.1,
+              "direction": "ALTA",
+              "zone": "MOMENTUM_BEARISH",
+              "bias": "VENDEDOR",
+              "isProvisional": true
+            },
+            "ravi": {
+              "value": 0.75,
+              "ravi": 0.75,
+              "regime": "TENDENCIA_CONFIRMADA",
+              "interpretation": "RAVI 0.75% indica deslocamento e momentum real.",
+              "isProvisional": true
+            },
+            "frassonATR": {
+              "atr": 259,
+              "center": 176413,
+              "upper": 176945,
+              "upperBand": 176726,
+              "lower": 175881,
+              "lowerBand": 175689,
+              "volatilityState": "ALTA_VOLATILIDADE",
+              "barrierTouch": "DENTRO_CANAL",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 4777,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.7,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "volume": {
+              "lastVolume": 9556,
+              "avg20": 158010,
+              "volumeAvg20": 158010,
+              "ratioVsAvg": 0.06,
+              "volumeRatio": 0.06,
+              "volumeState": "BAIXO_VOLUME_VAZIO",
+              "isProvisional": true
+            }
+          },
+          "timeframe2m": {
+            "barInfo": {
+              "timeframe": "2m",
+              "time": "2026-12-01T18:42:00.000Z",
+              "isClosed": false,
+              "barState": "EM_FORMACAO",
+              "isProvisional": true,
+              "barsCount": 1,
+              "totalExpectedBars": 2,
+              "progressPct": 50
+            },
+            "movingAverages": {
+              "ema9": 176035,
+              "ema21": 176125,
+              "direction": "ALTA",
+              "alignment": "BEARISH (MM9 < MM21)",
+              "spread": 90,
+              "crossover": "NONE",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "delta": {
+              "candleDelta": 41,
+              "cumulativeDelta": 0,
+              "cumDelta": 0,
+              "cumDeltaSlope": "EXPANSAO_VENDEDORA",
+              "aggressionRatio": 66.4,
+              "flowDominance": "COMPRADORES_DOMINANTES",
+              "bias": "NEUTRO",
+              "isProvisional": true
+            },
+            "timing": "ALTA"
+          }
+        },
+        "resolutionPrice": 175915,
+        "resolvedAt": "2026-12-01T18:48:20.082Z"
       },
       {
         "id": "shadow-1796132797261",
@@ -1721,15 +5005,141 @@
         "stopPrice": 179105,
         "probabilityCalculated": 35,
         "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
-        "status": "MONITORING",
-        "candlesMonitored": 2,
+        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
+        "candlesMonitored": 3,
         "maxFavorableExcursion": 0,
-        "maxAdverseExcursion": 85,
+        "maxAdverseExcursion": 3315,
         "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {}
-      }
-    ],
-    "completedShadowTrades": [
+        "indicatorSnapshot": {},
+        "resolutionPrice": 179105,
+        "resolvedAt": "2026-12-01T18:39:32.099Z"
+      },
+      {
+        "id": "shadow-1796132783384",
+        "timestamp": "2026-12-01T13:46:23.384Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 179245,
+        "targetPrice": 179445,
+        "stopPrice": 179045,
+        "probabilityCalculated": 35,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
+        "candlesMonitored": 5,
+        "maxFavorableExcursion": 60,
+        "maxAdverseExcursion": 3255,
+        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
+        "indicatorSnapshot": {},
+        "resolutionPrice": 179045,
+        "resolvedAt": "2026-12-01T18:39:32.060Z"
+      },
+      {
+        "id": "shadow-1796132764308",
+        "timestamp": "2026-12-01T13:46:04.308Z",
+        "ativo": "WIN",
+        "side": "SELL",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 179230,
+        "targetPrice": 179030,
+        "stopPrice": 179430,
+        "probabilityCalculated": 25,
+        "blockedReason": "VETO_MICROESTRUTURA_SPREAD: Spread alargado (4 ticks) indica retração de liquidez no livro.",
+        "status": "ALVO_ATINGIDO_FALSO_NEGATIVO",
+        "candlesMonitored": 8,
+        "maxFavorableExcursion": 3240,
+        "maxAdverseExcursion": 75,
+        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
+        "indicatorSnapshot": {},
+        "resolutionPrice": 179030,
+        "resolvedAt": "2026-12-01T18:39:32.021Z"
+      },
+      {
+        "id": "shadow-1796132738383",
+        "timestamp": "2026-12-01T13:45:38.383Z",
+        "ativo": "WIN",
+        "side": "SELL",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 179265,
+        "targetPrice": 179065,
+        "stopPrice": 179465,
+        "probabilityCalculated": 25,
+        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
+        "status": "ALVO_ATINGIDO_FALSO_NEGATIVO",
+        "candlesMonitored": 12,
+        "maxFavorableExcursion": 3275,
+        "maxAdverseExcursion": 40,
+        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
+        "indicatorSnapshot": {},
+        "resolutionPrice": 179065,
+        "resolvedAt": "2026-12-01T18:39:31.986Z"
+      },
+      {
+        "id": "shadow-1796132703754",
+        "timestamp": "2026-12-01T13:45:03.754Z",
+        "ativo": "WIN",
+        "side": "SELL",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 179195,
+        "targetPrice": 178995,
+        "stopPrice": 179395,
+        "probabilityCalculated": 25,
+        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
+        "status": "ALVO_ATINGIDO_FALSO_NEGATIVO",
+        "candlesMonitored": 17,
+        "maxFavorableExcursion": 3205,
+        "maxAdverseExcursion": 110,
+        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
+        "indicatorSnapshot": {},
+        "resolutionPrice": 178995,
+        "resolvedAt": "2026-12-01T18:39:31.950Z"
+      },
+      {
+        "id": "shadow-1796132589603",
+        "timestamp": "2026-12-01T13:43:09.603Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 179130,
+        "targetPrice": 179330,
+        "stopPrice": 178930,
+        "probabilityCalculated": 20,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
+        "candlesMonitored": 25,
+        "maxFavorableExcursion": 175,
+        "maxAdverseExcursion": 3140,
+        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
+        "indicatorSnapshot": {},
+        "resolutionPrice": 178930,
+        "resolvedAt": "2026-12-01T18:39:31.914Z"
+      },
+      {
+        "id": "shadow-1796132515706",
+        "timestamp": "2026-12-01T13:41:55.706Z",
+        "ativo": "WIN",
+        "side": "BUY",
+        "strategyId": "Matriz Técnica Confluente",
+        "strategyName": "Matriz Técnica Confluente",
+        "entryPrice": 179180,
+        "targetPrice": 179380,
+        "stopPrice": 178980,
+        "probabilityCalculated": 20,
+        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo vendedor divergindo da estrutura de compra do 5M.",
+        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
+        "candlesMonitored": 36,
+        "maxFavorableExcursion": 125,
+        "maxAdverseExcursion": 3190,
+        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
+        "indicatorSnapshot": {},
+        "resolutionPrice": 178980,
+        "resolvedAt": "2026-12-01T18:39:31.878Z"
+      },
       {
         "id": "shadow-1796132430111",
         "timestamp": "2026-12-01T13:40:30.111Z",
@@ -2422,386 +5832,29 @@
         "indicatorSnapshot": {},
         "resolutionPrice": 180100,
         "resolvedAt": "2026-12-01T13:09:03.830Z"
-      },
-      {
-        "id": "shadow-1796130532302",
-        "timestamp": "2026-12-01T13:08:52.302Z",
-        "ativo": "WIN",
-        "side": "BUY",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 182005,
-        "targetPrice": 182205,
-        "stopPrice": 181805,
-        "probabilityCalculated": 20,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 1,
-        "maxFavorableExcursion": 0,
-        "maxAdverseExcursion": 2365,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 181805,
-        "resolvedAt": "2026-12-01T13:08:58.704Z"
-      },
-      {
-        "id": "shadow-1796130527034",
-        "timestamp": "2026-12-01T13:08:47.034Z",
-        "ativo": "WIN",
-        "side": "BUY",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 182005,
-        "targetPrice": 182205,
-        "stopPrice": 181805,
-        "probabilityCalculated": 20,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 1,
-        "maxFavorableExcursion": 0,
-        "maxAdverseExcursion": 2365,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 181805,
-        "resolvedAt": "2026-12-01T13:08:52.263Z"
-      },
-      {
-        "id": "shadow-1796130519274",
-        "timestamp": "2026-12-01T13:08:39.274Z",
-        "ativo": "WIN",
-        "side": "BUY",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 182005,
-        "targetPrice": 182205,
-        "stopPrice": 181805,
-        "probabilityCalculated": 20,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 1,
-        "maxFavorableExcursion": 0,
-        "maxAdverseExcursion": 2365,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 181805,
-        "resolvedAt": "2026-12-01T13:08:46.979Z"
-      },
-      {
-        "id": "shadow-1796130507456",
-        "timestamp": "2026-12-01T13:08:27.456Z",
-        "ativo": "WIN",
-        "side": "BUY",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 182005,
-        "targetPrice": 182205,
-        "stopPrice": 181805,
-        "probabilityCalculated": 20,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 1,
-        "maxFavorableExcursion": 0,
-        "maxAdverseExcursion": 2365,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 181805,
-        "resolvedAt": "2026-12-01T13:08:39.163Z"
-      },
-      {
-        "id": "shadow-1796130492517",
-        "timestamp": "2026-12-01T13:08:12.517Z",
-        "ativo": "WIN",
-        "side": "BUY",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 182005,
-        "targetPrice": 182205,
-        "stopPrice": 181805,
-        "probabilityCalculated": 20,
-        "blockedReason": "Evidência estatística insuficiente para o setup [STRAT_CONFLUENCIA_TECNICA] (N=0 < 15). Sem calibração fora da amostra, a entrada é estritamente bloqueada.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 1,
-        "maxFavorableExcursion": 0,
-        "maxAdverseExcursion": 2365,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 181805,
-        "resolvedAt": "2026-12-01T13:08:27.411Z"
-      },
-      {
-        "id": "shadow-1796073422984",
-        "timestamp": "2026-11-30T21:17:02.984Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179610,
-        "targetPrice": 179410,
-        "stopPrice": 179810,
-        "probabilityCalculated": 40,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 9,
-        "maxFavorableExcursion": 5,
-        "maxAdverseExcursion": 300,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179810,
-        "resolvedAt": "2026-12-01T13:08:05.834Z"
-      },
-      {
-        "id": "shadow-1796073387461",
-        "timestamp": "2026-11-30T21:16:27.461Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179645,
-        "targetPrice": 179445,
-        "stopPrice": 179845,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 17,
-        "maxFavorableExcursion": 40,
-        "maxAdverseExcursion": 265,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179845,
-        "resolvedAt": "2026-12-01T13:08:05.797Z"
-      },
-      {
-        "id": "shadow-1796073294886",
-        "timestamp": "2026-11-30T21:14:54.886Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179670,
-        "targetPrice": 179470,
-        "stopPrice": 179870,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "STOP_ATINGIDO_FILTRO_SALVOU",
-        "candlesMonitored": 38,
-        "maxFavorableExcursion": 65,
-        "maxAdverseExcursion": 240,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179870,
-        "resolvedAt": "2026-12-01T13:08:05.731Z"
-      },
-      {
-        "id": "shadow-1796073172134",
-        "timestamp": "2026-11-30T21:12:52.134Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179700,
-        "targetPrice": 179500,
-        "stopPrice": 179900,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 50,
-        "maxAdverseExcursion": 40,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179675,
-        "resolvedAt": "2026-11-30T21:16:09.956Z"
-      },
-      {
-        "id": "shadow-1796073145882",
-        "timestamp": "2026-11-30T21:12:25.882Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179735,
-        "targetPrice": 179535,
-        "stopPrice": 179935,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 85,
-        "maxAdverseExcursion": 5,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179705,
-        "resolvedAt": "2026-11-30T21:15:43.367Z"
-      },
-      {
-        "id": "shadow-1796073096901",
-        "timestamp": "2026-11-30T21:11:36.901Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179675,
-        "targetPrice": 179475,
-        "stopPrice": 179875,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 5,
-        "maxAdverseExcursion": 145,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179670,
-        "resolvedAt": "2026-11-30T21:14:54.885Z"
-      },
-      {
-        "id": "shadow-1796073078856",
-        "timestamp": "2026-11-30T21:11:18.856Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179765,
-        "targetPrice": 179565,
-        "stopPrice": 179965,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 90,
-        "maxAdverseExcursion": 55,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179700,
-        "resolvedAt": "2026-11-30T21:14:37.068Z"
-      },
-      {
-        "id": "shadow-1796073070087",
-        "timestamp": "2026-11-30T21:11:10.087Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179815,
-        "targetPrice": 179615,
-        "stopPrice": 180015,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 140,
-        "maxAdverseExcursion": 5,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179705,
-        "resolvedAt": "2026-11-30T21:14:28.444Z"
-      },
-      {
-        "id": "shadow-1796073034546",
-        "timestamp": "2026-11-30T21:10:34.546Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179790,
-        "targetPrice": 179590,
-        "stopPrice": 179990,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 115,
-        "maxAdverseExcursion": 30,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179730,
-        "resolvedAt": "2026-11-30T21:13:53.045Z"
-      },
-      {
-        "id": "shadow-1796072944370",
-        "timestamp": "2026-11-30T21:09:04.370Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179740,
-        "targetPrice": 179540,
-        "stopPrice": 179940,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 65,
-        "maxAdverseExcursion": 80,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179735,
-        "resolvedAt": "2026-11-30T21:12:25.881Z"
-      },
-      {
-        "id": "shadow-1796072939972",
-        "timestamp": "2026-11-30T21:08:59.972Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179715,
-        "targetPrice": 179515,
-        "stopPrice": 179915,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 40,
-        "maxAdverseExcursion": 105,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179740,
-        "resolvedAt": "2026-11-30T21:12:21.527Z"
-      },
-      {
-        "id": "shadow-1796072860447",
-        "timestamp": "2026-11-30T21:07:40.447Z",
-        "ativo": "WIN",
-        "side": "SELL",
-        "strategyId": "Matriz Técnica Confluente",
-        "strategyName": "Matriz Técnica Confluente",
-        "entryPrice": 179635,
-        "targetPrice": 179435,
-        "stopPrice": 179835,
-        "probabilityCalculated": 45,
-        "blockedReason": "BLOQUEIO_HIERARQUIA: 2M em fluxo comprador divergindo da estrutura de venda do 5M.",
-        "status": "EXPIRADO_SEM_RESOLUCAO",
-        "candlesMonitored": 45,
-        "maxFavorableExcursion": 55,
-        "maxAdverseExcursion": 165,
-        "regimeAtEntry": "CONSOLIDACAO_LATERAL",
-        "indicatorSnapshot": {},
-        "resolutionPrice": 179790,
-        "resolvedAt": "2026-11-30T21:11:01.222Z"
       }
     ],
     "metrics": {
-      "totalBlocked": 6679,
-      "falseNegatives": 3226,
-      "filtersSavedStop": 3249,
-      "neutralExpired": 148,
+      "totalBlocked": 6694,
+      "falseNegatives": 3230,
+      "filtersSavedStop": 3254,
+      "neutralExpired": 156,
       "excessiveConservatismRate": 49.8,
       "conservatismStatus": "EQUILIBRADO",
       "advice": "Equilíbrio ideal entre proteção de capital e aproveitamento de oportunidades."
     }
   },
   "epistemicConfidence": 60,
-  "totalTradesLearned": 23,
+  "totalTradesLearned": 31,
   "accumulatedInsights": 1,
   "rlPolicy": {
-    "totalUpdates": 43,
+    "totalUpdates": 68,
     "states": {
       "WIN|STRAT_CONFLUENCIA_TECNICA|CONSOLIDACAO_LATERAL|BUY|ATR_NORMAL": {
         "EXECUTE": {
           "q": 0.9875,
-          "n": 2,
-          "sumR": 1.976
+          "n": 4,
+          "sumR": 3.952
         },
         "ABSTAIN": {
           "q": 0,
@@ -2816,9 +5869,9 @@
           "sumR": 0
         },
         "ABSTAIN": {
-          "q": 0.5,
-          "n": 3,
-          "sumR": 1.5
+          "q": 0.075,
+          "n": 6,
+          "sumR": 0.45
         }
       },
       "WIN|Matriz Técnica Confluente|CONSOLIDACAO_LATERAL|BUY|ATR_NORMAL": {
@@ -2828,14 +5881,95 @@
           "sumR": 0
         },
         "ABSTAIN": {
-          "q": 0.1402,
-          "n": 38,
-          "sumR": 6.15
+          "q": 0.2069,
+          "n": 42,
+          "sumR": 8.15
+        }
+      },
+      "WIN|STRAT_CONFLUENCIA_TECNICA|ROMPIMENTO_EXPANSAO|SELL|ATR_NORMAL": {
+        "EXECUTE": {
+          "q": -0.225,
+          "n": 2,
+          "sumR": -0.45
+        },
+        "ABSTAIN": {
+          "q": 0,
+          "n": 0,
+          "sumR": 0
+        }
+      },
+      "WIN|STRAT_CONFLUENCIA_TECNICA|ROMPIMENTO_EXPANSAO|BUY|ATR_NORMAL": {
+        "EXECUTE": {
+          "q": 0.9875,
+          "n": 4,
+          "sumR": 3.952
+        },
+        "ABSTAIN": {
+          "q": 0,
+          "n": 0,
+          "sumR": 0
+        }
+      },
+      "WIN|Matriz Técnica Confluente|ROMPIMENTO_EXPANSAO|BUY|ATR_NORMAL": {
+        "EXECUTE": {
+          "q": 0,
+          "n": 0,
+          "sumR": 0
+        },
+        "ABSTAIN": {
+          "q": 0.055,
+          "n": 10,
+          "sumR": 0.55
         }
       }
     }
   },
   "perceptionAttribution": {
-    "observations": {}
+    "observations": {
+      "WIN|ROMPIMENTO_EXPANSAO|ENTRY_IDENTIFICATION": [
+        {
+          "ts": 1796150418816,
+          "features": {
+            "micropriceSkewAligned": -13.1,
+            "l5ImbalanceAligned": -0.373,
+            "ofiRolling10Aligned": -438,
+            "tightSpread": 0
+          },
+          "outcome": -0.275
+        },
+        {
+          "ts": 1796150594094,
+          "features": {
+            "micropriceSkewAligned": -0.39,
+            "l5ImbalanceAligned": -0.046,
+            "ofiRolling10Aligned": 850,
+            "tightSpread": 0
+          },
+          "outcome": -0.15
+        }
+      ],
+      "WIN|ROMPIMENTO_EXPANSAO|EXECUTION_QUALITY": [
+        {
+          "ts": 1796150418816,
+          "features": {
+            "micropriceSkewAligned": -13.1,
+            "l5ImbalanceAligned": -0.373,
+            "ofiRolling10Aligned": -438,
+            "tightSpread": 0
+          },
+          "outcome": 0
+        },
+        {
+          "ts": 1796150594094,
+          "features": {
+            "micropriceSkewAligned": -0.39,
+            "l5ImbalanceAligned": -0.046,
+            "ofiRolling10Aligned": 850,
+            "tightSpread": 0
+          },
+          "outcome": 20
+        }
+      ]
+    }
   }
 }
