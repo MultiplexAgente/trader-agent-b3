@@ -349,12 +349,12 @@ public class ProfitPersistentReader {
                         }
 
                         int hy = Math.Max(0, (int)(contentH * 0.04));
-                        int hw = Math.Min(contentW, (int)(contentW * 0.78));
+                        int hw = contentW;
                         int hh = Math.Min(contentH - hy, (int)(contentH * 0.14));
-                        using (Bitmap hdr = new Bitmap(hw * 2, hh * 2, PixelFormat.Format32bppArgb)) {
+                        using (Bitmap hdr = new Bitmap(hw * 3, hh * 3, PixelFormat.Format32bppArgb)) {
                             using (Graphics gh = Graphics.FromImage(hdr)) {
                                 gh.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                                gh.DrawImage(chartBmp, new Rectangle(0, 0, hw * 2, hh * 2), new Rectangle(0, hy, hw, hh), GraphicsUnit.Pixel);
+                                gh.DrawImage(chartBmp, new Rectangle(0, 0, hw * 3, hh * 3), new Rectangle(0, hy, hw, hh), GraphicsUnit.Pixel);
                             }
                             hdr.Save(System.IO.Path.Combine(outDir, "pw_header_2x.png"), ImageFormat.Png);
                         }
@@ -811,6 +811,25 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         if ($mMin.Success) { $lowVal  = Parse-BrPoints $mMin.Groups[1].Value }
         if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
         if ($mAdj.Success) { $adjustAvgVal = Parse-BrPoints $mAdj.Groups[1].Value }
+    }
+
+    if ($closeVal -le 0) {
+        $isWdoAsset = ($asset -match "^WD")
+        $minValidPx = if ($isWdoAsset) { 1000.0 } else { 50000.0 }
+        $maxValidPx = if ($isWdoAsset) { 20000.0 } else { 500000.0 }
+        $tickStep = if ($isWdoAsset) { 0.5 } else { 5.0 }
+        if ($domL1Readable -and $null -ne $bestBid -and $null -ne $bestAsk -and $bestBid.price -ge $minValidPx -and $bestAsk.price -le $maxValidPx) {
+            $closeVal = [Math]::Round((($bestBid.price + $bestAsk.price) / 2.0) / $tickStep) * $tickStep
+        } elseif ($domLastPrice -ge $minValidPx -and $domLastPrice -le $maxValidPx) {
+            $closeVal = $domLastPrice
+        } elseif ($openVal -gt 0 -and $highVal -gt 0) {
+            $rawMid = ($openVal + $highVal) / 2.0
+            $fbClose = [Math]::Round($rawMid / $tickStep) * $tickStep
+            if ($lowVal -gt 0 -and $highVal -ge $lowVal) {
+                $fbClose = [Math]::Max($lowVal, [Math]::Min($highVal, $fbClose))
+            }
+            $closeVal = $fbClose
+        }
     }
 
     $maxPriceDivergence = if ($asset -match "^WD") { 15.0 } else { 60.0 }
