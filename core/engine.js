@@ -332,11 +332,9 @@ class TradingEngine extends EventEmitter {
       const snap = liveMarketFeed.lastSnapshot;
 
       this.lastEnvironmentValidation = environmentManager.validate(snap);
-      const envStatus = this.lastEnvironmentValidation.status;
-      if (envStatus !== this.lastEnvStatusLogged) {
-        const sev = envStatus === 'CONFIRMADO' ? 'SUCCESS' : 'WARNING';
-        this.log('VALIDACAO_AMBIENTE', `${this.lastEnvironmentValidation.message} Evidência: ${this.lastEnvironmentValidation.evidence.join(' ')}`, sev);
-        this.lastEnvStatusLogged = envStatus;
+      if (this.lastEnvStatusLogged !== 'AGNOSTICO') {
+        this.log('VALIDACAO_AMBIENTE', 'Conta controlada exclusivamente pelo usuário no Profit/Toro (modo agnóstico de conta ativo — foco apenas nas entradas).', 'INFO');
+        this.lastEnvStatusLogged = 'AGNOSTICO';
       }
 
       if (!res.valid) {

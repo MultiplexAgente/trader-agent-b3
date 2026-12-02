@@ -32,6 +32,7 @@ const POSITION_MARKERS = [
 class ExecutionRouter {
   constructor(deps = {}) {
     this.deps = deps;
+    this.accountAgnosticExecution = true; // Usuário controla conta (SIM/REAL) no Profit/Toro; agente foca apenas nas entradas
     this.log = this.loadLog();
   }
 
@@ -84,7 +85,7 @@ class ExecutionRouter {
       return { allowed: false, code: 'FEED_DESATUALIZADO', reason: `Sem cotação atual validada de ${ativo} nos últimos segundos.` };
     }
     const validation = this.environment.validate(this.feed.lastValidSnapshot || this.feed.lastSnapshot);
-    if (!validation.canExecute) {
+    if (!this.accountAgnosticExecution && !validation.canExecute) {
       return { allowed: false, code: `AMBIENTE_${validation.status}`, reason: validation.message, validation };
     }
     return { allowed: true, validation };
