@@ -64,6 +64,7 @@ class TradingEngine extends EventEmitter {
     this.dualAssetCursor = 0;
     this.dualAssetMode = true;
     this.executionInFlight = false;
+    this.lastOrderDispatchAt = 0;
     this.lastPlatformHasOpenPosition = false;
     this.lastPlatformFlatConfirmed = true;
 
@@ -495,6 +496,12 @@ class TradingEngine extends EventEmitter {
       });
       return;
     }
+    if (this.isLiveData() && this.lastOrderDispatchAt && (Date.now() - this.lastOrderDispatchAt) < 60000) {
+      const rem = Math.ceil((60000 - (Date.now() - this.lastOrderDispatchAt)) / 1000);
+      this.throttledLog('BLOQUEIO_ANTI_DUPLICIDADE', `Aguardando ${rem}s após último disparo à plataforma para evitar ordem duplicada.`, 'WARNING');
+      this.emit('waiting_observation', { reason: `TRAVA ANTI-DUPLICIDADE: aguardando ${rem}s após envio anterior.` });
+      return;
+    }
 
     // 4.1. REGRA ESTRITA DE COOLDOWN DE 120 SEGUNDOS ENTRE OPERAÇÕES
     if (riskManager.isCooldownActive()) {
@@ -577,6 +584,9 @@ class TradingEngine extends EventEmitter {
           dataSource: this.dataSource,
           router: executionRouter
         });
+        if (result && ((result.execution && result.execution.dispatched) || /aguardando confirma/i.test(result.reason || ''))) {
+          this.lastOrderDispatchAt = Date.now();
+        }
       } finally {
         this.executionInFlight = false;
       }

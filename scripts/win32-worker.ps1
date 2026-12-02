@@ -40,6 +40,9 @@ public class Win32Worker {
     [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
     [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+    private const uint WM_MDIACTIVATE = 0x0222;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT {
@@ -333,6 +336,8 @@ public class Win32Worker {
             int chartLeft = 354;
             int chartRight = 1244;
             RECT chartRect;
+            IntPtr targetChartHwnd = IntPtr.Zero;
+            IntPtr anyChartHwnd = IntPtr.Zero;
             if (mainHwnd != IntPtr.Zero) {
                 long bestMatchArea = 0;
                 long bestAnyArea = 0;
@@ -356,9 +361,10 @@ public class Win32Worker {
                             int ch = Math.Max(0, cr.Bottom - cr.Top);
                             long a = (long)cw * ch;
                             int candFx = cr.Left + (int)(cw * 0.35);
-                            int candFy = cr.Top + (int)(ch * 0.35);
+                            int candFy = cr.Top + Math.Min((int)(ch * 0.35), 220);
                             if (matchesAsset && a > bestMatchArea) {
                                 bestMatchArea = a;
+                                targetChartHwnd = hChild;
                                 chartRect = cr;
                                 chartLeft = chartRect.Left;
                                 chartRight = chartRect.Right;
@@ -367,6 +373,7 @@ public class Win32Worker {
                             }
                             if (a > bestAnyArea) {
                                 bestAnyArea = a;
+                                anyChartHwnd = hChild;
                                 anyLeft = cr.Left;
                                 anyRight = cr.Right;
                                 anyFocusX = candFx;
@@ -377,11 +384,21 @@ public class Win32Worker {
                     return true;
                 }, IntPtr.Zero);
                 if (bestMatchArea == 0 && bestAnyArea > 0) {
+                    targetChartHwnd = anyChartHwnd;
                     chartLeft = anyLeft;
                     chartRight = anyRight;
                     focusX = anyFocusX;
                     focusY = anyFocusY;
                 }
+            }
+
+            if (targetChartHwnd != IntPtr.Zero) {
+                IntPtr mdiClient = GetParent(targetChartHwnd);
+                if (mdiClient != IntPtr.Zero) {
+                    SendMessage(mdiClient, WM_MDIACTIVATE, targetChartHwnd, IntPtr.Zero);
+                }
+                BringWindowToTop(targetChartHwnd);
+                Thread.Sleep(120);
             }
 
             // Bloqueio absoluto da regiao da boleta direita (ultimos 380px do grafico)
