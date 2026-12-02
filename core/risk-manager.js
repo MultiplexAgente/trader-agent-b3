@@ -239,11 +239,17 @@ class RiskManager extends EventEmitter {
     const cfg = this.config[pos.ativo] || this.config.WIN;
 
     let points = 0;
+    let maxFavorablePts = 0;
     if (pos.side === 'BUY') {
       points = exitPrice - pos.entryPrice;
+      maxFavorablePts = (Number(pos.highestPrice || pos.entryPrice) - pos.entryPrice);
     } else {
       points = pos.entryPrice - exitPrice;
+      maxFavorablePts = (pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
     }
+
+    // Detecta saída pelo Break Even do ProfitPro (atingiu >= +125 pts e encerrou próximo a +25 pts)
+    const isBreakEvenExit = (maxFavorablePts >= 125 && points >= 0 && points <= 60);
 
     const pnl = points * cfg.pointValue * pos.contracts;
     this.dailyPnl += pnl;
@@ -257,14 +263,17 @@ class RiskManager extends EventEmitter {
       closeTime: new Date().toISOString(),
       closedPnl: pnl,
       closedPoints: points,
-      closeReason: reason,
+      maxFavorablePoints: maxFavorablePts,
+      closedByBreakEven: isBreakEvenExit,
+      closeReason: isBreakEvenExit ? `${reason} (Break Even +25 pts após +${Math.round(maxFavorablePts)} pts)` : reason,
       platformConfirmed: Boolean(platformConfirmed),
       isWin: pnl > 0
     };
 
     this.tradesHistory.unshift(closedTrade);
     this.currentPosition = null;
-    this.lastTradeTime = Date.now(); // Inicia novo cooldown obrigatório de 120 segundos
+    // Em saída por Break Even do ProfitPro, libera reentrada imediata sem cooldown de 120s
+    this.lastTradeTime = isBreakEvenExit ? 0 : Date.now();
 
     this.emit('position_closed', closedTrade);
     return closedTrade;
