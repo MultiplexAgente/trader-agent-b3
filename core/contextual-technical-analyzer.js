@@ -5,7 +5,7 @@
  * Modela o raciocínio discricionário-quantitativo de um analista sênior:
  * - 1. Leitura individual aprofundada de cada indicador (valor, direção, comportamento, viés)
  * - 2. Análise de Confluência e Detecção de Divergências (Preço vs Delta, Absorção, Exaustão)
- * - 3. Contextualização Multitemporal (30m Tendência Direcional -> 5m Entrada)
+ * - 3. Contextualização Multitemporal (60m Tendência Direcional -> 5m Entrada)
  * - 4. Classificação Técnica Qualitativa (COMPRA FORTE, COMPRA, VENDA FORTE, VENDA, SEM ENTRADA)
  * - 5. Validação Probabilística Empírica Estrita (Filtro >= 85%)
  */
@@ -428,18 +428,18 @@ class ContextualTechnicalAnalyzer {
   // 3. ANÁLISE DE CONFLUÊNCIA E DIVERGÊNCIAS
   // ==========================================
 
-  evaluateConfluenceAndDivergence(readings5m, readings30m, currentPrice) {
+  evaluateConfluenceAndDivergence(readings5m, readings60m, currentPrice) {
     const favorableFactors = [];
     const contraryFactors = [];
     const alerts = [];
 
-    // 1. Tendência e Estrutura Direcional Macro (30m)
-    if (readings30m.adx.trend === 'ALTA_FORTE') {
-      favorableFactors.push('30M Tendência Direcional: Tendência forte de alta confirmada por ADX >= 25 e +DI dominante.');
-    } else if (readings30m.adx.trend === 'BAIXA_FORTE') {
-      contraryFactors.push('30M Tendência Direcional: Tendência forte de baixa em curso.');
+    // 1. Tendência e Estrutura Direcional Macro (60m)
+    if (readings60m.adx.trend === 'ALTA_FORTE') {
+      favorableFactors.push('60M Tendência Direcional: Tendência forte de alta confirmada por ADX >= 25 e +DI dominante.');
+    } else if (readings60m.adx.trend === 'BAIXA_FORTE') {
+      contraryFactors.push('60M Tendência Direcional: Tendência forte de baixa em curso.');
     } else {
-      alerts.push('30M Macro em regime lateral/range.');
+      alerts.push('60M Macro em regime lateral/range.');
     }
 
     // 2. Alinhamento de Médias e VWAP no 5m
@@ -470,8 +470,8 @@ class ContextualTechnicalAnalyzer {
       favorableFactors.push('RSI em sobrevenda extrema (< 25), propício para exaustão vendedora.');
     }
 
-    // 5. Volume Profile e Áreas de Valor (POC/VAH/VAL) no 30M
-    const vp = readings30m.volumeProfile;
+    // 5. Volume Profile e Áreas de Valor (POC/VAH/VAL) no 60M
+    const vp = readings60m.volumeProfile;
     if (currentPrice > vp.vah) {
       favorableFactors.push(`Preço rompendo além do VAH (${vp.vah}), em faixa de expansão de liquidez compradora.`);
     } else if (currentPrice < vp.val) {
@@ -507,14 +507,14 @@ class ContextualTechnicalAnalyzer {
   // CÁLCULO RIGOROSO DA PROBABILIDADE REAL DE ACERTO (0% A 100%)
   // COM PENALIDADES SEVERAS DE EXAUSTÃO, TOPO, FUNDO E DELTA CONTRÁRIO
   // ==========================================
-  calculateRealWinProbability({ readings5m, readings30m, readings60m, currentPrice, ativo }) {
+  calculateRealWinProbability({ readings5m, readings60m, currentPrice, ativo }) {
     let pBuy = 50.0;
     let pSell = 50.0;
 
     const reasonsBuy = [];
     const reasonsSell = [];
 
-    const m30 = readings30m || readings60m || {};
+    const m60 = readings60m || {};
     const m5 = readings5m || {};
 
     const ema9_5m = m5.movingAverages ? m5.movingAverages.ema9 : currentPrice;
@@ -611,7 +611,7 @@ class ContextualTechnicalAnalyzer {
       let nextRes = Infinity;
       if (currentPrice < vwap_5m) nextRes = Math.min(nextRes, vwap_5m);
       if (vwapBands && currentPrice < vwapBands.upper2) nextRes = Math.min(nextRes, vwapBands.upper2);
-      if (m30.volumeProfile && currentPrice < m30.volumeProfile.vah) nextRes = Math.min(nextRes, m30.volumeProfile.vah);
+      if (m60.volumeProfile && currentPrice < m60.volumeProfile.vah) nextRes = Math.min(nextRes, m60.volumeProfile.vah);
 
       const spaceBuy = nextRes !== Infinity ? (nextRes - currentPrice) : 300;
       if (spaceBuy >= TARGET_PTS) {
@@ -626,7 +626,7 @@ class ContextualTechnicalAnalyzer {
       let nextSup = -Infinity;
       if (currentPrice > vwap_5m) nextSup = Math.max(nextSup, vwap_5m);
       if (vwapBands && currentPrice > vwapBands.lower2) nextSup = Math.max(nextSup, vwapBands.lower2);
-      if (m30.volumeProfile && currentPrice > m30.volumeProfile.val) nextSup = Math.max(nextSup, m30.volumeProfile.val);
+      if (m60.volumeProfile && currentPrice > m60.volumeProfile.val) nextSup = Math.max(nextSup, m60.volumeProfile.val);
 
       const spaceSell = nextSup !== -Infinity ? (currentPrice - nextSup) : 300;
       if (spaceSell >= TARGET_PTS) {
@@ -713,13 +713,13 @@ class ContextualTechnicalAnalyzer {
       };
     }
 
-    // Resampling (apenas 30M para tendência direcional e 5M para entrada)
+    // Resampling (apenas 60M para tendência direcional e 5M para entrada)
     const statisticalEngine = require('./statistical-engine');
-    const candles30m = statisticalEngine.resampleCandles(base1mCandles, 30);
+    const candles60m = statisticalEngine.resampleCandles(base1mCandles, 60);
     const candles5m = statisticalEngine.resampleCandles(base1mCandles, 5);
 
-    // 1. Leitura individual em cada tempo gráfico (30M e 5M)
-    const readings30m = this.interpretIndicators(candles30m, ativo, 30);
+    // 1. Leitura individual em cada tempo gráfico (60M e 5M)
+    const readings60m = this.interpretIndicators(candles60m, ativo, 60);
     const readings5m = this.interpretIndicators(candles5m, ativo, 5);
 
     // Quando operando ao vivo, sincroniza os indicadores reais visíveis na tela de 5M do ProfitPro
@@ -741,33 +741,33 @@ class ContextualTechnicalAnalyzer {
         readings5m.frassonATR.lowerBand = pi.atrLower;
         readings5m.frassonATR.atr = Math.max(40, Math.round((pi.atrUpper - pi.atrLower) / 4));
       }
-      if (pi.poc > 0 && pi.vah > 0 && pi.val > 0 && readings30m.volumeProfile && !(readings30m.volumeProfile.totalVolume > 0)) {
-        readings30m.volumeProfile.poc = pi.poc;
-        readings30m.volumeProfile.vah = pi.vah;
-        readings30m.volumeProfile.val = pi.val;
+      if (pi.poc > 0 && pi.vah > 0 && pi.val > 0 && readings60m.volumeProfile && !(readings60m.volumeProfile.totalVolume > 0)) {
+        readings60m.volumeProfile.poc = pi.poc;
+        readings60m.volumeProfile.vah = pi.vah;
+        readings60m.volumeProfile.val = pi.val;
       }
     }
 
     // =========================================================================
-    // HIERARQUIA MULTITEMPORAL OBRIGATÓRIA (30M: Tendência Direcional -> 5M: Entrada)
+    // HIERARQUIA MULTITEMPORAL OBRIGATÓRIA (60M: Tendência Direcional -> 5M: Entrada)
     // =========================================================================
     
-    // NÍVEL 1: 30M — Identificação da Tendência Direcional e Regime Macro
-    const adx30m = readings30m.adx ? readings30m.adx.adx : 20;
-    const vwap30m = readings30m.vwap ? readings30m.vwap.value : currentPrice;
-    const vah30m = readings30m.volumeProfile ? readings30m.volumeProfile.vah : currentPrice + 400;
-    const val30m = readings30m.volumeProfile ? readings30m.volumeProfile.val : currentPrice - 400;
+    // NÍVEL 1: 60M — Identificação da Tendência Direcional e Regime Macro
+    const adx60m = readings60m.adx ? readings60m.adx.adx : 20;
+    const vwap60m = readings60m.vwap ? readings60m.vwap.value : currentPrice;
+    const vah60m = readings60m.volumeProfile ? readings60m.volumeProfile.vah : currentPrice + 400;
+    const val60m = readings60m.volumeProfile ? readings60m.volumeProfile.val : currentPrice - 400;
 
-    let regime30m = 'CONSOLIDACAO_LATERAL';
-    if (currentPrice > vah30m || currentPrice < val30m) {
-      regime30m = 'ROMPIMENTO_EXPANSAO';
-    } else if (adx30m >= 25 && currentPrice > vwap30m) {
-      regime30m = 'TENDENCIA_ALTA';
-    } else if (adx30m >= 25 && currentPrice < vwap30m) {
-      regime30m = 'TENDENCIA_BAIXA';
+    let regime60m = 'CONSOLIDACAO_LATERAL';
+    if (currentPrice > vah60m || currentPrice < val60m) {
+      regime60m = 'ROMPIMENTO_EXPANSAO';
+    } else if (adx60m >= 25 && currentPrice > vwap60m) {
+      regime60m = 'TENDENCIA_ALTA';
+    } else if (adx60m >= 25 && currentPrice < vwap60m) {
+      regime60m = 'TENDENCIA_BAIXA';
     }
 
-    const macroBias30m = (currentPrice > vwap30m && adx30m >= 22) ? 'BUY' : ((currentPrice < vwap30m && adx30m >= 22) ? 'SELL' : 'NEUTRAL');
+    const macroBias60m = (currentPrice > vwap60m && adx60m >= 22) ? 'BUY' : ((currentPrice < vwap60m && adx60m >= 22) ? 'SELL' : 'NEUTRAL');
 
     // NÍVEL 2: 5M — Timeframe Único de Análise Estrutural e Entrada
     const ema9_5m = readings5m.movingAverages ? readings5m.movingAverages.ema9 : currentPrice;
@@ -813,13 +813,13 @@ class ContextualTechnicalAnalyzer {
       confirmationsAvailable.push(`5M_GATILHO_CONFIRMADO (Delta: ${cDelta5m}, Agressão: ${aggRatio5m.toFixed(1)}%)`);
     }
 
-    // Detecção de Divergências Multitemporais (30M / 5M)
-    if (macroBias30m !== 'NEUTRAL' && structuralBias5m !== 'NEUTRAL' && macroBias30m !== structuralBias5m) {
-      divergencesDetected.push(`DIVERGENCIA_MACRO_30M_VS_5M (30M: ${macroBias30m} vs 5M: ${structuralBias5m})`);
+    // Detecção de Divergências Multitemporais (60M / 5M)
+    if (macroBias60m !== 'NEUTRAL' && structuralBias5m !== 'NEUTRAL' && macroBias60m !== structuralBias5m) {
+      divergencesDetected.push(`DIVERGENCIA_MACRO_60M_VS_5M (60M: ${macroBias60m} vs 5M: ${structuralBias5m})`);
     }
 
-    // 2. Análise de Confluência e Divergência Geral (30M + 5M)
-    const confluence = this.evaluateConfluenceAndDivergence(readings5m, readings30m, currentPrice);
+    // 2. Análise de Confluência e Divergência Geral (60M + 5M)
+    const confluence = this.evaluateConfluenceAndDivergence(readings5m, readings60m, currentPrice);
 
     // 3. Classificação Qualitativa
     const classification = this.classifyScenario(confluence);
@@ -827,7 +827,7 @@ class ContextualTechnicalAnalyzer {
     // 4. Cálculo Rigoroso da Probabilidade Real de Acerto (com penalidades de topo/fundo, delta e exaustão)
     const winProbAnalysis = this.calculateRealWinProbability({
       readings5m,
-      readings30m,
+      readings60m,
       currentPrice,
       ativo
     });
@@ -836,12 +836,12 @@ class ContextualTechnicalAnalyzer {
     const dominantDirection = winProbAnalysis.dominantDirection;
     const reasons = dominantDirection === 'BUY' ? winProbAnalysis.reasonsBuy : winProbAnalysis.reasonsSell;
 
-    // REGRA DE HIERARQUIA MULTITEMPORAL: 30M (Tendência Direcional) -> 5M (Entrada)
-    const isMacroAligned30m = (macroBias30m === 'NEUTRAL') || (macroBias30m === structuralBias5m);
-    const isAuthorizedByHierarchy = (structuralBias5m !== 'NEUTRAL') && (structuralBias5m === dominantDirection) && isMacroAligned30m;
+    // REGRA DE HIERARQUIA MULTITEMPORAL: 60M (Tendência Direcional) -> 5M (Entrada)
+    const isMacroAligned60m = (macroBias60m === 'NEUTRAL') || (macroBias60m === structuralBias5m);
+    const isAuthorizedByHierarchy = (structuralBias5m !== 'NEUTRAL') && (structuralBias5m === dominantDirection) && isMacroAligned60m;
     const hierarchyBlockReason = !isAuthorizedByHierarchy
-      ? (!isMacroAligned30m
-          ? `BLOQUEIO_HIERARQUIA: Tendência direcional 30M (${macroBias30m}) diverge da entrada no 5M (${structuralBias5m}).`
+      ? (!isMacroAligned60m
+          ? `BLOQUEIO_HIERARQUIA: Tendência direcional 60M (${macroBias60m}) diverge da entrada no 5M (${structuralBias5m}).`
           : (structuralBias5m === 'NEUTRAL'
               ? 'BLOQUEIO_HIERARQUIA: 5M estrutural neutro para entrada.'
               : `BLOQUEIO_HIERARQUIA: Conflito estrutural (5M aponta ${structuralBias5m}, mas direção calculada foi ${dominantDirection}).`))
@@ -867,12 +867,10 @@ class ContextualTechnicalAnalyzer {
     const evaluation = {
       setupId: 'MATRIZ_TECNICA_RIGOROSA',
       ativo,
-      timeframeResponsible: '30M_TENDENCIA_5M_ENTRADA',
+      timeframeResponsible: '60M_TENDENCIA_5M_ENTRADA',
       structuralBias5m,
-      macroBias30m,
-      macroBias60m: macroBias30m,
-      regime30m,
-      regime60m: regime30m,
+      macroBias60m,
+      regime60m,
       triggerConfirmed5m,
       confirmationsAvailable,
       divergencesDetected,
@@ -887,19 +885,12 @@ class ContextualTechnicalAnalyzer {
       approved: passesStrictFilter,
       status: passesStrictFilter ? 'APROVADO' : (hierarchyBlockReason ? 'BLOQUEADO_POR_HIERARQUIA' : 'BLOQUEADO_POR_RISCO'),
       reason: passesStrictFilter
-        ? `Probabilidade calculada (${calculatedProbability}%) atinge o filtro do usuário de ${minThresholdRequired}% com confluência (30M/5M).`
+        ? `Probabilidade calculada (${calculatedProbability}%) atinge o filtro do usuário de ${minThresholdRequired}% com confluência (60M/5M).`
         : (hierarchyBlockReason || `Probabilidade calculada (${calculatedProbability}%) inferior ao filtro do usuário de ${minThresholdRequired}%.`)
     };
 
     const empiricalProbability = calculatedProbability;
     const technicalConfluenceScore = calculatedProbability;
-
-    const timeframe30mPayload = {
-      barInfo: readings30m.barInfo,
-      adx: readings30m.adx,
-      vwap: readings30m.vwap,
-      volumeProfile: readings30m.volumeProfile
-    };
 
     return {
       timestamp: new Date().toISOString(),
@@ -913,8 +904,12 @@ class ContextualTechnicalAnalyzer {
       approvedForExecution: passesStrictFilter,
       evaluationDetails: evaluation,
       detailedReadings: {
-        timeframe30m: timeframe30mPayload,
-        timeframe60m: timeframe30mPayload,
+        timeframe60m: {
+          barInfo: readings60m.barInfo,
+          adx: readings60m.adx,
+          vwap: readings60m.vwap,
+          volumeProfile: readings60m.volumeProfile
+        },
         timeframe5m: {
           barInfo: readings5m.barInfo,
           movingAverages: readings5m.movingAverages,

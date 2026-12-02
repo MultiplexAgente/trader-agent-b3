@@ -112,7 +112,7 @@ class ProspectiveReplayRunner extends EventEmitter {
     });
 
     const m5 = technicalReport.detailedReadings.timeframe5m || {};
-    const m30 = technicalReport.detailedReadings.timeframe30m || technicalReport.detailedReadings.timeframe60m || technicalReport.detailedReadings.timeframe15m || {};
+    const m60 = technicalReport.detailedReadings.timeframe60m || technicalReport.detailedReadings.timeframe15m || {};
     const complementary = marketPerceptionEngine.evaluateComplementaryIndicators({
       ativo: asset,
       currentPrice,
@@ -129,19 +129,18 @@ class ProspectiveReplayRunner extends EventEmitter {
         vwap: m5.vwapBands ? m5.vwapBands.bands.vwap : 0,
         ema9: m5.movingAverages ? m5.movingAverages.ema9 : 0,
         ema21: m5.movingAverages ? m5.movingAverages.ema21 : 0,
-        poc: m30.volumeProfile ? m30.volumeProfile.poc : 0,
-        vah: m30.volumeProfile ? m30.volumeProfile.vah : 0,
-        val: m30.volumeProfile ? m30.volumeProfile.val : 0,
+        poc: m60.volumeProfile ? m60.volumeProfile.poc : 0,
+        vah: m60.volumeProfile ? m60.volumeProfile.vah : 0,
+        val: m60.volumeProfile ? m60.volumeProfile.val : 0,
         atr: m5.frassonATR ? m5.frassonATR.atr : 0,
         rsi: m5.rsi ? m5.rsi.value : 50,
-        adx: m30.adx ? m30.adx.adx : 20,
-        plusDI: m30.adx ? m30.adx.plusDI : 20,
-        minusDI: m30.adx ? m30.adx.minusDI : 20,
+        adx: m60.adx ? m60.adx.adx : 20,
+        plusDI: m60.adx ? m60.adx.plusDI : 20,
+        minusDI: m60.adx ? m60.adx.minusDI : 20,
         deltaCandle: m5.delta ? m5.delta.candleDelta : 0,
         aggressionRatio: m5.delta ? m5.delta.aggressionRatio : 50.0,
         barState5m: m5.barInfo ? m5.barInfo.barState : 'FECHADO',
-        barState30m: m30.barInfo ? m30.barInfo.barState : 'FECHADO',
-        barState60m: m30.barInfo ? m30.barInfo.barState : 'FECHADO',
+        barState60m: m60.barInfo ? m60.barInfo.barState : 'FECHADO',
         openingRange: complementary.complementary.openingRange.value,
         initialBalance: complementary.complementary.initialBalance.value,
         atrPercentile: complementary.complementary.atrPercentile.value ? complementary.complementary.atrPercentile.value.percentileRank : null
