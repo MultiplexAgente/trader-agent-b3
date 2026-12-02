@@ -104,6 +104,44 @@ public class ProfitPersistentReader {
         }
     }
 
+    public static void SaveHighContrastWhiteText(Bitmap src, string outPath) {
+        int w = src.Width;
+        int h = src.Height;
+        using (Bitmap dst = new Bitmap(w, h, PixelFormat.Format24bppRgb)) {
+            using (Graphics g = Graphics.FromImage(dst)) { g.Clear(Color.White); }
+            BitmapData sData = src.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            BitmapData dData = dst.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb);
+            try {
+                int sStride = Math.Abs(sData.Stride);
+                int dStride = Math.Abs(dData.Stride);
+                byte[] sBuf = new byte[sStride * h];
+                byte[] dBuf = new byte[dStride * h];
+                Marshal.Copy(sData.Scan0, sBuf, 0, sBuf.Length);
+                Marshal.Copy(dData.Scan0, dBuf, 0, dBuf.Length);
+                for (int y = 0; y < h; y++) {
+                    int sRow = y * sStride;
+                    int dRow = y * dStride;
+                    for (int x = 0; x < w; x++) {
+                        int si = sRow + x * 4;
+                        byte b = sBuf[si], gr = sBuf[si + 1], r = sBuf[si + 2];
+                        int maxC = Math.Max(r, Math.Max(gr, b));
+                        int minC = Math.Min(r, Math.Min(gr, b));
+                        int avg = (r + gr + b) / 3;
+                        if (avg >= 140 && (maxC - minC) <= 90) {
+                            int di = dRow + x * 3;
+                            dBuf[di] = 0; dBuf[di + 1] = 0; dBuf[di + 2] = 0;
+                        }
+                    }
+                }
+                Marshal.Copy(dBuf, 0, dData.Scan0, dBuf.Length);
+            } finally {
+                src.UnlockBits(sData);
+                dst.UnlockBits(dData);
+            }
+            dst.Save(outPath, ImageFormat.Png);
+        }
+    }
+
     private static Bitmap CaptureWindowBitmap(IntPtr targetHwnd) {
         if (targetHwnd == IntPtr.Zero) return null;
         RECT r;
@@ -177,7 +215,7 @@ public class ProfitPersistentReader {
             IntPtr ttHwnd = IntPtr.Zero;
             IntPtr vapHwnd = IntPtr.Zero;
             IntPtr bookMapHwnd = IntPtr.Zero;
-            IntPtr powerHwnd = IntPtr.Zero;
+            var powerList = new List<Tuple<int, IntPtr, string>>();
             string chartTitle = "";
             string bookMapTitle = "";
             string powerTitle = "";
@@ -211,23 +249,31 @@ public class ProfitPersistentReader {
                 } else if (cls == "TBookMapForm" && bookMapHwnd == IntPtr.Zero) {
                     bookMapHwnd = ch;
                     bookMapTitle = ttl;
-                } else if (cls == "TPowerMetersForm" && powerHwnd == IntPtr.Zero) {
-                    powerHwnd = ch;
-                    powerTitle = ttl;
+                } else if (cls == "TPowerMetersForm") {
+                    RECT pr;
+                    int px = 0;
+                    if (GetWindowRect(ch, out pr)) px = pr.Left;
+                    powerList.Add(Tuple.Create(px, ch, ttl));
                 }
                 return true;
             }, IntPtr.Zero);
 
+            powerList.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            if (powerList.Count > 0) {
+                powerTitle = string.Join(" | ", powerList.ConvertAll(p => p.Item3));
+            }
+
             info["chartTitle"] = chartTitle;
             info["bookMapTitle"] = bookMapTitle;
             info["powerTitle"] = powerTitle;
+            info["powerMetersCount"] = powerList.Count;
             info["mdiWindows"] = new Dictionary<string, bool> {
                 { "TKoTMDIForm", chartHwnd != IntPtr.Zero },
                 { "TBookMDIForm", domHwnd != IntPtr.Zero },
                 { "TTimesTradesForm", ttHwnd != IntPtr.Zero },
                 { "TVolumeAtPriceForm", vapHwnd != IntPtr.Zero },
                 { "TBookMapForm", bookMapHwnd != IntPtr.Zero },
-                { "TPowerMetersForm", powerHwnd != IntPtr.Zero }
+                { "TPowerMetersForm", powerList.Count > 0 }
             };
 
             // 1. TKoTMDIForm (Header, Legend BW & Raw, Boleta Direita com autodeteccao de largura util do PrintWindow)
@@ -285,7 +331,8 @@ public class ProfitPersistentReader {
                 }
             }
 
-            // 2. TBookMDIForm (SuperDOM desobstruido)
+            // 2. TBookMDIForm (SuperDOM desobstruido + barra superior de pressao/agressao)
+            string domTopPath = System.IO.Path.Combine(outDir, "pw_dom_top_3x.png");
             if (domHwnd != IntPtr.Zero) {
                 using (Bitmap domSrc = CaptureWindowBitmap(domHwnd)) {
                     if (domSrc != null) {
@@ -297,6 +344,17 @@ public class ProfitPersistentReader {
                                 gd.DrawImage(domSrc, new Rectangle(0, 0, dw * 2, dh * 2), new Rectangle(0, 0, dw, dh), GraphicsUnit.Pixel);
                             }
                             dom2x.Save(System.IO.Path.Combine(outDir, "pw_dom_2x.png"), ImageFormat.Png);
+                        }
+                        int topY = Math.Max(0, (int)(domSrc.Height * 0.06));
+                        int topH = Math.Min(domSrc.Height - topY, (int)(domSrc.Height * 0.14));
+                        if (topH >= 16) {
+                            using (Bitmap domTop3x = new Bitmap(dw * 3, topH * 3, PixelFormat.Format32bppArgb)) {
+                                using (Graphics gdt = Graphics.FromImage(domTop3x)) {
+                                    gdt.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                    gdt.DrawImage(domSrc, new Rectangle(0, 0, dw * 3, topH * 3), new Rectangle(0, topY, dw, topH), GraphicsUnit.Pixel);
+                                }
+                                SaveHighContrastWhiteText(domTop3x, domTopPath);
+                            }
                         }
                     }
                 }
@@ -343,13 +401,23 @@ public class ProfitPersistentReader {
                 System.IO.File.Delete(ttPath);
             }
 
-            // 5. TPowerMetersForm (Medidores de Agressao 15m)
+            // 5. TPowerMetersForm (Todos os medidores de Agressao e Pressao inferiores)
             string pmPath = System.IO.Path.Combine(outDir, "pw_power_2x.png");
-            if (powerHwnd != IntPtr.Zero) {
-                using (Bitmap pmSrc = CaptureWindowBitmap(powerHwnd)) {
-                    if (pmSrc != null) {
-                        int pw = pmSrc.Width;
-                        int ph = pmSrc.Height;
+            string pmLeftPath = System.IO.Path.Combine(outDir, "pw_power_left_3x.png");
+            string pmRightPath = System.IO.Path.Combine(outDir, "pw_power_right_3x.png");
+            foreach (string oldP in new string[] { pmPath, pmLeftPath, pmRightPath }) {
+                if (System.IO.File.Exists(oldP)) System.IO.File.Delete(oldP);
+            }
+            var leftBarColors = new List<string>();
+            for (int pi = 0; pi < powerList.Count; pi++) {
+                IntPtr pHwnd = powerList[pi].Item2;
+                string pTitle = powerList[pi].Item3 ?? "";
+                using (Bitmap pmSrc = CaptureWindowBitmap(pHwnd)) {
+                    if (pmSrc == null) continue;
+                    int pw = pmSrc.Width;
+                    int ph = pmSrc.Height;
+                    bool isRight = pTitle.IndexOf("Press", StringComparison.OrdinalIgnoreCase) >= 0 || (pi > 0 && powerList.Count >= 2);
+                    if (!isRight || pi == 0) {
                         using (Bitmap pm2x = new Bitmap(pw * 2, ph * 2, PixelFormat.Format32bppArgb)) {
                             using (Graphics gp = Graphics.FromImage(pm2x)) {
                                 gp.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -357,11 +425,27 @@ public class ProfitPersistentReader {
                             }
                             pm2x.Save(pmPath, ImageFormat.Png);
                         }
+                        if (!isRight && pw > 40 && ph > 60) {
+                            int sx = Math.Max(8, (int)(pw * 0.12));
+                            foreach (double ry in new double[] { 0.42, 0.72 }) {
+                                int sy = Math.Min(ph - 4, Math.Max(0, (int)(ph * ry)));
+                                Color c = pmSrc.GetPixel(sx, sy);
+                                leftBarColors.Add(c.G > (c.R + 15) ? "BUY" : (c.R > (c.G + 15) ? "SELL" : "NEUTRAL"));
+                            }
+                        }
+                    }
+                    int cropY = Math.Max(0, (int)(ph * 0.27));
+                    int cropH = Math.Max(16, ph - cropY);
+                    using (Bitmap pm3x = new Bitmap(pw * 3, cropH * 3, PixelFormat.Format32bppArgb)) {
+                        using (Graphics gp3 = Graphics.FromImage(pm3x)) {
+                            gp3.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            gp3.DrawImage(pmSrc, new Rectangle(0, 0, pw * 3, cropH * 3), new Rectangle(0, cropY, pw, cropH), GraphicsUnit.Pixel);
+                        }
+                        SaveHighContrastWhiteText(pm3x, isRight ? pmRightPath : pmLeftPath);
                     }
                 }
-            } else if (System.IO.File.Exists(pmPath)) {
-                System.IO.File.Delete(pmPath);
             }
+            info["leftBarColors"] = leftBarColors;
         });
         th.SetApartmentState(ApartmentState.STA);
         th.Start();
@@ -491,16 +575,19 @@ function Invoke-SingleCaptureCycle {
     $legRawLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_raw_2x.png")
     $boletaOcr   = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_boleta_2x.png")
     $domOcr      = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_dom_2x.png")
+    $domTopLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_dom_top_3x.png")
     $vapLines    = Run-OcrOnFile (Join-Path $OutImageDir "pw_vap_2x.png")
     $ttOcr       = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_tt_2x.png")
     $pmLines     = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_2x.png")
+    $pmLeftLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_left_3x.png")
+    $pmRightLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_right_3x.png")
 
     $chartTitle = [string]$mdiInfo["chartTitle"]
-    $lines = @() + $hdrLines + $legBwLines + $legRawLines + $boletaOcr.lines + $domOcr.lines
+    $lines = @() + $hdrLines + $legBwLines + $legRawLines + $boletaOcr.lines + $domOcr.lines + $domTopLines
     $rawText = $lines -join "`n"
     $legendText = (($legBwLines + $legRawLines) -join "`n").Trim()
     $boletaText = ($boletaOcr.lines -join "`n").Trim()
-    $domText = ($domOcr.lines -join "`n").Trim()
+    $domText = ((@($domTopLines) + @($domOcr.lines)) -join "`n").Trim()
     $ttText = ($ttOcr.lines -join "`n").Trim()
 
     # Identificacao estrita do ativo/contrato (evita colar '5Min' em WINZ265)
@@ -812,14 +899,127 @@ function Invoke-SingleCaptureCycle {
     }
     $ttActiveTab = if ($ttText -match "Evolu..o no Tempo") { "Evolucao no Tempo" } elseif ($ttText -match "Compradores") { "Compradores" } elseif ($ttText -match "Vendedores") { "Vendedores" } elseif ($ttText -match "Ordem Original") { "Ordem Original" } else { "Desconhecida" }
 
-    # 6. PowerMeters (Medidores de Agressao 15m)
+    # 6. PowerMeters (Todos os Medidores de Agressao e Pressao inferiores)
+    $pmLeftText = ($pmLeftLines -join " ").Trim()
+    $pmRightText = ($pmRightLines -join "`n").Trim()
     $pmText = ($pmLines -join " ").Trim()
     $pmVals = @()
-    foreach ($pmm in ([regex]::Matches($pmText, "([0-9]+(?:,[0-9]+)?)\s*(k|M)?\b"))) {
+    foreach ($pmm in ([regex]::Matches(($pmLeftText + " " + ($pmRightLines -join " ")), "([0-9]+(?:,[0-9]+)?)\s*(k|M)\b"))) {
         $v = [double]($pmm.Groups[1].Value -replace ',', '.')
         if ($pmm.Groups[2].Value -eq 'M') { $v *= 1000000 }
         elseif ($pmm.Groups[2].Value -eq 'k') { $v *= 1000 }
         $pmVals += $v
+    }
+
+    $extractPowerNums = {
+        param([string]$txt)
+        $cleanTxt = ($txt -replace '(?<=[0-9])e(?=[0-9]{2})', ',')
+        $nums = @()
+        foreach ($m in ([regex]::Matches($cleanTxt, "\(\s*([0-9]{1,4}(?:,[0-9]{2,3})?)\s*([kKmM]?)\s*[\)\s]?"))) {
+            $numPart = $m.Groups[1].Value
+            $unitPart = $m.Groups[2].Value
+            $inferredK = $false
+            if ($numPart -match '^([0-9]+,[0-9]{2})0$' -and $unitPart -eq '') {
+                $numPart = $Matches[1]
+                $inferredK = $true
+            }
+            $vv = 0.0
+            [double]::TryParse(($numPart -replace ',', '.'), [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$vv) | Out-Null
+            if ($unitPart -eq 'M' -or $unitPart -eq 'm') { $vv *= 1000000 }
+            elseif ($unitPart -eq 'k' -or $unitPart -eq 'K' -or $inferredK) { $vv *= 1000 }
+            if ($vv -gt 0) { $nums += [Math]::Round($vv, 2) }
+        }
+        return ,$nums
+    }
+
+    $leftColors = @($mdiInfo["leftBarColors"])
+    $leftBuyVol = 0.0
+    $leftSellVol = 0.0
+    $leftBars = @()
+    $li = 0
+    foreach ($lLine in $pmLeftLines) {
+        $lNums = & $extractPowerNums $lLine
+        if ($lNums.Count -ge 1) {
+            $mag = $lNums[0]
+            $sideColor = if ($li -lt $leftColors.Count) { [string]$leftColors[$li] } else { if ($lLine -match "Di.rio") { "SELL" } else { "BUY" } }
+            $leftBars += @{ line = $lLine; magnitude = $mag; side = $sideColor; isDaily = [bool]($lLine -match "Di.rio") }
+            if ($sideColor -eq "BUY") { $leftBuyVol += $mag }
+            elseif ($sideColor -eq "SELL") { $leftSellVol += $mag }
+            elseif ($li -eq 0) { $leftBuyVol = $mag }
+            else { $leftSellVol = $mag }
+            $li++
+        }
+    }
+    $leftTotal = $leftBuyVol + $leftSellVol
+    $leftBuyPct = if ($leftTotal -gt 0) { [Math]::Round(($leftBuyVol / $leftTotal) * 100.0, 1) } else { 0.0 }
+    $leftSellPct = if ($leftTotal -gt 0) { [Math]::Round(100.0 - $leftBuyPct, 1) } else { 0.0 }
+
+    $rightMeters = @()
+    foreach ($rLine in $pmRightLines) {
+        $rNums = & $extractPowerNums $rLine
+        $rmPct = [regex]::Match($rLine, "([0-9]{1,2})\s*%[^\d%]*([0-9]{1,2})\s*%")
+        if ($rNums.Count -ge 2) {
+            $bv = $rNums[0]
+            $sv = $rNums[$rNums.Count - 1]
+            $totP = $bv + $sv
+            $bp = if ($rmPct.Success) { [double]$rmPct.Groups[1].Value } elseif ($totP -gt 0) { [Math]::Round(($bv / $totP) * 100.0, 1) } else { 50.0 }
+            $sp = if ($rmPct.Success) { [double]$rmPct.Groups[2].Value } else { [Math]::Round(100.0 - $bp, 1) }
+            $rightMeters += @{
+                buyVol = $bv
+                buyPct = $bp
+                sellPct = $sp
+                sellVol = $sv
+            }
+        } elseif ($rmPct.Success) {
+            $rightMeters += @{
+                buyVol = 0.0
+                buyPct = [double]$rmPct.Groups[1].Value
+                sellPct = [double]$rmPct.Groups[2].Value
+                sellVol = 0.0
+            }
+        }
+    }
+
+    if ($domBuyPct -eq 0 -and $rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) {
+        $domBuyPct = $rightMeters[0].buyPct
+        $domSellPct = $rightMeters[0].sellPct
+        if ($rightMeters[0].buyVol -gt 0) { $domSessionBuyContracts = $rightMeters[0].buyVol }
+        if ($rightMeters[0].sellVol -gt 0) { $domSessionSellContracts = $rightMeters[0].sellVol }
+    }
+
+    $aggBuyPct = if ($rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) { $rightMeters[0].buyPct } elseif ($leftBuyPct -gt 0) { $leftBuyPct } else { 0.0 }
+    $aggSellPct = if ($rightMeters.Count -ge 1 -and $rightMeters[0].sellPct -gt 0) { $rightMeters[0].sellPct } elseif ($leftBuyPct -gt 0) { $leftSellPct } else { 0.0 }
+    $pressBuyPct = if ($rightMeters.Count -ge 2) { $rightMeters[$rightMeters.Count - 1].buyPct } elseif ($rightMeters.Count -ge 1) { $rightMeters[0].buyPct } else { $aggBuyPct }
+    $pressSellPct = if ($pressBuyPct -gt 0) { [Math]::Round(100.0 - $pressBuyPct, 1) } else { $aggSellPct }
+
+    $powerMetersObj = @{
+        available = ($leftTotal -gt 0 -or $rightMeters.Count -gt 0)
+        count = [int]$mdiInfo["powerMetersCount"]
+        leftMeter = @{
+            buyVol = $leftBuyVol
+            sellVol = $leftSellVol
+            buyPct = $leftBuyPct
+            sellPct = $leftSellPct
+            bars = $leftBars
+        }
+        rightMeters = $rightMeters
+        aggressionBuyPct = $aggBuyPct
+        aggressionSellPct = $aggSellPct
+        pressureBuyPct = $pressBuyPct
+        pressureSellPct = $pressSellPct
+    }
+
+    $domTotalDepthAll = $totalBidDepth + $totalAskDepth
+    $bookImbalancePct = if ($domTotalDepthAll -gt 0) { [Math]::Round(($totalBidDepth / $domTotalDepthAll) * 100.0, 1) } else { 50.0 }
+    $superDomSummaryObj = @{
+        available = ($domBids.Count -gt 0 -and $domAsks.Count -gt 0)
+        bidDepthTotal = $totalBidDepth
+        askDepthTotal = $totalAskDepth
+        bookImbalancePct = $bookImbalancePct
+        spreadPts = $spreadPts
+        sessionBuyAggressionPct = $domBuyPct
+        sessionSellAggressionPct = $domSellPct
+        domLastPrice = $domLastPrice
     }
 
     # 7. Boleta direita completa (Fase 6: Conta, Qtd, Preco, Stop Of., Posicao, PnL)
@@ -959,6 +1159,8 @@ function Invoke-SingleCaptureCycle {
             candleSellAggression = $trSellVol
             candleDeltaSaldo = $trDeltaSaldo
             powerMeterValues = $pmVals
+            powerMeters = $powerMetersObj
+            superDomSummary = $superDomSummaryObj
             orderFlow = @{
                 domAvailable = ($domBids.Count -gt 0 -and $domAsks.Count -gt 0)
                 domL1Readable = $domL1Readable

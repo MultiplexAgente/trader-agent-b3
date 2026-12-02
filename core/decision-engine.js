@@ -228,6 +228,23 @@ class DecisionEngine extends EventEmitter {
     indicatorsUsed.push(`Cumulative Delta (${cumulativeDelta})`);
     indicatorsUsed.push(`Agressão Institucional (${aggressionRatio.toFixed(1)}%)`);
 
+    // SuperDOM (Book L1-L10 + Barra de Agressão) e Medidores de Agressão/Pressão Inferiores
+    const hasDomStats = (Number(pi.domBidDepth) > 0 || Number(pi.domAskDepth) > 0 || Number(pi.domSessionBuyPct) > 0);
+    if (hasDomStats) {
+      const imbStr = Number.isFinite(Number(pi.domBookImbalancePct)) ? Number(pi.domBookImbalancePct).toFixed(1) : '50.0';
+      const sesBuyStr = Number(pi.domSessionBuyPct || 0).toFixed(1);
+      const sesSellStr = Number(pi.domSessionSellPct || 0).toFixed(1);
+      indicatorsUsed.push(`SuperDOM Book (Bid ${pi.domBidDepth || 0} vs Ask ${pi.domAskDepth || 0} | Imb ${imbStr}% | Sessão ${sesBuyStr}%/${sesSellStr}%)`);
+    }
+    const hasPowerMeters = (Number(pi.powerMeterBuyPct) > 0 || Number(pi.powerMeterPressureBuyPct) > 0 || Number(pi.powerMeterLeftBuyVol) > 0 || Number(pi.powerMeterLeftSellVol) > 0);
+    if (hasPowerMeters) {
+      const pmBuy = Number(pi.powerMeterBuyPct || 0).toFixed(1);
+      const pmSell = Number(pi.powerMeterSellPct || 0).toFixed(1);
+      const prBuy = Number(pi.powerMeterPressureBuyPct || 0).toFixed(1);
+      const prSell = Number(pi.powerMeterPressureSellPct || 0).toFixed(1);
+      indicatorsUsed.push(`Medidores Agressão/Pressão (Agressão ${pmBuy}%/${pmSell}% | Pressão ${prBuy}%/${prSell}%)`);
+    }
+
     // Regime 60M (Tendência Direcional)
     const adx60m = statisticalEngine.calculateADX(candles60m, 14);
     if (adx60m.status === 'OK') indicatorsUsed.push(`ADX 60M (${adx60m.adx} - ${adx60m.trend})`);
@@ -345,6 +362,17 @@ class DecisionEngine extends EventEmitter {
       }
     }
 
+    let domPressureVeto = null;
+    if (candidateDirection !== 'SEM_ENTRADA' && (Number(pi.domBidDepth) + Number(pi.domAskDepth)) > 0 && Number(pi.powerMeterBuyPct) > 0) {
+      const imb = Number(pi.domBookImbalancePct);
+      const pmBuy = Number(pi.powerMeterBuyPct);
+      if (candidateDirection === 'COMPRA' && imb <= 35 && pmBuy <= 40) {
+        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Book desequilibrado na venda (Imb=${imb}%) e medidores inferiores vendedores (Compra=${pmBuy}%) contra entrada de compra.`;
+      } else if (candidateDirection === 'VENDA' && imb >= 65 && pmBuy >= 60) {
+        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Book desequilibrado na compra (Imb=${imb}%) e medidores inferiores compradores (Compra=${pmBuy}%) contra entrada de venda.`;
+      }
+    }
+
     if (candidateDirection === 'SEM_ENTRADA') {
       status = 'SEM_ENTRADA';
       reasons.push('Condições técnicas e operacionais insuficientes para montagem de posição.');
@@ -353,6 +381,9 @@ class DecisionEngine extends EventEmitter {
     } else if (microstructureVeto) {
       status = 'VETO_MICROESTRUTURA_EVENTO';
       reasons.push(microstructureVeto);
+    } else if (domPressureVeto) {
+      status = 'VETO_SUPERDOM_PRESSAO';
+      reasons.push(domPressureVeto);
     } else if (!probEval.approved && !probEval.isAuthorized) {
       status = probEval.status || 'PROBABILIDADE_INSUFICIENTE';
       reasons.push(probEval.reason || `Probabilidade calibrada (${probEval.calibratedProbability || 'N/A'}%) não atinge limiar de ${effectiveThreshold}%.`);
@@ -402,6 +433,22 @@ class DecisionEngine extends EventEmitter {
         eventOrderFlowAvailable: !!(eventPerception && eventPerception.metrics && eventPerception.metrics.dom && eventPerception.metrics.dom.availability === 'DISPONIVEL'),
         complementary: complementaryPerception.complementary
       },
+      superDom: hasDomStats ? {
+        bidDepthTotal: Number(pi.domBidDepth || 0),
+        askDepthTotal: Number(pi.domAskDepth || 0),
+        bookImbalancePct: Number(pi.domBookImbalancePct || 50),
+        spreadPts: pi.domSpreadPts !== undefined ? pi.domSpreadPts : null,
+        sessionBuyPct: Number(pi.domSessionBuyPct || 0),
+        sessionSellPct: Number(pi.domSessionSellPct || 0)
+      } : null,
+      powerMeters: hasPowerMeters ? (pi.powerMeters || {
+        aggressionBuyPct: Number(pi.powerMeterBuyPct || 0),
+        aggressionSellPct: Number(pi.powerMeterSellPct || 0),
+        pressureBuyPct: Number(pi.powerMeterPressureBuyPct || 0),
+        pressureSellPct: Number(pi.powerMeterPressureSellPct || 0),
+        leftBuyVol: Number(pi.powerMeterLeftBuyVol || 0),
+        leftSellVol: Number(pi.powerMeterLeftSellVol || 0)
+      }) : null,
       strategyResponsible: strategyName,
       reasons,
       minThresholdRequired: effectiveThreshold,

@@ -485,12 +485,15 @@ class LiveMarketFeed extends EventEmitter {
     }
 
     const tot = (cur.buyerVolume || 0) + (cur.sellerVolume || 0);
+    const pmBuyPct = marketData.powerMeters && Number(marketData.powerMeters.aggressionBuyPct) > 0
+      ? Number(marketData.powerMeters.aggressionBuyPct)
+      : null;
     const domBuyPct = marketData.orderFlow && Number(marketData.orderFlow.sessionBuyAggressionPct) > 0
       ? Number(marketData.orderFlow.sessionBuyAggressionPct)
       : null;
     this.lastAggressionRatio[asset] = tot > 0
       ? Math.round((cur.buyerVolume / tot) * 1000) / 10
-      : (domBuyPct !== null ? domBuyPct : 50.0);
+      : (pmBuyPct !== null ? pmBuyPct : (domBuyPct !== null ? domBuyPct : 50.0));
     this.lastCandleDelta[asset] = cur.candleDelta || candleDelta;
   }
 
@@ -577,6 +580,51 @@ class LiveMarketFeed extends EventEmitter {
         ind[k] = this.cachedIndicators[k].v;
       }
     }
+
+    const domSum = ind.superDomSummary || {};
+    const of = ind.orderFlow || {};
+    const domBidDepth = Number(domSum.bidDepthTotal || of.totalBidDepth || 0);
+    const domAskDepth = Number(domSum.askDepthTotal || of.totalAskDepth || 0);
+    const domTotalDepth = domBidDepth + domAskDepth;
+    const domBookImbalancePct = Number.isFinite(Number(domSum.bookImbalancePct)) && domTotalDepth > 0
+      ? Number(domSum.bookImbalancePct)
+      : (domTotalDepth > 0 ? Math.round((domBidDepth / domTotalDepth) * 1000) / 10 : 50.0);
+    const domSpreadPts = domSum.spreadPts !== undefined && domSum.spreadPts !== null ? domSum.spreadPts : (of.spreadPts !== undefined ? of.spreadPts : null);
+    const domSessionBuyPct = Number(domSum.sessionBuyAggressionPct || of.sessionBuyAggressionPct || 0);
+    const domSessionSellPct = Number(domSum.sessionSellAggressionPct || of.sessionSellAggressionPct || (domSessionBuyPct > 0 ? Math.round((100 - domSessionBuyPct) * 10) / 10 : 0));
+
+    const pm = ind.powerMeters || {};
+    const leftM = pm.leftMeter || {};
+    const powerMeterBuyPct = Number(pm.aggressionBuyPct || 0);
+    const powerMeterSellPct = Number(pm.aggressionSellPct || (powerMeterBuyPct > 0 ? Math.round((100 - powerMeterBuyPct) * 10) / 10 : 0));
+    const powerMeterPressureBuyPct = Number(pm.pressureBuyPct || 0);
+    const powerMeterPressureSellPct = Number(pm.pressureSellPct || (powerMeterPressureBuyPct > 0 ? Math.round((100 - powerMeterPressureBuyPct) * 10) / 10 : 0));
+    const powerMeterLeftBuyVol = Number(leftM.buyVol || 0);
+    const powerMeterLeftSellVol = Number(leftM.sellVol || 0);
+
+    Object.assign(ind, {
+      domBidDepth,
+      domAskDepth,
+      domBookImbalancePct,
+      domSpreadPts,
+      domSessionBuyPct,
+      domSessionSellPct,
+      powerMeterBuyPct,
+      powerMeterSellPct,
+      powerMeterPressureBuyPct,
+      powerMeterPressureSellPct,
+      powerMeterLeftBuyVol,
+      powerMeterLeftSellVol
+    });
+
+    for (const k of ['domBidDepth', 'domAskDepth', 'domBookImbalancePct', 'domSessionBuyPct', 'domSessionSellPct', 'powerMeterBuyPct', 'powerMeterSellPct', 'powerMeterPressureBuyPct', 'powerMeterPressureSellPct', 'powerMeterLeftBuyVol', 'powerMeterLeftSellVol']) {
+      if (typeof ind[k] === 'number' && ind[k] > 0) {
+        this.cachedIndicators[k] = { v: ind[k], ts: now };
+      } else if (this.cachedIndicators[k] && (now - this.cachedIndicators[k].ts) <= 15000) {
+        ind[k] = this.cachedIndicators[k].v;
+      }
+    }
+
     return { ...ind, provisional: true, source: 'PLATAFORMA_OCR' };
   }
 
