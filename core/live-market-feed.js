@@ -625,7 +625,64 @@ class LiveMarketFeed extends EventEmitter {
       }
     }
 
-    return { ...ind, provisional: true, source: 'PLATAFORMA_OCR' };
+    // Análise institucional completa do SuperDOM (níveis L1–L10, paredes de liquidez e desequilíbrio ponderado)
+    const bids = Array.isArray(of.bids) ? of.bids.filter(l => l && l.price > 0 && l.qty > 0).slice().sort((a, b) => b.price - a.price).slice(0, 10) : [];
+    const asks = Array.isArray(of.asks) ? of.asks.filter(l => l && l.price > 0 && l.qty > 0).slice().sort((a, b) => a.price - b.price).slice(0, 10) : [];
+    let domStructure = null;
+    if (bids.length > 0 || asks.length > 0) {
+      const weights = [3.0, 2.0, 1.5, 1, 1, 1, 1, 1, 1, 1];
+      const refPrice = (bids[0] && asks[0])
+        ? (bids[0].price + asks[0].price) / 2
+        : ((candle && candle.close > 0) ? candle.close : (bids[0]?.price || asks[0]?.price || 0));
+
+      const bidL1L3Total = bids.slice(0, 3).reduce((acc, b) => acc + b.qty, 0);
+      const askL1L3Total = asks.slice(0, 3).reduce((acc, a) => acc + a.qty, 0);
+      const bidL1L10Total = bids.reduce((acc, b) => acc + b.qty, 0);
+      const askL1L10Total = asks.reduce((acc, a) => acc + a.qty, 0);
+
+      let wBid = 0;
+      let wAsk = 0;
+      bids.forEach((b, i) => { wBid += b.qty * (weights[i] || 1); });
+      asks.forEach((a, i) => { wAsk += a.qty * (weights[i] || 1); });
+      const weightedImbalancePct = (wBid + wAsk) > 0
+        ? Math.round((wBid / (wBid + wAsk)) * 1000) / 10
+        : 50.0;
+
+      const avgBidQty = bids.length > 0 ? bidL1L10Total / bids.length : 0;
+      const avgAskQty = asks.length > 0 ? askL1L10Total / asks.length : 0;
+      const bidWallThresh = Math.max(350, avgBidQty * 2.0);
+      const askWallThresh = Math.max(350, avgAskQty * 2.0);
+
+      const bidWallLvl = bids.find(b => b.qty >= bidWallThresh) || null;
+      const askWallLvl = asks.find(a => a.qty >= askWallThresh) || null;
+      const strongestBidRaw = bids.length > 0 ? bids.slice().sort((a, b) => b.qty - a.qty)[0] : null;
+      const strongestAskRaw = asks.length > 0 ? asks.slice().sort((a, b) => b.qty - a.qty)[0] : null;
+
+      const formatLvl = (lvl) => lvl ? ({
+        price: lvl.price,
+        qty: lvl.qty,
+        distPts: Math.round(Math.abs(refPrice - lvl.price) * 10) / 10
+      }) : null;
+
+      domStructure = {
+        refPrice,
+        bidL1L3Total,
+        askL1L3Total,
+        bidL1L10Total,
+        askL1L10Total,
+        weightedImbalancePct,
+        nearestBidWall: formatLvl(bidWallLvl),
+        nearestAskWall: formatLvl(askWallLvl),
+        strongestBidLevel: formatLvl(strongestBidRaw),
+        strongestAskLevel: formatLvl(strongestAskRaw),
+        levelsCaptured: { bids: bids.length, asks: asks.length }
+      };
+      this.cachedIndicators.domStructure = { v: domStructure, ts: now };
+    } else if (this.cachedIndicators.domStructure && (now - this.cachedIndicators.domStructure.ts) <= 15000) {
+      domStructure = this.cachedIndicators.domStructure.v;
+    }
+
+    return { ...ind, domStructure, provisional: true, source: 'PLATAFORMA_OCR' };
   }
 
   getStatus() {

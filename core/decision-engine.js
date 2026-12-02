@@ -228,13 +228,26 @@ class DecisionEngine extends EventEmitter {
     indicatorsUsed.push(`Cumulative Delta (${cumulativeDelta})`);
     indicatorsUsed.push(`Agressão Institucional (${aggressionRatio.toFixed(1)}%)`);
 
-    // SuperDOM (Book L1-L10 + Barra de Agressão) e Medidores de Agressão/Pressão Inferiores
-    const hasDomStats = (Number(pi.domBidDepth) > 0 || Number(pi.domAskDepth) > 0 || Number(pi.domSessionBuyPct) > 0);
+    // SuperDOM (Book L1-L10 + Barra de Agressão + Paredes L1-L10) e Medidores de Agressão/Pressão Inferiores
+    const domStruct = pi.domStructure || null;
+    const hasDomStats = (Number(pi.domBidDepth) > 0 || Number(pi.domAskDepth) > 0 || Number(pi.domSessionBuyPct) > 0 || !!domStruct);
     if (hasDomStats) {
       const imbStr = Number.isFinite(Number(pi.domBookImbalancePct)) ? Number(pi.domBookImbalancePct).toFixed(1) : '50.0';
       const sesBuyStr = Number(pi.domSessionBuyPct || 0).toFixed(1);
       const sesSellStr = Number(pi.domSessionSellPct || 0).toFixed(1);
       indicatorsUsed.push(`SuperDOM Book (Bid ${pi.domBidDepth || 0} vs Ask ${pi.domAskDepth || 0} | Imb ${imbStr}% | Sessão ${sesBuyStr}%/${sesSellStr}%)`);
+    }
+    if (domStruct) {
+      indicatorsUsed.push(`SuperDOM L1-L3 (Bid ${domStruct.bidL1L3Total} vs Ask ${domStruct.askL1L3Total} | Imb Pond. ${domStruct.weightedImbalancePct}%)`);
+      const supStr = domStruct.nearestBidWall
+        ? `${domStruct.nearestBidWall.price} [${domStruct.nearestBidWall.qty}c, ${domStruct.nearestBidWall.distPts} pts]`
+        : (domStruct.strongestBidLevel ? `${domStruct.strongestBidLevel.price} [${domStruct.strongestBidLevel.qty}c]` : 'N/A');
+      const resStr = domStruct.nearestAskWall
+        ? `${domStruct.nearestAskWall.price} [${domStruct.nearestAskWall.qty}c, ${domStruct.nearestAskWall.distPts} pts]`
+        : (domStruct.strongestAskLevel ? `${domStruct.strongestAskLevel.price} [${domStruct.strongestAskLevel.qty}c]` : 'N/A');
+      if (domStruct.nearestBidWall || domStruct.nearestAskWall || domStruct.strongestBidLevel || domStruct.strongestAskLevel) {
+        indicatorsUsed.push(`SuperDOM Paredes (Suporte ${supStr} | Resistência ${resStr})`);
+      }
     }
     const hasPowerMeters = (Number(pi.powerMeterBuyPct) > 0 || Number(pi.powerMeterPressureBuyPct) > 0 || Number(pi.powerMeterLeftBuyVol) > 0 || Number(pi.powerMeterLeftSellVol) > 0);
     if (hasPowerMeters) {
@@ -373,6 +386,26 @@ class DecisionEngine extends EventEmitter {
       }
     }
 
+    let wallVetoStatus = null;
+    let wallVetoReason = null;
+    let domFavorableConfirmation = null;
+    if (candidateDirection !== 'SEM_ENTRADA' && domStruct) {
+      const wImb = Number(domStruct.weightedImbalancePct);
+      const askW = domStruct.nearestAskWall;
+      const bidW = domStruct.nearestBidWall;
+      if (candidateDirection === 'COMPRA' && askW && askW.qty >= 400 && askW.distPts <= 25 && wImb < 55) {
+        wallVetoStatus = 'VETO_SUPERDOM_PAREDE_RESISTENCIA';
+        wallVetoReason = `VETO_SUPERDOM_PAREDE_RESISTENCIA: Parede vendedora de ${askW.qty} contratos a apenas ${askW.distPts} pts acima em ${askW.price}.`;
+      } else if (candidateDirection === 'VENDA' && bidW && bidW.qty >= 400 && bidW.distPts <= 25 && wImb > 45) {
+        wallVetoStatus = 'VETO_SUPERDOM_PAREDE_SUPORTE';
+        wallVetoReason = `VETO_SUPERDOM_PAREDE_SUPORTE: Parede compradora de ${bidW.qty} contratos a apenas ${bidW.distPts} pts abaixo em ${bidW.price}.`;
+      } else if (candidateDirection === 'COMPRA' && bidW && bidW.distPts <= 35 && wImb >= 55) {
+        domFavorableConfirmation = `SuperDOM Institucional a favor: parede compradora de ${bidW.qty}c em ${bidW.price} protegendo a entrada (Imb Pond. ${wImb}%).`;
+      } else if (candidateDirection === 'VENDA' && askW && askW.distPts <= 35 && wImb <= 45) {
+        domFavorableConfirmation = `SuperDOM Institucional a favor: parede vendedora de ${askW.qty}c em ${askW.price} protegendo a entrada (Imb Pond. ${wImb}%).`;
+      }
+    }
+
     if (candidateDirection === 'SEM_ENTRADA') {
       status = 'SEM_ENTRADA';
       reasons.push('Condições técnicas e operacionais insuficientes para montagem de posição.');
@@ -384,6 +417,9 @@ class DecisionEngine extends EventEmitter {
     } else if (domPressureVeto) {
       status = 'VETO_SUPERDOM_PRESSAO';
       reasons.push(domPressureVeto);
+    } else if (wallVetoStatus) {
+      status = wallVetoStatus;
+      reasons.push(wallVetoReason);
     } else if (!probEval.approved && !probEval.isAuthorized) {
       status = probEval.status || 'PROBABILIDADE_INSUFICIENTE';
       reasons.push(probEval.reason || `Probabilidade calibrada (${probEval.calibratedProbability || 'N/A'}%) não atinge limiar de ${effectiveThreshold}%.`);
@@ -398,6 +434,7 @@ class DecisionEngine extends EventEmitter {
       status = 'APROVADO';
       finalDecision = candidateDirection === 'COMPRA' ? 'BUY_MARKET' : 'SELL_MARKET';
       reasons.push(`Hipótese operacional validada: Confluência multitemporal (60M/5M) alinhada e probabilidade calibrada de ${probEval.calibratedProbability}% >= ${effectiveThreshold}%.`);
+      if (domFavorableConfirmation) reasons.push(domFavorableConfirmation);
     }
 
     // 6. Estruturação Formal da Hipótese Operacional
@@ -439,7 +476,8 @@ class DecisionEngine extends EventEmitter {
         bookImbalancePct: Number(pi.domBookImbalancePct || 50),
         spreadPts: pi.domSpreadPts !== undefined ? pi.domSpreadPts : null,
         sessionBuyPct: Number(pi.domSessionBuyPct || 0),
-        sessionSellPct: Number(pi.domSessionSellPct || 0)
+        sessionSellPct: Number(pi.domSessionSellPct || 0),
+        domStructure: domStruct
       } : null,
       powerMeters: hasPowerMeters ? (pi.powerMeters || {
         aggressionBuyPct: Number(pi.powerMeterBuyPct || 0),
