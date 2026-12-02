@@ -67,6 +67,12 @@ class TradingEngine extends EventEmitter {
     this.lastOrderDispatchAt = 0;
     this.lastPlatformHasOpenPosition = false;
     this.lastPlatformFlatConfirmed = true;
+    // Trava persistente por ativo: não deixa uma leitura zerada do outro ativo destravar o ativo com posição aberta,
+    // e só libera após 3 leituras consecutivas explicitamente zeradas na boleta do mesmo ativo.
+    this.platformOpenByAsset = {
+      WIN: { open: false, flatStreak: 0 },
+      WDO: { open: false, flatStreak: 0 }
+    };
 
     // Regra estrita de Stop Loss: Controle exclusivo do usuário diretamente no Profit
     this.userStopConfig = {
@@ -320,8 +326,14 @@ class TradingEngine extends EventEmitter {
     if (this.isLiveData()) {
       this.dataSource = 'LIVE_FEED';
       let targetAsset = this.ativo;
+      const lockedPlatformAsset = this.platformOpenByAsset
+        ? Object.keys(this.platformOpenByAsset).find(a => this.platformOpenByAsset[a] && this.platformOpenByAsset[a].open)
+        : null;
       if (riskManager.currentPosition && riskManager.currentPosition.ativo) {
         targetAsset = riskManager.currentPosition.ativo;
+        this.ativo = targetAsset;
+      } else if (lockedPlatformAsset) {
+        targetAsset = lockedPlatformAsset;
         this.ativo = targetAsset;
       } else if (this.dualAssetMode) {
         targetAsset = this.dualAssets[this.dualAssetCursor % this.dualAssets.length];
@@ -361,6 +373,21 @@ class TradingEngine extends EventEmitter {
       const platState = (snap && snap.platformState) || {};
       this.lastPlatformHasOpenPosition = Boolean(platState.hasOpenPosition);
       this.lastPlatformFlatConfirmed = (platState.boletaFlatConfirmed !== false);
+      if (!this.platformOpenByAsset[this.ativo]) {
+        this.platformOpenByAsset[this.ativo] = { open: false, flatStreak: 0 };
+      }
+      const assetLock = this.platformOpenByAsset[this.ativo];
+      if (platState.hasOpenPosition) {
+        assetLock.open = true;
+        assetLock.flatStreak = 0;
+      } else if (platState.boletaFlatConfirmed !== false) {
+        assetLock.flatStreak += 1;
+        if (assetLock.flatStreak >= 3) {
+          assetLock.open = false;
+        }
+      } else {
+        assetLock.flatStreak = 0;
+      }
       if (platState.stopOffsetPts > 0 && platState.stopOffsetPts !== this.userStopConfig.detectedPlatformStopPts) {
         this.userStopConfig.detectedPlatformStopPts = platState.stopOffsetPts;
         this.throttledLog('STOP_PLATAFORMA_DETECTADO', `Stop Offset configurado pelo usuário no Profit reconhecido dinamicamente: ${platState.stopOffsetPts} pts (controle exclusivo do usuário).`, 'INFO');
@@ -484,10 +511,15 @@ class TradingEngine extends EventEmitter {
       this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${Math.round(curPts)} pts) | MFE: +${Math.round(mfePts)} pts | ${protState}.`, 'INFO');
       return; // Já posicionado: monitora sem abrir nova posição
     }
-    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false)) {
-      const blockReason = this.lastPlatformHasOpenPosition
-        ? 'Já existe ordem/posição aberta no ProfitPro — apenas 1 ordem por vez permitida.'
-        : 'Apenas 1 ordem por vez: aguardando confirmação explícita de boleta zerada no ProfitPro.';
+    const lockedAsset = this.platformOpenByAsset
+      ? Object.keys(this.platformOpenByAsset).find(a => this.platformOpenByAsset[a] && this.platformOpenByAsset[a].open)
+      : null;
+    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false || Boolean(lockedAsset))) {
+      const blockReason = lockedAsset
+        ? `Já existe ordem/posição aberta no ProfitPro em ${lockedAsset} (aguardando 3 confirmações zeradas) — apenas 1 ordem por vez permitida.`
+        : (this.lastPlatformHasOpenPosition
+            ? 'Já existe ordem/posição aberta no ProfitPro — apenas 1 ordem por vez permitida.'
+            : 'Apenas 1 ordem por vez: aguardando confirmação explícita de boleta zerada no ProfitPro.');
       this.throttledLog('BLOQUEIO_POSICAO_ABERTA_PLATAFORMA', blockReason, 'WARNING');
       this.emit('waiting_observation', {
         reason: blockReason
@@ -584,6 +616,9 @@ class TradingEngine extends EventEmitter {
         });
         if (result && ((result.execution && result.execution.dispatched) || /aguardando confirma/i.test(result.reason || ''))) {
           this.lastOrderDispatchAt = Date.now();
+          if (this.platformOpenByAsset) {
+            this.platformOpenByAsset[this.ativo] = { open: true, flatStreak: 0 };
+          }
         }
       } finally {
         this.executionInFlight = false;
