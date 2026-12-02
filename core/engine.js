@@ -60,6 +60,9 @@ class TradingEngine extends EventEmitter {
     this.lastExecution = null;
     this.lastEnvironmentValidation = null;
     this.livePlatformIndicators = null;
+    this.dualAssets = ['WIN', 'WDO'];
+    this.dualAssetCursor = 0;
+    this.dualAssetMode = true;
     this.executionInFlight = false;
     this.lastPlatformHasOpenPosition = false;
     this.lastPlatformFlatConfirmed = true;
@@ -315,7 +318,16 @@ class TradingEngine extends EventEmitter {
   async acquireMarketData() {
     if (this.isLiveData()) {
       this.dataSource = 'LIVE_FEED';
-      const res = await liveMarketFeed.poll();
+      let targetAsset = this.ativo;
+      if (riskManager.currentPosition && riskManager.currentPosition.ativo) {
+        targetAsset = riskManager.currentPosition.ativo;
+        this.ativo = targetAsset;
+      } else if (this.dualAssetMode) {
+        targetAsset = this.dualAssets[this.dualAssetCursor % this.dualAssets.length];
+        this.dualAssetCursor++;
+        this.ativo = targetAsset;
+      }
+      const res = await liveMarketFeed.poll(targetAsset);
       const snap = liveMarketFeed.lastSnapshot;
 
       this.lastEnvironmentValidation = environmentManager.validate(snap);
@@ -400,7 +412,7 @@ class TradingEngine extends EventEmitter {
       this.cumulativeDelta = res.cumulativeDelta || 0;
       this.aggressionRatio = res.aggressionRatio || 50.0;
       this.simulatedCandles = liveMarketFeed.getCandles(this.ativo);
-      this.livePlatformIndicators = liveMarketFeed.getPlatformIndicators();
+      this.livePlatformIndicators = liveMarketFeed.getPlatformIndicators(this.ativo);
       return true;
     }
 

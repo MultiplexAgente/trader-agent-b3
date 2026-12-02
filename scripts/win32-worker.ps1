@@ -1,6 +1,7 @@
-param(
+﻿param(
     [string]$Action = "scan",
     [string]$Target = "chart",
+    [string]$Asset = "WIN",
     [int]$X = 0,
     [int]$Y = 0,
     [string]$OutputFile = ""
@@ -299,11 +300,17 @@ public class Win32Worker {
     }
 
     public static Dictionary<string, object> ExecuteKeyboardTrade(IntPtr mainHwnd, string command) {
+        return ExecuteKeyboardTrade(mainHwnd, command, "WIN");
+    }
+
+    public static Dictionary<string, object> ExecuteKeyboardTrade(IntPtr mainHwnd, string command, string targetAsset) {
+        if (string.IsNullOrEmpty(targetAsset)) targetAsset = "WIN";
         SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         var res = new Dictionary<string, object>();
         res["success"] = false;
         res["action"] = command;
+        res["asset"] = targetAsset;
 
         Thread th = new Thread(() => {
             if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
@@ -327,29 +334,54 @@ public class Win32Worker {
             int chartRight = 1244;
             RECT chartRect;
             if (mainHwnd != IntPtr.Zero) {
-                long bestArea = 0;
+                long bestMatchArea = 0;
+                long bestAnyArea = 0;
+                int anyLeft = chartLeft, anyRight = chartRight, anyFocusX = focusX, anyFocusY = focusY;
                 EnumChildWindows(mainHwnd, (hChild, lp) => {
                     if (!IsWindowVisible(hChild)) return true;
                     StringBuilder cCls = new StringBuilder(128);
                     GetClassName(hChild, cCls, 128);
                     if (cCls.ToString() == "TKoTMDIForm") {
+                        StringBuilder cTtl = new StringBuilder(256);
+                        GetWindowText(hChild, cTtl, 256);
+                        string ttlUp = cTtl.ToString().ToUpperInvariant();
+                        bool isWdoTarget = string.Equals(targetAsset, "WDO", StringComparison.OrdinalIgnoreCase);
+                        bool matchesAsset = isWdoTarget
+                            ? (ttlUp.Contains("WDO") || ttlUp.Contains("DOL") || ttlUp.Contains("DOLAR") || ttlUp.Contains("DÓLAR"))
+                            : (ttlUp.Contains("WIN") || ttlUp.Contains("IND") || ttlUp.Contains("IBOVESPA"));
+
                         RECT cr;
                         if (GetWindowRect(hChild, out cr)) {
                             int cw = Math.Max(0, cr.Right - cr.Left);
                             int ch = Math.Max(0, cr.Bottom - cr.Top);
                             long a = (long)cw * ch;
-                            if (a > bestArea) {
-                                bestArea = a;
+                            int candFx = cr.Left + (int)(cw * 0.35);
+                            int candFy = cr.Top + (int)(ch * 0.35);
+                            if (matchesAsset && a > bestMatchArea) {
+                                bestMatchArea = a;
                                 chartRect = cr;
                                 chartLeft = chartRect.Left;
                                 chartRight = chartRect.Right;
-                                focusX = chartRect.Left + (int)(cw * 0.35);
-                                focusY = chartRect.Top + (int)(ch * 0.35);
+                                focusX = candFx;
+                                focusY = candFy;
+                            }
+                            if (a > bestAnyArea) {
+                                bestAnyArea = a;
+                                anyLeft = cr.Left;
+                                anyRight = cr.Right;
+                                anyFocusX = candFx;
+                                anyFocusY = candFy;
                             }
                         }
                     }
                     return true;
                 }, IntPtr.Zero);
+                if (bestMatchArea == 0 && bestAnyArea > 0) {
+                    chartLeft = anyLeft;
+                    chartRight = anyRight;
+                    focusX = anyFocusX;
+                    focusY = anyFocusY;
+                }
             }
 
             // Bloqueio absoluto da regiao da boleta direita (ultimos 380px do grafico)
@@ -421,19 +453,19 @@ switch ($Action.ToLower()) {
     { $_ -in "click_buy", "buy" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
         $mainHwnd = [IntPtr]$layout.MainHandle
-        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "buy")
+        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "buy", $Asset)
         Write-Output ($res | ConvertTo-Json -Compress)
     }
     { $_ -in "click_sell", "sell" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
         $mainHwnd = [IntPtr]$layout.MainHandle
-        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "sell")
+        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "sell", $Asset)
         Write-Output ($res | ConvertTo-Json -Compress)
     }
     { $_ -in "click_zerar", "zerar" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
         $mainHwnd = [IntPtr]$layout.MainHandle
-        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "zerar")
+        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "zerar", $Asset)
         Write-Output ($res | ConvertTo-Json -Compress)
     }
 }

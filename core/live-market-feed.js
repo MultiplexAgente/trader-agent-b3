@@ -39,8 +39,9 @@ function flushWorkerError(errMsg) {
 function processNextWorkerRequest() {
   if (inFlightCapture || !persistentWorkerReady || !persistentWorkerProc || pendingQueue.length === 0) return;
   inFlightCapture = pendingQueue.shift();
+  const tgt = (inFlightCapture && inFlightCapture.targetAsset === 'WDO') ? 'WDO' : 'WIN';
   try {
-    persistentWorkerProc.stdin.write('CAPTURE\n');
+    persistentWorkerProc.stdin.write(`CAPTURE ${tgt}\n`);
   } catch (err) {
     flushWorkerError(`Falha ao escrever no worker persistente: ${err.message}`);
   }
@@ -108,9 +109,10 @@ function normalizeAsset(code) {
   return null;
 }
 
-function fallbackSingleShotExtractor() {
+function fallbackSingleShotExtractor(targetAsset = 'WIN') {
+  const tgt = targetAsset === 'WDO' ? 'WDO' : 'WIN';
   return new Promise(resolve => {
-    execFile('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', EXTRACTOR_SCRIPT],
+    execFile('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', EXTRACTOR_SCRIPT, '-TargetAsset', tgt],
       { windowsHide: true, timeout: 15000, maxBuffer: 4 * 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) return resolve({ success: false, error: stderr || error.message });
@@ -123,7 +125,8 @@ function fallbackSingleShotExtractor() {
   });
 }
 
-function defaultExtractor() {
+function defaultExtractor(targetAsset = 'WIN') {
+  const tgt = targetAsset === 'WDO' ? 'WDO' : 'WIN';
   return new Promise(resolve => {
     try {
       ensurePersistentWorker();
@@ -131,16 +134,16 @@ function defaultExtractor() {
         if (inFlightCapture && inFlightCapture.resolve === resolve) {
           inFlightCapture = null;
           shutdownPersistentWorker();
-          fallbackSingleShotExtractor().then(resolve);
+          fallbackSingleShotExtractor(tgt).then(resolve);
         } else {
           pendingQueue = pendingQueue.filter(p => p.resolve !== resolve);
-          fallbackSingleShotExtractor().then(resolve);
+          fallbackSingleShotExtractor(tgt).then(resolve);
         }
       }, 15000);
-      pendingQueue.push({ resolve, timer });
+      pendingQueue.push({ resolve, timer, targetAsset: tgt });
       processNextWorkerRequest();
     } catch {
-      fallbackSingleShotExtractor().then(resolve);
+      fallbackSingleShotExtractor(tgt).then(resolve);
     }
   });
 }
@@ -497,11 +500,11 @@ class LiveMarketFeed extends EventEmitter {
     this.lastCandleDelta[asset] = cur.candleDelta || candleDelta;
   }
 
-  async poll() {
+  async poll(targetAsset = 'WIN') {
     this.stats.polls++;
     let snap;
     try {
-      snap = await this.extractor();
+      snap = await this.extractor(targetAsset);
     } catch (err) {
       snap = { success: false, error: err.message };
     }
@@ -524,6 +527,8 @@ class LiveMarketFeed extends EventEmitter {
     this.lastPrice[v.asset] = v.price;
     this.lastValidAt[v.asset] = ts;
     this.lastValidSnapshot = this.lastSnapshot;
+    this.lastValidSnapshotByAsset = this.lastValidSnapshotByAsset || {};
+    this.lastValidSnapshotByAsset[v.asset] = this.lastSnapshot;
     this.syncNelogicaBinaryCandles(v.asset);
     const peerAsset = v.asset === 'WIN' ? 'WDO' : 'WIN';
     this.syncNelogicaBinaryCandles(peerAsset, true);
@@ -567,12 +572,15 @@ class LiveMarketFeed extends EventEmitter {
     return (this.candles[asset] || []).slice();
   }
 
-  getPlatformIndicators() {
-    const s = this.lastValidSnapshot;
+  getPlatformIndicators(targetAsset = null) {
+    const byAsset = this.lastValidSnapshotByAsset || {};
+    const s = (targetAsset && byAsset[targetAsset]) ? byAsset[targetAsset] : this.lastValidSnapshot;
     if (!s || !s.marketData) return null;
     const { candle, ...ind } = s.marketData;
     const now = this.now();
-    this.cachedIndicators = this.cachedIndicators || {};
+    const cacheKey = normalizeAsset(s.platformState && s.platformState.asset) || targetAsset || 'WIN';
+    this.cachedIndicatorsByAsset = this.cachedIndicatorsByAsset || {};
+    this.cachedIndicators = this.cachedIndicatorsByAsset[cacheKey] = (this.cachedIndicatorsByAsset[cacheKey] || {});
     for (const k of ['vwap', 'vwapDaily', 'anchoredVwap', 'ema9', 'ema21', 'ema200', 'atrUpper', 'atrLower', 'poc', 'vah', 'val', 'rsi', 'stochRsi', 'ravi', 'financialVolume', 'cumulativeDeltaNumeric', 'candleBuyAggression', 'candleSellAggression', 'candleDeltaSaldo']) {
       if (typeof ind[k] === 'number' && ind[k] !== 0 && ind[k] !== -1) {
         this.cachedIndicators[k] = { v: ind[k], ts: now };

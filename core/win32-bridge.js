@@ -35,6 +35,9 @@ class Win32Bridge {
       if (options.target) {
         args.push('-Target', options.target);
       }
+      if (options.asset) {
+        args.push('-Asset', String(options.asset));
+      }
       if (options.outputFile) {
         args.push('-OutputFile', options.outputFile);
       }
@@ -112,7 +115,7 @@ class Win32Bridge {
       const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
       throw new Error(`REGRA DE COOLDOWN: Intervalo mínimo de 2 minutos não concluído. Restam ${remainingSec}s.`);
     }
-    const res = await this.runWorker('click_buy');
+    const res = await this.runWorker('click_buy', { asset: ativo });
     this.lastAction = {
       type: 'BUY_MARKET',
       ativo,
@@ -139,7 +142,7 @@ class Win32Bridge {
       const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
       throw new Error(`REGRA DE COOLDOWN: Intervalo mínimo de 2 minutos não concluído. Restam ${remainingSec}s.`);
     }
-    const res = await this.runWorker('click_sell');
+    const res = await this.runWorker('click_sell', { asset: ativo });
     this.lastAction = {
       type: 'SELL_MARKET',
       ativo,

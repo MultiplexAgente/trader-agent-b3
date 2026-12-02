@@ -667,7 +667,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $domAsks = @()
 
     if ($domText.Length -gt 0) {
-        $mDomPx = [regex]::Match(($domText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'), "(?:WIN|WDO)[A-Z0-9]{2,4}\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+        $mDomPx = [regex]::Match(($domText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'), "(?:WIN|WDO)[A-Z0-9]{2,4}\s+([0-9]\.[0-9]{3},[0-9]{1,2}|[0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
         if ($mDomPx.Success) { $domLastPrice = Parse-BrPoints $mDomPx.Groups[1].Value }
 
         $mDomClk = [regex]::Match($domText, "\b([0-2][0-9]:[0-5][0-9]:[0-5][0-9])\b")
@@ -712,7 +712,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             foreach ($wd in $domOcr.words) {
                 if ($wd.cy -gt $headerY -and $wd.cy -le ($domH * 0.92)) {
                     $cn = ($wd.text -replace '[iIl|]', '1') -replace '[^0-9,\.]', ''
-                    if ($cn -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cn -match '^[0-9]{4},[0-9]{1,2}$') { $priceXs += ($wd.cx / $domW) }
+                    if ($cn -match '^[0-9]\.[0-9]{3},[0-9]{1,2}$' -or $cn -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cn -match '^[0-9]{4},[0-9]{1,2}$') { $priceXs += ($wd.cx / $domW) }
                 }
             }
             $priceCenterRelX = if ($priceXs.Count -ge 3) { ($priceXs | Sort-Object)[[int][Math]::Floor($priceXs.Count / 2)] } else { 0.27 }
@@ -723,15 +723,22 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
                 $pxVal = 0.0; $bidQ = 0; $askQ = 0
                 foreach ($it in $row.items) {
                     $relX = $it.cx / $domW
-                    $cleanNum = ($it.text -replace '[iIl|]', '1') -replace '[^0-9,\.]', ''
+                    $rawWord = ($it.text -replace '[iIl|]', '1').Trim()
+                    $cleanNum = $rawWord -replace '[^0-9,\.]', ''
                     if ($relX -ge $pxMinRel -and $relX -le $pxMaxRel) {
-                        if ($cleanNum -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cleanNum -match '^[0-9]{4},[0-9]{1,2}$') { $pxVal = Parse-BrPoints $cleanNum }
+                        if ($cleanNum -match '^[0-9]\.[0-9]{3},[0-9]{1,2}$' -or $cleanNum -match '^[0-9]{2,3}\.[0-9]{3}$' -or $cleanNum -match '^[0-9]{4},[0-9]{1,2}$') { $pxVal = Parse-BrPoints $cleanNum }
                     } elseif ($relX -ge 0.03 -and $relX -lt $pxMinRel) {
                         $q = 0
-                        if ($cleanNum -match '^[0-9]{1,4}$' -and [int]::TryParse($cleanNum, [ref]$q) -and $q -gt 0) { $bidQ = $q }
+                        if ($rawWord -match '^([0-9]+,[0-9]+)\s*[kK]$') {
+                            $qk = 0.0
+                            if ([double]::TryParse(($Matches[1] -replace ',', '.'), [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$qk) -and $qk -gt 0) { $bidQ = [int][Math]::Round($qk * 1000) }
+                        } elseif ($cleanNum -match '^[0-9]{1,4}$' -and [int]::TryParse($cleanNum, [ref]$q) -and $q -gt 0) { $bidQ = $q }
                     } elseif ($relX -gt $pxMaxRel -and $relX -le ($pxMaxRel + 0.26)) {
                         $q = 0
-                        if ($cleanNum -match '^[0-9]{1,4}$' -and [int]::TryParse($cleanNum, [ref]$q) -and $q -gt 0) { $askQ = $q }
+                        if ($rawWord -match '^([0-9]+,[0-9]+)\s*[kK]$') {
+                            $qk = 0.0
+                            if ([double]::TryParse(($Matches[1] -replace ',', '.'), [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$qk) -and $qk -gt 0) { $askQ = [int][Math]::Round($qk * 1000) }
+                        } elseif ($cleanNum -match '^[0-9]{1,4}$' -and [int]::TryParse($cleanNum, [ref]$q) -and $q -gt 0) { $askQ = $q }
                     }
                 }
                 if ($pxVal -gt 0) {
@@ -782,16 +789,16 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0; $adjustAvgVal = 0.0
     if ($ohlcLine) {
         $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
-        $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-        $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-        $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+        $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+        $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
+        $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         # Captura estrita de Fch antes de 'V' ou '%'; nunca captura 'A <valor>'
-        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[Vv]\b|\s+-?[0-9]+,[0-9]+%|\s*\))")
+        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[Vv]\b|\s+-?[0-9]+,[0-9]+%|\s*\))")
         if (-not $mFch.Success) {
             # Fallback estrito quando OCR omite/corrompe 'Fch' ou 'V': pega apenas o numero logo apos Min <valor> (jamais 'A <valor>')
-            $mFch = [regex]::Match($normOhlc, "M.{1,3}n\s*(?:[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})\s+(?!A\b)(?:[A-Za-z\-]{1,5}\s+)?([0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})")
+            $mFch = [regex]::Match($normOhlc, "M.{1,3}n\s*(?:[0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})\s+(?!A\b)(?:[A-Za-z\-]{1,5}\s+)?([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})")
         }
-        $mAdj = [regex]::Match($normOhlc, "\bA\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+        $mAdj = [regex]::Match($normOhlc, "\bA\s+([0-9]\.[0-9]{3},[0-9]{1,2}|[0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
         if ($mAbr.Success) { $openVal = Parse-BrPoints $mAbr.Groups[1].Value }
         if ($mMax.Success) { $highVal = Parse-BrPoints $mMax.Groups[1].Value }
         if ($mMin.Success) { $lowVal  = Parse-BrPoints $mMin.Groups[1].Value }
@@ -832,20 +839,21 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     }
 
     # 3. Extracao completa dos indicadores do grafico (Fase 4)
-    $vwapDailyMatch = [regex]::Match($legendText, "(?m)VWAP\s*D\b[^\d\n]{0,15}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $pxPat = "[0-9]\.[0-9]{3},[0-9]{1,2}|[0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2}"
+    $vwapDailyMatch = [regex]::Match($legendText, "(?m)VWAP\s*D\b[^\d\n]{0,15}($pxPat)")
     $vwapDailyVal = if ($vwapDailyMatch.Success) { Parse-BrPoints $vwapDailyMatch.Groups[1].Value } else { 0.0 }
 
-    $anchoredVwapMatch = [regex]::Match($legendText, "(?m)VWAP\s*-\s*A\s*partir\s*de\s*([0-3][0-9]/[0-1][0-9]/20[2-3][0-9](?:\s+[0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)?)[^\d\n]{1,15}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $anchoredVwapMatch = [regex]::Match($legendText, "(?m)VWAP\s*-\s*A\s*partir\s*de\s*([0-3][0-9]/[0-1][0-9]/20[2-3][0-9](?:\s+[0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)?)[^\d\n]{1,15}($pxPat)")
     $anchoredVwapVal = if ($anchoredVwapMatch.Success) { Parse-BrPoints $anchoredVwapMatch.Groups[2].Value } else { 0.0 }
     $anchoredVwapAnchor = if ($anchoredVwapMatch.Success) { $anchoredVwapMatch.Groups[1].Value.Trim() } else { "" }
 
-    $vwapSessionMatch = [regex]::Match($legendText, "(?m)VWAP\s*S\b[^\d\n]{0,15}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $vwapSessionMatch = [regex]::Match($legendText, "(?m)VWAP\s*S\b[^\d\n]{0,15}($pxPat)")
     $vwapSessionVal = if ($vwapSessionMatch.Success) { Parse-BrPoints $vwapSessionMatch.Groups[1].Value } else { 0.0 }
 
     $sampleVwapArr = @()
     $sampleLine = (($legBwLines + $legRawLines) | Where-Object { $_ -match "(?i)Samp[1lI]eVWAP" } | Select-Object -First 1)
     if ($sampleLine) {
-        foreach ($sm in ([regex]::Matches($sampleLine, "([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})"))) {
+        foreach ($sm in ([regex]::Matches($sampleLine, "($pxPat)"))) {
             $sampleVwapArr += (Parse-BrPoints $sm.Groups[1].Value)
         }
     }
@@ -855,21 +863,21 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $vwapBandsArr = @()
     $vwapBandLine = (($legBwLines + $legRawLines) | Where-Object { $_ -match "(?i)vw.p\s*b.nd|^-?Band\b" } | Select-Object -First 1)
     if ($vwapBandLine) {
-        foreach ($vm in ([regex]::Matches($vwapBandLine, "([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})"))) {
+        foreach ($vm in ([regex]::Matches($vwapBandLine, "($pxPat)"))) {
             $vwapBandsArr += (Parse-BrPoints $vm.Groups[1].Value)
         }
     }
 
     $ema9Val = 0.0; $ema21Val = 0.0; $ema200Val = 0.0
-    $ema9Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]9[\]1Il\)]\s*([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $ema9Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]9[\]1Il\)]\s*($pxPat)")
     if ($ema9Match.Success) { $ema9Val = Parse-BrPoints $ema9Match.Groups[1].Value }
-    $ema21Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]21[\]1Il\)]\s*([12][0-9]{2}\.[0-9]{3}|[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $ema21Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]21[\]1Il\)]\s*([0-9]\.[0-9]{3},[0-9]{1,2}|[12][0-9]{2}\.[0-9]{3}|[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema21Match.Success) { $ema21Val = Parse-BrPoints $ema21Match.Groups[1].Value }
-    $ema200Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s*M.{1,3}vel[^\n]{0,12}[\[\(1I]?200[\]1Il\|)]?\s+([12]?[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $ema200Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s*M.{1,3}vel[^\n]{0,12}[\[\(1I]?200[\]1Il\|)]?\s+([0-9]\.[0-9]{3},[0-9]{1,2}|[12]?[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema200Match.Success) { $ema200Val = Parse-BrPoints $ema200Match.Groups[1].Value }
 
     $atrUpper = 0.0; $atrLower = 0.0
-    $frassonMatch = [regex]::Match($legendText, "(?im)(?:Frasson\s*)?(?:AT\s*R|ATR)[^\d\n]{0,12}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $frassonMatch = [regex]::Match($legendText, "(?im)(?:Frasson\s*)?(?:AT\s*R|ATR)[^\d\n]{0,12}($pxPat)\s+($pxPat)")
     if ($frassonMatch.Success) {
         $v1 = Parse-BrPoints $frassonMatch.Groups[1].Value
         $v2 = Parse-BrPoints $frassonMatch.Groups[2].Value
