@@ -1,5 +1,6 @@
-param(
+﻿param(
     [string]$OutImageDir = "D:\Desenvolvimento\Projetos\trader-agent-b3\screenshots",
+    [string]$TargetAsset = "WIN",
     [switch]$SingleShot
 )
 
@@ -158,7 +159,21 @@ public class ProfitPersistentReader {
         return bmp;
     }
 
+    private static bool MatchesAsset(string title, string targetAsset) {
+        if (string.IsNullOrEmpty(title)) return false;
+        string u = title.ToUpperInvariant();
+        if (string.Equals(targetAsset, "WDO", StringComparison.OrdinalIgnoreCase)) {
+            return u.Contains("WDO") || u.Contains("DOL") || u.Contains("DOLAR") || u.Contains("DÓLAR");
+        }
+        return u.Contains("WIN") || u.Contains("IND") || u.Contains("IBOVESPA");
+    }
+
     public static Dictionary<string, object> CaptureAllMdiWindows(string outDir) {
+        return CaptureAllMdiWindows(outDir, "WIN");
+    }
+
+    public static Dictionary<string, object> CaptureAllMdiWindows(string outDir, string targetAsset) {
+        if (string.IsNullOrEmpty(targetAsset)) targetAsset = "WIN";
         SetProcessDPIAware();
         var info = new Dictionary<string, object>();
         info["found"] = false;
@@ -216,10 +231,15 @@ public class ProfitPersistentReader {
             IntPtr vapHwnd = IntPtr.Zero;
             IntPtr bookMapHwnd = IntPtr.Zero;
             var powerList = new List<Tuple<int, IntPtr, string>>();
+            var chartFallbacks = new List<Tuple<long, IntPtr, string>>();
+            var domFallbacks = new List<IntPtr>();
+            var ttCandidates = new List<Tuple<int, IntPtr>>();
+            var vapCandidates = new List<Tuple<int, IntPtr>>();
             string chartTitle = "";
             string bookMapTitle = "";
             string powerTitle = "";
             long bestChartArea = 0;
+            int targetChartCenterY = -1;
 
             EnumChildWindows(mainHwnd, (ch, lp) => {
                 if (!IsWindowVisible(ch)) return true;
@@ -234,29 +254,57 @@ public class ProfitPersistentReader {
                     RECT cr;
                     if (GetWindowRect(ch, out cr)) {
                         long a = (long)Math.Max(0, cr.Right - cr.Left) * Math.Max(0, cr.Bottom - cr.Top);
-                        if (a > bestChartArea) {
+                        chartFallbacks.Add(Tuple.Create(a, ch, ttl));
+                        if (MatchesAsset(ttl, targetAsset) && a > bestChartArea) {
                             bestChartArea = a;
                             chartHwnd = ch;
                             chartTitle = ttl;
+                            targetChartCenterY = (cr.Top + cr.Bottom) / 2;
                         }
                     }
-                } else if (cls == "TBookMDIForm" && domHwnd == IntPtr.Zero) {
-                    domHwnd = ch;
-                } else if (cls == "TTimesTradesForm" && ttHwnd == IntPtr.Zero) {
-                    ttHwnd = ch;
-                } else if (cls == "TVolumeAtPriceForm" && vapHwnd == IntPtr.Zero) {
-                    vapHwnd = ch;
+                } else if (cls == "TBookMDIForm") {
+                    domFallbacks.Add(ch);
+                    if (MatchesAsset(ttl, targetAsset) && domHwnd == IntPtr.Zero) {
+                        domHwnd = ch;
+                    }
+                } else if (cls == "TTimesTradesForm") {
+                    RECT tr; int ty = 0;
+                    if (GetWindowRect(ch, out tr)) ty = (tr.Top + tr.Bottom) / 2;
+                    ttCandidates.Add(Tuple.Create(ty, ch));
+                } else if (cls == "TVolumeAtPriceForm") {
+                    RECT vr; int vy = 0;
+                    if (GetWindowRect(ch, out vr)) vy = (vr.Top + vr.Bottom) / 2;
+                    vapCandidates.Add(Tuple.Create(vy, ch));
                 } else if (cls == "TBookMapForm" && bookMapHwnd == IntPtr.Zero) {
                     bookMapHwnd = ch;
                     bookMapTitle = ttl;
                 } else if (cls == "TPowerMetersForm") {
-                    RECT pr;
-                    int px = 0;
-                    if (GetWindowRect(ch, out pr)) px = pr.Left;
-                    powerList.Add(Tuple.Create(px, ch, ttl));
+                    if (MatchesAsset(ttl, targetAsset)) {
+                        RECT pr;
+                        int px = 0;
+                        if (GetWindowRect(ch, out pr)) px = pr.Left;
+                        powerList.Add(Tuple.Create(px, ch, ttl));
+                    }
                 }
                 return true;
             }, IntPtr.Zero);
+
+            if (chartHwnd == IntPtr.Zero && chartFallbacks.Count > 0) {
+                chartFallbacks.Sort((a, b) => b.Item1.CompareTo(a.Item1));
+                chartHwnd = chartFallbacks[0].Item2;
+                chartTitle = chartFallbacks[0].Item3;
+            }
+            if (domHwnd == IntPtr.Zero && domFallbacks.Count > 0) {
+                domHwnd = domFallbacks[0];
+            }
+            if (ttCandidates.Count > 0) {
+                if (targetChartCenterY >= 0) ttCandidates.Sort((a, b) => Math.Abs(a.Item1 - targetChartCenterY).CompareTo(Math.Abs(b.Item1 - targetChartCenterY)));
+                ttHwnd = ttCandidates[0].Item2;
+            }
+            if (vapCandidates.Count > 0) {
+                if (targetChartCenterY >= 0) vapCandidates.Sort((a, b) => Math.Abs(a.Item1 - targetChartCenterY).CompareTo(Math.Abs(b.Item1 - targetChartCenterY)));
+                vapHwnd = vapCandidates[0].Item2;
+            }
 
             powerList.Sort((a, b) => a.Item1.CompareTo(b.Item1));
             if (powerList.Count > 0) {
@@ -544,9 +592,9 @@ function Run-OcrFullOnFile([string]$imgPath) {
     }
 }
 
-function Invoke-SingleCaptureCycle {
+function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    $mdiInfo = [ProfitPersistentReader]::CaptureAllMdiWindows($OutImageDir)
+    $mdiInfo = [ProfitPersistentReader]::CaptureAllMdiWindows($OutImageDir, $activeTarget)
 
     if (-not $mdiInfo["found"]) {
         $sw.Stop()
@@ -1241,7 +1289,7 @@ function Invoke-SingleCaptureCycle {
 }
 
 if ($SingleShot) {
-    Write-Output (Invoke-SingleCaptureCycle)
+    Write-Output (Invoke-SingleCaptureCycle $TargetAsset)
     exit 0
 }
 
@@ -1251,7 +1299,9 @@ while ($true) {
     if ($null -eq $cmd) { break }
     $trim = $cmd.Trim().ToUpperInvariant()
     if ($trim -eq "QUIT" -or $trim -eq "EXIT") { break }
-    if ($trim -eq "CAPTURE" -or $trim -eq "") {
-        Write-Output (Invoke-SingleCaptureCycle)
+    if ($trim -match "^CAPTURE\s+(WIN|WDO)$") {
+        Write-Output (Invoke-SingleCaptureCycle $Matches[1])
+    } elseif ($trim -eq "CAPTURE" -or $trim -eq "") {
+        Write-Output (Invoke-SingleCaptureCycle $TargetAsset)
     }
 }
