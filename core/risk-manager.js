@@ -146,13 +146,8 @@ class RiskManager extends EventEmitter {
       predictedScenario: predictedScenario || null
     };
 
-    // Alerta imediato se o stop loss não foi confirmado na plataforma
-    if (!this.currentPosition.isStopConfirmedOnPlatform) {
-      this.emit('stop_unconfirmed_alert', {
-        positionId: this.currentPosition.id,
-        message: 'ALERTA DE SEGURANÇA: Proteção de Stop Loss não confirmada na plataforma ProfitChart! O agente não assume proteção fictícia na memória interna.'
-      });
-    }
+    // Stop Loss, Break Even e Stop Gain são gerenciados exclusivamente pelo usuário no ProfitPro/Toro;
+    // não emitir alerta quando o stop nativo da plataforma ainda não tiver sido lido por OCR.
 
     this.emit('position_opened', this.currentPosition);
     return this.currentPosition;
