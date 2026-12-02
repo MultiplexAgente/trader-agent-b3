@@ -360,14 +360,14 @@ public class ProfitPersistentReader {
                 }
             }
 
-            // 3. TVolumeAtPriceForm
+            // 3. TVolumeAtPriceForm (largura total para incluir preco + coluna de volume)
             string vapPath = System.IO.Path.Combine(outDir, "pw_vap_2x.png");
             if (vapHwnd != IntPtr.Zero) {
                 using (Bitmap vapSrc = CaptureWindowBitmap(vapHwnd)) {
                     if (vapSrc != null) {
-                        int vw = Math.Min(vapSrc.Width, (int)(vapSrc.Width * 0.60));
-                        int vy = Math.Max(0, (int)(vapSrc.Height * 0.18));
-                        int vh = Math.Min(vapSrc.Height - vy, (int)(vapSrc.Height * 0.74));
+                        int vw = vapSrc.Width;
+                        int vy = Math.Max(0, (int)(vapSrc.Height * 0.14));
+                        int vh = Math.Min(vapSrc.Height - vy, (int)(vapSrc.Height * 0.80));
                         using (Bitmap vap2x = new Bitmap(vw * 2, vh * 2, PixelFormat.Format32bppArgb)) {
                             using (Graphics gv = Graphics.FromImage(vap2x)) {
                                 gv.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -812,11 +812,13 @@ function Invoke-SingleCaptureCycle {
         }
     }
 
-    $ema9Val = 0.0; $ema21Val = 0.0
+    $ema9Val = 0.0; $ema21Val = 0.0; $ema200Val = 0.0
     $ema9Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]9[\]1Il\)]\s*([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema9Match.Success) { $ema9Val = Parse-BrPoints $ema9Match.Groups[1].Value }
     $ema21Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]21[\]1Il\)]\s*([12][0-9]{2}\.[0-9]{3}|[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema21Match.Success) { $ema21Val = Parse-BrPoints $ema21Match.Groups[1].Value }
+    $ema200Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s*M.{1,3}vel[^\n]{0,12}[\[\(1I]?200[\]1Il\|)]?\s+([12]?[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    if ($ema200Match.Success) { $ema200Val = Parse-BrPoints $ema200Match.Groups[1].Value }
 
     $atrUpper = 0.0; $atrLower = 0.0
     $frassonMatch = [regex]::Match($legendText, "(?im)(?:Frasson\s*)?(?:AT\s*R|ATR)[^\d\n]{0,12}([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})\s+([0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
@@ -894,6 +896,16 @@ function Invoke-SingleCaptureCycle {
                 finVol = ($bm.Groups[3].Value -replace '\.', '')
                 qtyBalance = [double]($bm.Groups[4].Value -replace '\.', '')
                 avgPrice = Parse-BrPoints $bm.Groups[5].Value
+            }
+        }
+        if ($brokers.Count -eq 0) {
+            $seenBrokers = @{}
+            foreach ($bnm in ([regex]::Matches($ttText, "(?im)\b($knownBrokers)\b"))) {
+                $bName = $bnm.Groups[1].Value.Trim()
+                if (-not $seenBrokers.ContainsKey($bName)) {
+                    $seenBrokers[$bName] = $true
+                    $brokers += @{ broker = $bName; pct = 0.0; finVol = "0"; qtyBalance = 0.0; avgPrice = 0.0 }
+                }
             }
         }
     }
@@ -1172,6 +1184,7 @@ function Invoke-SingleCaptureCycle {
             vwapBands = $vwapBandsArr
             ema9 = $ema9Val
             ema21 = $ema21Val
+            ema200 = $ema200Val
             atrUpper = $atrUpper
             atrLower = $atrLower
             poc = $vapPoc
@@ -1210,7 +1223,7 @@ function Invoke-SingleCaptureCycle {
                 bids = $domBids
                 asks = $domAsks
                 bookMapAvailable = [bool]($mdiInfo["mdiWindows"]["TBookMapForm"])
-                timesAndTradesVisible = $false
+                timesAndTradesVisible = [bool]($mdiInfo["mdiWindows"]["TTimesTradesForm"])
                 timesAndTradesRows = @()
                 timesAndTradesTabs = @{
                     activeTab = $ttActiveTab

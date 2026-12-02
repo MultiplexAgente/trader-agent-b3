@@ -191,7 +191,7 @@ class DecisionEngine extends EventEmitter {
       missingData.push('Tendência Direcional 60M (Sem barras 60M)');
     }
 
-    // Médias Móveis 5M (Entrada)
+    // Médias Móveis 5M (Entrada) + Média Móvel 200 (Profit/Toro)
     let emaTrend5m = 'NEUTRO';
     if (closes5m.length >= 21) {
       const ema9_5 = technicalMatrix.calculateEMA(closes5m, 9);
@@ -204,6 +204,15 @@ class DecisionEngine extends EventEmitter {
       indicatorsUsed.push(`EMA9 (${pi.ema9}) Profit/Toro`);
     } else {
       missingData.push('Médias 5M (Histórico < 21 barras)');
+    }
+    if (Number(pi.ema200) > 0 && currentPrice > 0) {
+      indicatorsUsed.push(`Média Móvel 200 (${pi.ema200} - ${currentPrice >= pi.ema200 ? 'PRECO_ACIMA' : 'PRECO_ABAIXO'})`);
+    }
+    if (Number(pi.poc) > 0 && Number(pi.vah) > 0 && Number(pi.val) > 0) {
+      indicatorsUsed.push(`Volume at Price (POC ${pi.poc} | VAH ${pi.vah} | VAL ${pi.val})`);
+    }
+    if (pi.ttVisible) {
+      indicatorsUsed.push(`Times & Trades (${pi.ttActiveTab || 'Ativo'} | ${pi.ttBrokersCount || 0} corretoras)`);
     }
 
     // Frasson ATR

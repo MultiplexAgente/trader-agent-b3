@@ -573,7 +573,7 @@ class LiveMarketFeed extends EventEmitter {
     const { candle, ...ind } = s.marketData;
     const now = this.now();
     this.cachedIndicators = this.cachedIndicators || {};
-    for (const k of ['vwap', 'vwapDaily', 'anchoredVwap', 'ema9', 'ema21', 'atrUpper', 'atrLower', 'poc', 'vah', 'val', 'rsi', 'stochRsi', 'ravi', 'financialVolume', 'cumulativeDeltaNumeric', 'candleBuyAggression', 'candleSellAggression', 'candleDeltaSaldo']) {
+    for (const k of ['vwap', 'vwapDaily', 'anchoredVwap', 'ema9', 'ema21', 'ema200', 'atrUpper', 'atrLower', 'poc', 'vah', 'val', 'rsi', 'stochRsi', 'ravi', 'financialVolume', 'cumulativeDeltaNumeric', 'candleBuyAggression', 'candleSellAggression', 'candleDeltaSaldo']) {
       if (typeof ind[k] === 'number' && ind[k] !== 0 && ind[k] !== -1) {
         this.cachedIndicators[k] = { v: ind[k], ts: now };
       } else if (this.cachedIndicators[k] && (now - this.cachedIndicators[k].ts) <= 15000) {
@@ -682,7 +682,12 @@ class LiveMarketFeed extends EventEmitter {
       domStructure = this.cachedIndicators.domStructure.v;
     }
 
-    return { ...ind, domStructure, provisional: true, source: 'PLATAFORMA_OCR' };
+    const ttTabs = of.timesAndTradesTabs || {};
+    const ttVisible = Boolean(of.timesAndTradesVisible);
+    const ttActiveTab = ttTabs.activeTab || 'Desconhecida';
+    const ttBrokersCount = Array.isArray(ttTabs.brokersExtracted) ? ttTabs.brokersExtracted.length : 0;
+
+    return { ...ind, domStructure, ttVisible, ttActiveTab, ttBrokersCount, provisional: true, source: 'PLATAFORMA_OCR' };
   }
 
   getStatus() {
