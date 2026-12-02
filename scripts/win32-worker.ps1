@@ -318,9 +318,13 @@ public class Win32Worker {
                 Thread.Sleep(200);
             }
 
-            // Foca a area superior livre do grafico principal 5Min (TKoTMDIForm) antes do atalho
-            int focusX = 1000;
-            int focusY = 180;
+            // PROTECAO ESTRITA DE BOLETA (Estrat., Preco, Stop Of., Qtd, 1/2/3, Total):
+            // Foca EXCLUSIVAMENTE a metade esquerda do grafico principal 5Min (TKoTMDIForm),
+            // estritamente fora da coluna da boleta a direita, e NUNCA envia teclas numericas/Tab/Backspace.
+            int focusX = 620;
+            int focusY = 210;
+            int chartLeft = 354;
+            int chartRight = 1244;
             RECT chartRect;
             if (mainHwnd != IntPtr.Zero) {
                 long bestArea = 0;
@@ -331,17 +335,32 @@ public class Win32Worker {
                     if (cCls.ToString() == "TKoTMDIForm") {
                         RECT cr;
                         if (GetWindowRect(hChild, out cr)) {
-                            long a = (long)Math.Max(0, cr.Right - cr.Left) * Math.Max(0, cr.Bottom - cr.Top);
+                            int cw = Math.Max(0, cr.Right - cr.Left);
+                            int ch = Math.Max(0, cr.Bottom - cr.Top);
+                            long a = (long)cw * ch;
                             if (a > bestArea) {
                                 bestArea = a;
                                 chartRect = cr;
-                                focusX = chartRect.Left + Math.Min(500, (chartRect.Right - chartRect.Left) / 2);
-                                focusY = chartRect.Top + 95;
+                                chartLeft = chartRect.Left;
+                                chartRight = chartRect.Right;
+                                focusX = chartRect.Left + (int)(cw * 0.35);
+                                focusY = chartRect.Top + (int)(ch * 0.35);
                             }
                         }
                     }
                     return true;
                 }, IntPtr.Zero);
+            }
+
+            // Bloqueio absoluto da regiao da boleta direita (ultimos 380px do grafico)
+            int boletaForbiddenLeft = chartRight - 380;
+            if (focusX >= boletaForbiddenLeft) {
+                focusX = Math.Max(chartLeft + 120, boletaForbiddenLeft - 120);
+            }
+            if (focusX >= boletaForbiddenLeft) {
+                res["error"] = "BLOQUEIO_BOLETA: Coordenada de foco invadiria a area protegida da boleta.";
+                res["boletaProtected"] = true;
+                return;
             }
 
             SetPhysicalCursorPos(focusX, focusY);
@@ -357,8 +376,9 @@ public class Win32Worker {
             else if (command == "sell") { targetKey = VK_V; shortcutLabel = "ALT+V"; }
             else if (command == "zerar") { targetKey = VK_Z; shortcutLabel = "ALT+Z"; }
 
-            if (targetKey == 0) {
-                res["error"] = "Comando de teclado desconhecido: " + command;
+            if (targetKey != VK_C && targetKey != VK_V && targetKey != VK_Z) {
+                res["error"] = "Comando de teclado bloqueado fora da whitelist (ALT+C/ALT+V/ALT+Z): " + command;
+                res["boletaProtected"] = true;
                 return;
             }
 
@@ -374,6 +394,7 @@ public class Win32Worker {
             res["success"] = true;
             res["method"] = "KEYBOARD_NATIVE";
             res["shortcut"] = shortcutLabel;
+            res["boletaProtected"] = true;
             res["focusX"] = focusX;
             res["focusY"] = focusY;
         });
