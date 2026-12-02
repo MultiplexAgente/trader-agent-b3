@@ -730,7 +730,7 @@ function Invoke-SingleCaptureCycle {
     }
 
     # 2. Extracao OHLC 5M estrita + Validacao Cruzada sem Correcao Silenciosa (Fase 1)
-    $ohlcLine = ($hdrLines | Where-Object { $_ -match "Abr" -or ($_ -match "M.{1,2}x" -and $_ -match "M.{1,3}n") } | Select-Object -First 1)
+    $ohlcLine = (($hdrLines | Where-Object { $_ -match "Abr|M.{1,2}x|M.{1,3}n|Fch|Foh|Feh|r-ch" }) -join " ").Trim()
     $openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0; $adjustAvgVal = 0.0
     if ($ohlcLine) {
         $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
