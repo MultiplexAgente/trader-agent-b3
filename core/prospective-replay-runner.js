@@ -112,8 +112,7 @@ class ProspectiveReplayRunner extends EventEmitter {
     });
 
     const m5 = technicalReport.detailedReadings.timeframe5m || {};
-    const m15 = technicalReport.detailedReadings.timeframe15m || {};
-    const m2 = technicalReport.detailedReadings.timeframe2m || {};
+    const m60 = technicalReport.detailedReadings.timeframe60m || technicalReport.detailedReadings.timeframe15m || {};
     const complementary = marketPerceptionEngine.evaluateComplementaryIndicators({
       ativo: asset,
       currentPrice,
@@ -130,19 +129,18 @@ class ProspectiveReplayRunner extends EventEmitter {
         vwap: m5.vwapBands ? m5.vwapBands.bands.vwap : 0,
         ema9: m5.movingAverages ? m5.movingAverages.ema9 : 0,
         ema21: m5.movingAverages ? m5.movingAverages.ema21 : 0,
-        poc: m15.volumeProfile ? m15.volumeProfile.poc : 0,
-        vah: m15.volumeProfile ? m15.volumeProfile.vah : 0,
-        val: m15.volumeProfile ? m15.volumeProfile.val : 0,
+        poc: m60.volumeProfile ? m60.volumeProfile.poc : 0,
+        vah: m60.volumeProfile ? m60.volumeProfile.vah : 0,
+        val: m60.volumeProfile ? m60.volumeProfile.val : 0,
         atr: m5.frassonATR ? m5.frassonATR.atr : 0,
         rsi: m5.rsi ? m5.rsi.value : 50,
-        adx: m15.adx ? m15.adx.adx : 20,
-        plusDI: m15.adx ? m15.adx.plusDI : 20,
-        minusDI: m15.adx ? m15.adx.minusDI : 20,
-        deltaCandle: m2.delta ? m2.delta.candleDelta : 0,
-        aggressionRatio: m2.delta ? m2.delta.aggressionRatio : 50.0,
-        barState2m: m2.barInfo ? m2.barInfo.barState : 'FECHADO',
+        adx: m60.adx ? m60.adx.adx : 20,
+        plusDI: m60.adx ? m60.adx.plusDI : 20,
+        minusDI: m60.adx ? m60.adx.minusDI : 20,
+        deltaCandle: m5.delta ? m5.delta.candleDelta : 0,
+        aggressionRatio: m5.delta ? m5.delta.aggressionRatio : 50.0,
         barState5m: m5.barInfo ? m5.barInfo.barState : 'FECHADO',
-        barState15m: m15.barInfo ? m15.barInfo.barState : 'FECHADO',
+        barState60m: m60.barInfo ? m60.barInfo.barState : 'FECHADO',
         openingRange: complementary.complementary.openingRange.value,
         initialBalance: complementary.complementary.initialBalance.value,
         atrPercentile: complementary.complementary.atrPercentile.value ? complementary.complementary.atrPercentile.value.percentileRank : null

@@ -138,20 +138,19 @@ class StrategyManager extends EventEmitter {
         base1mCandles,
         platformIndicators
       });
-      const m5 = technicalReport.detailedReadings.timeframe5m;
-      const m15 = technicalReport.detailedReadings.timeframe15m;
-      const m2 = technicalReport.detailedReadings.timeframe2m;
+      const m5 = technicalReport.detailedReadings.timeframe5m || {};
+      const m60 = technicalReport.detailedReadings.timeframe60m || {};
       const pi = platformIndicators || {};
 
       atr = Math.max(ativo === 'WIN' ? 40 : 3.0, m5.frassonATR ? m5.frassonATR.atr : 50);
       vwap = pi.vwap > 0 ? pi.vwap : (m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice);
-      poc = (m15.volumeProfile && m15.volumeProfile.poc > 0) ? m15.volumeProfile.poc : (pi.poc > 0 ? pi.poc : currentPrice);
-      vah = (m15.volumeProfile && m15.volumeProfile.vah > 0) ? m15.volumeProfile.vah : (pi.vah > 0 ? pi.vah : currentPrice);
-      val = (m15.volumeProfile && m15.volumeProfile.val > 0) ? m15.volumeProfile.val : (pi.val > 0 ? pi.val : currentPrice);
+      poc = (m60.volumeProfile && m60.volumeProfile.poc > 0) ? m60.volumeProfile.poc : (pi.poc > 0 ? pi.poc : currentPrice);
+      vah = (m60.volumeProfile && m60.volumeProfile.vah > 0) ? m60.volumeProfile.vah : (pi.vah > 0 ? pi.vah : currentPrice);
+      val = (m60.volumeProfile && m60.volumeProfile.val > 0) ? m60.volumeProfile.val : (pi.val > 0 ? pi.val : currentPrice);
       ema9 = pi.ema9 > 0 ? pi.ema9 : (m5.movingAverages ? m5.movingAverages.ema9 : currentPrice);
       ema21 = pi.ema21 > 0 ? pi.ema21 : (m5.movingAverages ? m5.movingAverages.ema21 : currentPrice);
-      candleDelta = (m2.delta && m2.delta.candleDelta !== 0) ? m2.delta.candleDelta : (pi.candleDeltaSaldo || liveCumDelta || 0);
-      aggressionRatio = (m2.delta && m2.delta.aggressionRatio !== 50.0) ? m2.delta.aggressionRatio : (liveAggression || 50.0);
+      candleDelta = (m5.delta && m5.delta.candleDelta !== 0) ? m5.delta.candleDelta : (pi.candleDeltaSaldo || liveCumDelta || 0);
+      aggressionRatio = (m5.delta && m5.delta.aggressionRatio !== 50.0) ? m5.delta.aggressionRatio : (liveAggression || 50.0);
       rsiVal = m5.rsi ? (m5.rsi.rsi !== undefined ? m5.rsi.rsi : m5.rsi.value) : 50;
       raviVal = m5.ravi ? m5.ravi.ravi : 0;
     } else {

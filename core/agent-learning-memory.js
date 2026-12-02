@@ -286,18 +286,18 @@ class AgentLearningMemory extends EventEmitter {
       confluenceAnalysis = {}
     } = marketReadings;
 
-    const m15 = detailedReadings.timeframe15m || {};
+    const m60 = detailedReadings.timeframe60m || detailedReadings.timeframe15m || {};
     const m5 = detailedReadings.timeframe5m || {};
-    const m2 = detailedReadings.timeframe2m || {};
+    const mFlow = detailedReadings.timeframe5m || {};
 
-    const adxVal = m15.adx ? m15.adx.adx : 20;
+    const adxVal = m60.adx ? m60.adx.adx : 20;
     const vwapVal = m5.vwapBands ? m5.vwapBands.bands.vwap : currentPrice;
     const upper2 = m5.vwapBands ? m5.vwapBands.bands.upper2 : currentPrice + 300;
     const lower2 = m5.vwapBands ? m5.vwapBands.bands.lower2 : currentPrice - 300;
     const ema9 = m5.movingAverages ? m5.movingAverages.ema9 : currentPrice;
     const ema21 = m5.movingAverages ? m5.movingAverages.ema21 : currentPrice;
-    const vah = m15.volumeProfile ? m15.volumeProfile.vah : currentPrice + 400;
-    const val = m15.volumeProfile ? m15.volumeProfile.val : currentPrice - 400;
+    const vah = m60.volumeProfile ? m60.volumeProfile.vah : currentPrice + 400;
+    const val = m60.volumeProfile ? m60.volumeProfile.val : currentPrice - 400;
     const rsi5m = m5.rsi ? m5.rsi.value : 50;
 
     // Classificação estrita do regime de mercado
@@ -319,11 +319,11 @@ class AgentLearningMemory extends EventEmitter {
       this.state.regimeMemory[detectedRegime].observedTicks++;
     }
 
-    // Avaliação de alinhamento multitemporal
-    this.evaluateMultitimeframeState(m15, m5, m2);
+    // Avaliação de alinhamento multitemporal (60M Tendência Direcional -> 5M Entrada)
+    this.evaluateMultitimeframeState(m60, m5, mFlow);
 
     // Mapeamento de Zonas de Preço
-    this.processPriceZones(currentPrice, m15, m5, m2);
+    this.processPriceZones(currentPrice, m60, m5, mFlow);
 
     // Salva a cada 20 ticks
     this.tickCounter = (this.tickCounter || 0) + 1;
