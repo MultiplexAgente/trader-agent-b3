@@ -24,6 +24,8 @@ public class ProfitPersistentReader {
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr hWnd);
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumDesktopWindows(IntPtr hDesktop, EnumWindowsProc lpEnumFunc, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
@@ -326,6 +328,11 @@ public class ProfitPersistentReader {
 
             // 1. TKoTMDIForm (Header, Legend BW & Raw, Boleta Direita com autodeteccao de largura util do PrintWindow)
             if (chartHwnd != IntPtr.Zero) {
+                IntPtr mdiClient = GetParent(chartHwnd);
+                if (mdiClient != IntPtr.Zero) {
+                    SendMessage(mdiClient, 0x0222, chartHwnd, IntPtr.Zero);
+                    System.Threading.Thread.Sleep(80);
+                }
                 using (Bitmap chartBmp = CaptureWindowBitmap(chartHwnd)) {
                     if (chartBmp != null) {
                         int cw = chartBmp.Width;
