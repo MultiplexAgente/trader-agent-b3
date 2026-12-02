@@ -65,6 +65,7 @@ class TradingEngine extends EventEmitter {
     this.dualAssetMode = true;
     this.executionInFlight = false;
     this.lastOrderDispatchAt = 0;
+    this.lastOrderDispatchByAsset = { WIN: 0, WDO: 0 };
     this.lastPlatformHasOpenPosition = false;
     this.lastPlatformFlatConfirmed = true;
     // Trava persistente por ativo: não deixa uma leitura zerada do outro ativo destravar o ativo com posição aberta,
@@ -326,16 +327,7 @@ class TradingEngine extends EventEmitter {
     if (this.isLiveData()) {
       this.dataSource = 'LIVE_FEED';
       let targetAsset = this.ativo;
-      const lockedPlatformAsset = this.platformOpenByAsset
-        ? Object.keys(this.platformOpenByAsset).find(a => this.platformOpenByAsset[a] && this.platformOpenByAsset[a].open)
-        : null;
-      if (riskManager.currentPosition && riskManager.currentPosition.ativo) {
-        targetAsset = riskManager.currentPosition.ativo;
-        this.ativo = targetAsset;
-      } else if (lockedPlatformAsset) {
-        targetAsset = lockedPlatformAsset;
-        this.ativo = targetAsset;
-      } else if (this.dualAssetMode) {
+      if (this.dualAssetMode) {
         targetAsset = this.dualAssets[this.dualAssetCursor % this.dualAssets.length];
         this.dualAssetCursor++;
         this.ativo = targetAsset;
@@ -392,7 +384,7 @@ class TradingEngine extends EventEmitter {
         this.userStopConfig.detectedPlatformStopPts = platState.stopOffsetPts;
         this.throttledLog('STOP_PLATAFORMA_DETECTADO', `Stop Offset configurado pelo usuário no Profit reconhecido dinamicamente: ${platState.stopOffsetPts} pts (controle exclusivo do usuário).`, 'INFO');
       }
-      if (riskManager.currentPosition) {
+      if (riskManager.currentPosition && riskManager.currentPosition.ativo === this.ativo) {
         this.orphanPlatformCount = 0;
         if (platState.hasOpenPosition) {
           this.flatPlatformCount = 0;
@@ -422,7 +414,7 @@ class TradingEngine extends EventEmitter {
           // Quadro parcial sem confirmacao de zeragem: nunca presume posicao encerrada
           this.flatPlatformCount = 0;
         }
-      } else {
+      } else if (!riskManager.currentPosition) {
         this.flatPlatformCount = 0;
         if (platState.hasOpenPosition) {
           this.orphanPlatformCount = (this.orphanPlatformCount || 0) + 1;
@@ -497,8 +489,8 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // 4. REGRA ESTRITA: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA (MEMÓRIA + PLATAFORMA PROFITPRO)
-    if (riskManager.currentPosition) {
+    // 4. REGRA ESTRITA POR ATIVO: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA NO ATIVO ATUAL (WIN e WDO INDEPENDENTES)
+    if (riskManager.currentPosition && riskManager.currentPosition.ativo === this.ativo) {
       riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
       });
@@ -508,28 +500,28 @@ class TradingEngine extends EventEmitter {
         : Math.max(0, pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
       const curPts = pos.points || 0;
       const protState = mfePts >= 125 ? 'Break Even/Trailing ativo no ProfitPro' : 'Aguardando +125 pts para Break Even';
-      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${Math.round(curPts)} pts) | MFE: +${Math.round(mfePts)} pts | ${protState}.`, 'INFO');
-      return; // Já posicionado: monitora sem abrir nova posição
+      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${Math.round(curPts)} pts) | MFE: +${Math.round(mfePts)} pts | ${protState}.`, 'INFO');
+      return; // Já posicionado neste ativo: monitora sem abrir nova ordem no mesmo ativo
     }
-    const lockedAsset = this.platformOpenByAsset
-      ? Object.keys(this.platformOpenByAsset).find(a => this.platformOpenByAsset[a] && this.platformOpenByAsset[a].open)
-      : null;
-    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false || Boolean(lockedAsset))) {
-      const blockReason = lockedAsset
-        ? `Já existe ordem/posição aberta no ProfitPro em ${lockedAsset} (aguardando 3 confirmações zeradas) — apenas 1 ordem por vez permitida.`
+    const curAssetLock = this.platformOpenByAsset && this.platformOpenByAsset[this.ativo];
+    const isCurAssetLocked = Boolean(curAssetLock && curAssetLock.open);
+    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false || isCurAssetLocked)) {
+      const blockReason = isCurAssetLocked
+        ? `Já existe ordem/posição aberta no ProfitPro em ${this.ativo} (aguardando 3 confirmações zeradas) — apenas 1 ordem por vez em ${this.ativo}.`
         : (this.lastPlatformHasOpenPosition
-            ? 'Já existe ordem/posição aberta no ProfitPro — apenas 1 ordem por vez permitida.'
-            : 'Apenas 1 ordem por vez: aguardando confirmação explícita de boleta zerada no ProfitPro.');
+            ? `Já existe ordem/posição aberta no ProfitPro em ${this.ativo} — apenas 1 ordem por vez no mesmo ativo.`
+            : `Apenas 1 ordem por vez em ${this.ativo}: aguardando confirmação explícita de boleta zerada no ProfitPro.`);
       this.throttledLog('BLOQUEIO_POSICAO_ABERTA_PLATAFORMA', blockReason, 'WARNING');
       this.emit('waiting_observation', {
         reason: blockReason
       });
       return;
     }
-    if (this.isLiveData() && this.lastOrderDispatchAt && (Date.now() - this.lastOrderDispatchAt) < 60000) {
-      const rem = Math.ceil((60000 - (Date.now() - this.lastOrderDispatchAt)) / 1000);
-      this.throttledLog('BLOQUEIO_ANTI_DUPLICIDADE', `Aguardando ${rem}s após último disparo à plataforma para evitar ordem duplicada.`, 'WARNING');
-      this.emit('waiting_observation', { reason: `TRAVA ANTI-DUPLICIDADE: aguardando ${rem}s após envio anterior.` });
+    const lastDispatchCurAsset = (this.lastOrderDispatchByAsset && this.lastOrderDispatchByAsset[this.ativo]) || 0;
+    if (this.isLiveData() && lastDispatchCurAsset && (Date.now() - lastDispatchCurAsset) < 60000) {
+      const rem = Math.ceil((60000 - (Date.now() - lastDispatchCurAsset)) / 1000);
+      this.throttledLog('BLOQUEIO_ANTI_DUPLICIDADE', `Aguardando ${rem}s após último disparo em ${this.ativo} para evitar ordem duplicada.`, 'WARNING');
+      this.emit('waiting_observation', { reason: `TRAVA ANTI-DUPLICIDADE (${this.ativo}): aguardando ${rem}s após envio anterior.` });
       return;
     }
 
@@ -615,7 +607,10 @@ class TradingEngine extends EventEmitter {
           router: executionRouter
         });
         if (result && ((result.execution && result.execution.dispatched) || /aguardando confirma/i.test(result.reason || ''))) {
-          this.lastOrderDispatchAt = Date.now();
+          const nowTs = Date.now();
+          this.lastOrderDispatchAt = nowTs;
+          if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
+          this.lastOrderDispatchByAsset[this.ativo] = nowTs;
           if (this.platformOpenByAsset) {
             this.platformOpenByAsset[this.ativo] = { open: true, flatStreak: 0 };
           }
