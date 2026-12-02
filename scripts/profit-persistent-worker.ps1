@@ -1095,9 +1095,13 @@ function Invoke-SingleCaptureCycle {
             $openPosDetected = $true
             if ($Matches[2]) { $openPosQty = [int]$Matches[2] } else { $openPosQty = $configuredQty }
             if (-not $openPosSide) { $openPosSide = if ($Matches[1] -match "(?i)Comprado") { 'BUY' } else { 'SELL' } }
-        } elseif ($rawText -match "(?i)\b(?:Compra|Venda)\s+Stop\s+[1-9][0-9]?\b") {
+        } elseif ($rawText -match "(?i)\b(?:Compra|Venda|[CV])\s+Stop\s+[1-9][0-9]?\b") {
             $openPosDetected = $true
             if ($openPosQty -eq 0) { $openPosQty = $configuredQty }
+        } elseif ($rawText -match "(?i)(?:Sim\.?|103042061|\|)\s*([CV])\s+([1-9][0-9]?)\b") {
+            $openPosDetected = $true
+            $openPosQty = [int]$Matches[2]
+            if (-not $openPosSide) { $openPosSide = if ($Matches[1] -match "(?i)C") { 'BUY' } else { 'SELL' } }
         }
     }
     $boletaFlatConfirmed = (-not $openPosDetected) -and [bool]($boletaText -match "Resultado") -and [bool]($openPnlText -match "^-?(?:R\$\s*)?0,00$")

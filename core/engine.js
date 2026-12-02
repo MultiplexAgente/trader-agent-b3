@@ -60,6 +60,9 @@ class TradingEngine extends EventEmitter {
     this.lastExecution = null;
     this.lastEnvironmentValidation = null;
     this.livePlatformIndicators = null;
+    this.executionInFlight = false;
+    this.lastPlatformHasOpenPosition = false;
+    this.lastPlatformFlatConfirmed = true;
 
     // Regra estrita de Stop Loss: Controle exclusivo do usuário diretamente no Profit
     this.userStopConfig = {
@@ -426,6 +429,9 @@ class TradingEngine extends EventEmitter {
    * Executa a análise de 1 ciclo de mercado (LIVE/SIMULATION: feed atual | REPLAY: histórico isolado)
    */
   async executeTick() {
+    if (this.executionInFlight) {
+      return; // Mutex estrito: nunca executa ciclos sobrepostos enquanto ha envio de ordem em andamento
+    }
     const cycleStartMs = Date.now();
     safetyWatchdog.heartbeat();
 
@@ -460,10 +466,13 @@ class TradingEngine extends EventEmitter {
       });
       return; // Já posicionado: monitora sem abrir nova posição
     }
-    if (this.isLiveData() && this.lastPlatformHasOpenPosition) {
-      this.throttledLog('BLOQUEIO_POSICAO_ABERTA_PLATAFORMA', 'Já existe ordem/posição aberta no ProfitPro — apenas 1 ordem por vez permitida.', 'WARNING');
+    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false)) {
+      const blockReason = this.lastPlatformHasOpenPosition
+        ? 'Já existe ordem/posição aberta no ProfitPro — apenas 1 ordem por vez permitida.'
+        : 'Apenas 1 ordem por vez: aguardando confirmação explícita de boleta zerada no ProfitPro.';
+      this.throttledLog('BLOQUEIO_POSICAO_ABERTA_PLATAFORMA', blockReason, 'WARNING');
       this.emit('waiting_observation', {
-        reason: 'POSIÇÃO ABERTA DETECTADA NO PROFITPRO: Aguardando encerramento antes de abrir nova ordem (apenas 1 por vez).'
+        reason: blockReason
       });
       return;
     }
@@ -542,10 +551,16 @@ class TradingEngine extends EventEmitter {
       this.log('SETUP_DISPARADO', `[${stratName}] Hipótese aprovada (${hypothesis.calibratedProbability}% OOS): ${sideText} em ${this.currentPrice} -> ${destino}.`, 'SUCCESS');
 
       // Fonte de dados e destino independentes: o roteador decide se pode enviar à plataforma
-      const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
-        dataSource: this.dataSource,
-        router: executionRouter
-      });
+      let result;
+      this.executionInFlight = true;
+      try {
+        result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
+          dataSource: this.dataSource,
+          router: executionRouter
+        });
+      } finally {
+        this.executionInFlight = false;
+      }
       this.lastExecution = result.execution || null;
       if (result.blocked) {
         this.log('ORDEM_NAO_ENVIADA', `${result.reason}`, 'WARNING');
