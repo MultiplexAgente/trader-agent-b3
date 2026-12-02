@@ -48,7 +48,10 @@ public class Win32Worker {
         public int Bottom;
     }
 
-    public const byte VK_MENU = 0x12;
+    public const byte VK_MENU = 0x12; // ALT
+    public const byte VK_C    = 0x43; // C
+    public const byte VK_V    = 0x56; // V
+    public const byte VK_Z    = 0x5A; // Z
     public const uint KEYEVENTF_KEYUP = 0x0002;
     public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const uint MOUSEEVENTF_LEFTUP   = 0x0004;
@@ -295,7 +298,7 @@ public class Win32Worker {
         return ok;
     }
 
-    public static Dictionary<string, object> ExecuteBoletaButtonClick(IntPtr mainHwnd, string command) {
+    public static Dictionary<string, object> ExecuteKeyboardTrade(IntPtr mainHwnd, string command) {
         SetProcessDPIAware();
         IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
         var res = new Dictionary<string, object>();
@@ -305,41 +308,6 @@ public class Win32Worker {
         Thread th = new Thread(() => {
             if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
 
-            IntPtr chartHwnd = mainHwnd;
-            RECT chartRect;
-            GetWindowRect(mainHwnd, out chartRect);
-            long bestArea = 0;
-            EnumChildWindows(mainHwnd, (hChild, lp) => {
-                if (!IsWindowVisible(hChild)) return true;
-                StringBuilder cCls = new StringBuilder(128);
-                GetClassName(hChild, cCls, 128);
-                if (cCls.ToString() == "TKoTMDIForm") {
-                    RECT cr;
-                    if (GetWindowRect(hChild, out cr)) {
-                        long a = (long)Math.Max(0, cr.Right - cr.Left) * Math.Max(0, cr.Bottom - cr.Top);
-                        if (a > bestArea) { bestArea = a; chartRect = cr; chartHwnd = hChild; }
-                    }
-                }
-                return true;
-            }, IntPtr.Zero);
-
-            int bx, by, sx, sy, zx, zy;
-            bool located = LocateBoletaButtonsViaPrintWindow(chartHwnd, chartRect, out bx, out by, out sx, out sy, out zx, out zy);
-            if (!located) {
-                bx = chartRect.Right - 190;
-                by = chartRect.Top + (int)((chartRect.Bottom - chartRect.Top) * 0.56);
-                sx = chartRect.Right - 65;
-                sy = by;
-                zx = chartRect.Right - 128;
-                zy = chartRect.Top + (int)((chartRect.Bottom - chartRect.Top) * 0.66);
-            }
-
-            int clickX = 0, clickY = 0;
-            if (command == "buy") { clickX = bx; clickY = by; }
-            else if (command == "sell") { clickX = sx; clickY = sy; }
-            else if (command == "zerar") { clickX = zx; clickY = zy; }
-
-            // Desbloqueia ForegroundLockTimeout do Windows via pulso ALT e traz ProfitPro para frente antes do clique
             if (mainHwnd != IntPtr.Zero) {
                 if (IsIconic(mainHwnd)) ShowWindow(mainHwnd, 9);
                 keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
@@ -347,21 +315,67 @@ public class Win32Worker {
                 BringWindowToTop(mainHwnd);
                 SetForegroundWindow(mainHwnd);
                 SwitchToThisWindow(mainHwnd, true);
-                Thread.Sleep(220);
+                Thread.Sleep(200);
             }
 
-            SetPhysicalCursorPos(clickX, clickY);
-            Thread.Sleep(60);
-            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
+            // Foca a area superior livre do grafico principal 5Min (TKoTMDIForm) antes do atalho
+            int focusX = 1000;
+            int focusY = 180;
+            RECT chartRect;
+            if (mainHwnd != IntPtr.Zero) {
+                long bestArea = 0;
+                EnumChildWindows(mainHwnd, (hChild, lp) => {
+                    if (!IsWindowVisible(hChild)) return true;
+                    StringBuilder cCls = new StringBuilder(128);
+                    GetClassName(hChild, cCls, 128);
+                    if (cCls.ToString() == "TKoTMDIForm") {
+                        RECT cr;
+                        if (GetWindowRect(hChild, out cr)) {
+                            long a = (long)Math.Max(0, cr.Right - cr.Left) * Math.Max(0, cr.Bottom - cr.Top);
+                            if (a > bestArea) {
+                                bestArea = a;
+                                chartRect = cr;
+                                focusX = chartRect.Left + Math.Min(500, (chartRect.Right - chartRect.Left) / 2);
+                                focusY = chartRect.Top + 95;
+                            }
+                        }
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+
+            SetPhysicalCursorPos(focusX, focusY);
             Thread.Sleep(50);
+            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(40);
             mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(100);
+            Thread.Sleep(140);
+
+            byte targetKey = 0;
+            string shortcutLabel = "";
+            if (command == "buy") { targetKey = VK_C; shortcutLabel = "ALT+C"; }
+            else if (command == "sell") { targetKey = VK_V; shortcutLabel = "ALT+V"; }
+            else if (command == "zerar") { targetKey = VK_Z; shortcutLabel = "ALT+Z"; }
+
+            if (targetKey == 0) {
+                res["error"] = "Comando de teclado desconhecido: " + command;
+                return;
+            }
+
+            keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(50);
+            keybd_event(targetKey, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(80);
+            keybd_event(targetKey, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            Thread.Sleep(40);
+            keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            Thread.Sleep(80);
 
             res["success"] = true;
-            res["locatedByPixel"] = located;
-            res["method"] = "BOLETA_DIRECT_BUTTON_CLICK";
-            res["clickX"] = clickX;
-            res["clickY"] = clickY;
+            res["method"] = "KEYBOARD_NATIVE";
+            res["shortcut"] = shortcutLabel;
+            res["focusX"] = focusX;
+            res["focusY"] = focusY;
         });
         th.Start();
         th.Join();
@@ -386,19 +400,19 @@ switch ($Action.ToLower()) {
     { $_ -in "click_buy", "buy" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
         $mainHwnd = [IntPtr]$layout.MainHandle
-        $res = [Win32Worker]::ExecuteBoletaButtonClick($mainHwnd, "buy")
+        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "buy")
         Write-Output ($res | ConvertTo-Json -Compress)
     }
     { $_ -in "click_sell", "sell" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
         $mainHwnd = [IntPtr]$layout.MainHandle
-        $res = [Win32Worker]::ExecuteBoletaButtonClick($mainHwnd, "sell")
+        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "sell")
         Write-Output ($res | ConvertTo-Json -Compress)
     }
     { $_ -in "click_zerar", "zerar" } {
         $layout = [Win32Worker]::ScanToro($toroPid)
         $mainHwnd = [IntPtr]$layout.MainHandle
-        $res = [Win32Worker]::ExecuteBoletaButtonClick($mainHwnd, "zerar")
+        $res = [Win32Worker]::ExecuteKeyboardTrade($mainHwnd, "zerar")
         Write-Output ($res | ConvertTo-Json -Compress)
     }
 }
