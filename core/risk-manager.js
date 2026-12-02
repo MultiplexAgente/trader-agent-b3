@@ -240,16 +240,33 @@ class RiskManager extends EventEmitter {
 
     let points = 0;
     let maxFavorablePts = 0;
+    let maxAdversePts = 0;
     if (pos.side === 'BUY') {
       points = exitPrice - pos.entryPrice;
-      maxFavorablePts = (Number(pos.highestPrice || pos.entryPrice) - pos.entryPrice);
+      maxFavorablePts = Math.max(0, Number(pos.highestPrice || pos.entryPrice) - pos.entryPrice);
+      maxAdversePts = Math.max(0, pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
     } else {
       points = pos.entryPrice - exitPrice;
-      maxFavorablePts = (pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
+      maxFavorablePts = Math.max(0, pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
+      maxAdversePts = Math.max(0, Number(pos.highestPrice || pos.entryPrice) - pos.entryPrice);
     }
 
-    // Detecta saída pelo Break Even do ProfitPro (atingiu >= +125 pts e encerrou próximo a +25 pts)
+    const givebackPts = Math.max(0, Math.round(maxFavorablePts - points));
+
+    // Classificação da saída no ProfitPro (Break Even, Trailing Stop, Alvo ou Stop Loss)
     const isBreakEvenExit = (maxFavorablePts >= 125 && points >= 0 && points <= 60);
+    const isTrailingStopExit = (!isBreakEvenExit && points > 60 && givebackPts >= 35);
+    let exitClassification = 'SAIDA_NEUTRA';
+    if (isBreakEvenExit) exitClassification = 'BREAK_EVEN_PROFIT';
+    else if (isTrailingStopExit) exitClassification = 'TRAILING_STOP_PROFIT';
+    else if (points > 60) exitClassification = 'TAKE_PROFIT_ALVO';
+    else if (points < 0) exitClassification = 'STOP_LOSS';
+
+    const detailedReason = isBreakEvenExit
+      ? `${reason} (Break Even +25 pts após MFE +${Math.round(maxFavorablePts)} pts)`
+      : (isTrailingStopExit
+          ? `${reason} (Trailing Stop +${Math.round(points)} pts | MFE +${Math.round(maxFavorablePts)} pts | Recuo ${givebackPts} pts)`
+          : reason);
 
     const pnl = points * cfg.pointValue * pos.contracts;
     this.dailyPnl += pnl;
@@ -263,17 +280,21 @@ class RiskManager extends EventEmitter {
       closeTime: new Date().toISOString(),
       closedPnl: pnl,
       closedPoints: points,
-      maxFavorablePoints: maxFavorablePts,
+      maxFavorablePoints: Math.round(maxFavorablePts),
+      maxAdversePoints: Math.round(maxAdversePts),
+      givebackPoints: givebackPts,
       closedByBreakEven: isBreakEvenExit,
-      closeReason: isBreakEvenExit ? `${reason} (Break Even +25 pts após +${Math.round(maxFavorablePts)} pts)` : reason,
+      closedByTrailingStop: isTrailingStopExit,
+      exitClassification,
+      closeReason: detailedReason,
       platformConfirmed: Boolean(platformConfirmed),
       isWin: pnl > 0
     };
 
     this.tradesHistory.unshift(closedTrade);
     this.currentPosition = null;
-    // Em saída por Break Even do ProfitPro, libera reentrada imediata sem cooldown de 120s
-    this.lastTradeTime = isBreakEvenExit ? 0 : Date.now();
+    // Em saída lucrativa por Break Even ou Trailing Stop no ProfitPro, libera reentrada imediata sem cooldown de 120s
+    this.lastTradeTime = (isBreakEvenExit || isTrailingStopExit) ? 0 : Date.now();
 
     this.emit('position_closed', closedTrade);
     return closedTrade;

@@ -464,6 +464,13 @@ class TradingEngine extends EventEmitter {
       riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
       });
+      const pos = riskManager.currentPosition;
+      const mfePts = pos.side === 'BUY'
+        ? Math.max(0, Number(pos.highestPrice || pos.entryPrice) - pos.entryPrice)
+        : Math.max(0, pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
+      const curPts = pos.points || 0;
+      const protState = mfePts >= 125 ? 'Break Even/Trailing ativo no ProfitPro' : 'Aguardando +125 pts para Break Even';
+      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${Math.round(curPts)} pts) | MFE: +${Math.round(mfePts)} pts | ${protState}.`, 'INFO');
       return; // Já posicionado: monitora sem abrir nova posição
     }
     if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false)) {
