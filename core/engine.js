@@ -74,6 +74,14 @@ class TradingEngine extends EventEmitter {
       WIN: { open: false, flatStreak: 0 },
       WDO: { open: false, flatStreak: 0 }
     };
+    this.wasPausedBySchedule = false;
+    this.tradingHoursConfig = {
+      timeZone: 'America/Sao_Paulo',
+      startBrtMinutes: 9 * 60,
+      endBrtMinutes: 17 * 60 + 45,
+      startLabel: '09:00 BRT (08:00 local)',
+      endLabel: '17:45 BRT (16:45 local)'
+    };
 
     // Regra estrita de Stop Loss: Controle exclusivo do usuário diretamente no Profit
     this.userStopConfig = {
@@ -456,6 +464,50 @@ class TradingEngine extends EventEmitter {
   }
 
   /**
+   * Verifica se está dentro da janela operacional do pregão B3:
+   * Segunda a Sexta, 09:00 BRT (08:00 local) até 17:45 BRT (16:45 local).
+   */
+  checkTradingHours(now = new Date()) {
+    const cfg = this.tradingHoursConfig || {
+      timeZone: 'America/Sao_Paulo',
+      startBrtMinutes: 9 * 60,
+      endBrtMinutes: 17 * 60 + 45,
+      startLabel: '09:00 BRT (08:00 local)',
+      endLabel: '17:45 BRT (16:45 local)'
+    };
+
+    const brtParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: cfg.timeZone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(now);
+
+    const partVal = (type) => {
+      const p = brtParts.find(x => x.type === type);
+      return p ? p.value : '';
+    };
+    const weekday = partVal('weekday');
+    const rawHour = parseInt(partVal('hour'), 10);
+    const hour = rawHour === 24 ? 0 : (Number.isFinite(rawHour) ? rawHour : 0);
+    const minute = parseInt(partVal('minute'), 10) || 0;
+    const isWeekday = !['Sat', 'Sun'].includes(weekday);
+    const totalMins = hour * 60 + minute;
+    const isOpen = isWeekday && totalMins >= cfg.startBrtMinutes && totalMins < cfg.endBrtMinutes;
+
+    const brtTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const localTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const message = isOpen
+      ? `Pregão ativo (${brtTime} BRT | ${localTime} local).`
+      : (!isWeekday
+          ? `Fim de semana (${weekday} ${brtTime} BRT | ${localTime} local) — agente pausado até ${cfg.startLabel} do próximo pregão.`
+          : `Fora do horário do pregão (${brtTime} BRT | ${localTime} local) — agente pausado entre ${cfg.endLabel} e ${cfg.startLabel}.`);
+
+    return { isOpen, brtTime, localTime, isWeekday, weekday, message };
+  }
+
+  /**
    * Executa a análise de 1 ciclo de mercado (LIVE/SIMULATION: feed atual | REPLAY: histórico isolado)
    */
   async executeTick() {
@@ -464,6 +516,27 @@ class TradingEngine extends EventEmitter {
     }
     const cycleStartMs = Date.now();
     safetyWatchdog.heartbeat();
+
+    if (this.isLiveData()) {
+      const schedule = this.checkTradingHours();
+      if (!schedule.isOpen) {
+        if (!this.wasPausedBySchedule) {
+          this.log('PAUSA_HORARIO_PREGAO', schedule.message, 'INFO');
+          this.wasPausedBySchedule = true;
+        }
+        this.emit('waiting_observation', {
+          reason: schedule.message,
+          schedulePaused: true,
+          brtTime: schedule.brtTime,
+          localTime: schedule.localTime
+        });
+        return;
+      }
+      if (this.wasPausedBySchedule) {
+        this.wasPausedBySchedule = false;
+        this.log('RETOMADA_HORARIO_PREGAO', `Horário de pregão aberto (${this.tradingHoursConfig.startLabel}) — agente reativado automaticamente.`, 'SUCCESS');
+      }
+    }
 
     const hasMarketData = await this.acquireMarketData();
     if (this.isLiveData() && liveMarketFeed.lastLatencyMs > 0) {
