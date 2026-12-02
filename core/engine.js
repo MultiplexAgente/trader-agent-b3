@@ -345,6 +345,8 @@ class TradingEngine extends EventEmitter {
 
       // Reconciliação contínua de posição entre memória interna e boleta da plataforma Toro
       const platState = (snap && snap.platformState) || {};
+      this.lastPlatformHasOpenPosition = Boolean(platState.hasOpenPosition);
+      this.lastPlatformFlatConfirmed = (platState.boletaFlatConfirmed !== false);
       if (platState.stopOffsetPts > 0 && platState.stopOffsetPts !== this.userStopConfig.detectedPlatformStopPts) {
         this.userStopConfig.detectedPlatformStopPts = platState.stopOffsetPts;
         this.throttledLog('STOP_PLATAFORMA_DETECTADO', `Stop Offset configurado pelo usuário no Profit reconhecido dinamicamente: ${platState.stopOffsetPts} pts (controle exclusivo do usuário).`, 'INFO');
@@ -362,7 +364,7 @@ class TradingEngine extends EventEmitter {
             const stopPx = pos.side === 'BUY' ? pos.entryPrice - pts : pos.entryPrice + pts;
             riskManager.updatePosition(res.price, { userPlatformStopLoss: stopPx });
           }
-        } else {
+        } else if (platState.boletaFlatConfirmed !== false) {
           const openTs = new Date(riskManager.currentPosition.openTime || 0).getTime();
           if (Date.now() - openTs > 12000) {
             this.flatPlatformCount = (this.flatPlatformCount || 0) + 1;
@@ -375,6 +377,9 @@ class TradingEngine extends EventEmitter {
               riskManager.closePosition(exitPx, 'Encerrado no Profit/Toro', true);
             }
           }
+        } else {
+          // Quadro parcial sem confirmacao de zeragem: nunca presume posicao encerrada
+          this.flatPlatformCount = 0;
         }
       } else {
         this.flatPlatformCount = 0;
@@ -448,12 +453,19 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // 4. REGRA ESTRITA: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA
+    // 4. REGRA ESTRITA: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA (MEMÓRIA + PLATAFORMA PROFITPRO)
     if (riskManager.currentPosition) {
       riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
       });
       return; // Já posicionado: monitora sem abrir nova posição
+    }
+    if (this.isLiveData() && this.lastPlatformHasOpenPosition) {
+      this.throttledLog('BLOQUEIO_POSICAO_ABERTA_PLATAFORMA', 'Já existe ordem/posição aberta no ProfitPro — apenas 1 ordem por vez permitida.', 'WARNING');
+      this.emit('waiting_observation', {
+        reason: 'POSIÇÃO ABERTA DETECTADA NO PROFITPRO: Aguardando encerramento antes de abrir nova ordem (apenas 1 por vez).'
+      });
+      return;
     }
 
     // 4.1. REGRA ESTRITA DE COOLDOWN DE 120 SEGUNDOS ENTRE OPERAÇÕES

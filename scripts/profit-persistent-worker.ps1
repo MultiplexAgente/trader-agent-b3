@@ -1065,8 +1065,17 @@ function Invoke-SingleCaptureCycle {
                     $openPosDetected = $true
                     $openPosQty = [int]$Matches[1]
                     if ($Matches[2]) { $openPosSide = if ($Matches[2] -eq 'C') { 'BUY' } else { 'SELL' } }
+                } elseif ($lineStr -match "\b([1-9][0-9]?)\s*([CV])\b") {
+                    $openPosDetected = $true
+                    if ($openPosQty -eq 0) { $openPosQty = [int]$Matches[1] }
+                    if (-not $openPosSide) { $openPosSide = if ($Matches[2] -eq 'C') { 'BUY' } else { 'SELL' } }
                 } elseif ($lineStr -match "Res\.\s*Aberto\s+(-?(?:R\$\s*)?[0-9\.]+,[0-9]{2})") {
                     $openPnlText = $Matches[1].Trim()
+                    $openPnlDigits = ($openPnlText -replace '[^0-9,]', '')
+                    if ($openPnlDigits -ne '0,00' -and $openPnlDigits -ne '') {
+                        $openPosDetected = $true
+                        if ($openPosQty -eq 0) { $openPosQty = $configuredQty }
+                    }
                 } elseif ($lineStr -match "Res\.\s*do\s*Dia\s+(-?(?:R\$\s*)?[0-9\.]+,[0-9]{2})") {
                     $dayPnlText = $Matches[1].Trim()
                 } elseif ($lineStr -match "M.{1,2}dio\s+(?:R\$\s*)?([1-9][0-9]{1,2}\.[0-9]{3},[0-9]{2})") {
@@ -1076,6 +1085,22 @@ function Invoke-SingleCaptureCycle {
             }
         }
     }
+
+    if (-not $openPosDetected) {
+        if ($boletaText -match "(?is)Resultado.*\b([1-9][0-9]?)\s*([CV])\b") {
+            $openPosDetected = $true
+            $openPosQty = [int]$Matches[1]
+            $openPosSide = if ($Matches[2] -eq 'C') { 'BUY' } else { 'SELL' }
+        } elseif ($rawText -match "(?i)\b(Comprado|Vendido)\s*([1-9][0-9]?)?\b") {
+            $openPosDetected = $true
+            if ($Matches[2]) { $openPosQty = [int]$Matches[2] } else { $openPosQty = $configuredQty }
+            if (-not $openPosSide) { $openPosSide = if ($Matches[1] -match "(?i)Comprado") { 'BUY' } else { 'SELL' } }
+        } elseif ($rawText -match "(?i)\b(?:Compra|Venda)\s+Stop\s+[1-9][0-9]?\b") {
+            $openPosDetected = $true
+            if ($openPosQty -eq 0) { $openPosQty = $configuredQty }
+        }
+    }
+    $boletaFlatConfirmed = (-not $openPosDetected) -and [bool]($boletaText -match "Resultado") -and [bool]($openPnlText -match "^-?(?:R\$\s*)?0,00$")
 
     if (-not $hasStopProtection -and ($boletaText -match "(?is)Stop\s*[0o]f\.?[^\d]{0,18}([1-9][0-9]{1,3})\b")) {
         $stopOffsetPts = [double]$Matches[1]
@@ -1123,6 +1148,7 @@ function Invoke-SingleCaptureCycle {
             configuredOrderQty = $configuredQty
             boletaOrderPrice = $boletaOrderPrice
             hasOpenPosition = $openPosDetected
+            boletaFlatConfirmed = $boletaFlatConfirmed
             openPositionSide = $openPosSide
             openPositionQty = $openPosQty
             hasStopProtection = $hasStopProtection
