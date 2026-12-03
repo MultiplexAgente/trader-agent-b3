@@ -372,16 +372,23 @@ class DecisionEngine extends EventEmitter {
       ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Venda bloqueada — EMA9 > EMA21 no 5M (fluxo comprador no curto prazo).';
     }
 
-    // Correlação inversa WIN <-> WDO: bloqueia WDO se estiver na MESMA direção do WIN (libera se WIN estiver oposto ou NEUTRO)
+    // Correlação inversa WIN <-> WDO usando barras de Agressão e Pressão do WIN (fallback p/ tendência WIN):
+    // bloqueia WDO se estiver na MESMA direção do WIN (libera se WIN estiver oposto ou NEUTRO)
     let wdoInverseVeto = null;
     if (ativo === 'WDO' && candidateDirection !== 'SEM_ENTRADA' && winTrendContext) {
-      const winDir = (winTrendContext.trend5m && winTrendContext.trend5m !== 'NEUTRO')
-        ? winTrendContext.trend5m
-        : (winTrendContext.trend60m || 'NEUTRO');
+      const hasFlowDir = winTrendContext.flowDir !== null && winTrendContext.flowDir !== undefined;
+      const winDir = hasFlowDir
+        ? winTrendContext.flowDir
+        : ((winTrendContext.trend5m && winTrendContext.trend5m !== 'NEUTRO')
+            ? winTrendContext.trend5m
+            : (winTrendContext.trend60m || 'NEUTRO'));
+      const pmDetail = hasFlowDir
+        ? ` [Barras WIN: Agressão ${winTrendContext.aggBuy}%/${winTrendContext.aggSell}% | Pressão ${winTrendContext.pressBuy}%/${winTrendContext.pressSell}%]`
+        : '';
       if (candidateDirection === 'COMPRA' && winDir === 'ALTA') {
-        wdoInverseVeto = 'VETO_CORRELACAO_INVERSA_WIN: Compra no WDO bloqueada — WIN está em ALTA (WDO não compra a favor da alta do WIN).';
+        wdoInverseVeto = `VETO_CORRELACAO_INVERSA_WIN: Compra no WDO bloqueada — WIN está em ALTA/COMPRADOR${pmDetail}.`;
       } else if (candidateDirection === 'VENDA' && winDir === 'BAIXA') {
-        wdoInverseVeto = 'VETO_CORRELACAO_INVERSA_WIN: Venda no WDO bloqueada — WIN está em BAIXA (WDO não vende a favor da queda do WIN).';
+        wdoInverseVeto = `VETO_CORRELACAO_INVERSA_WIN: Venda no WDO bloqueada — WIN está em BAIXA/VENDEDOR${pmDetail}.`;
       }
     }
 
