@@ -344,6 +344,10 @@ class DecisionEngine extends EventEmitter {
         })
       : null;
 
+    const postLossGuard = candidateDirection !== 'SEM_ENTRADA'
+      ? agentLearningMemory.checkPostLossGuard(ativo, candidateDirection === 'COMPRA' ? 'BUY' : 'SELL')
+      : { blocked: false };
+
     const reasons = [];
     let isApproved = false;
     let finalDecision = 'SEM_ENTRADA';
@@ -435,6 +439,9 @@ class DecisionEngine extends EventEmitter {
     } else if (rlEvaluation && rlEvaluation.vetoEntry) {
       status = 'VETO_POLITICA_RL';
       reasons.push(`Política RL vetou entrada no estado [${rlEvaluation.stateKey}] por expectativa negativa observada (Q=${rlEvaluation.qExecute}).`);
+    } else if (postLossGuard && postLossGuard.blocked) {
+      status = 'VETO_APRENDIZADO_POS_STOP';
+      reasons.push(postLossGuard.reason);
     } else if (missingData.length >= 3) {
       status = 'DADOS_INSUFICIENTES';
       reasons.push(`Confiança degradada por excesso de dados ausentes (${missingData.join(', ')}).`);

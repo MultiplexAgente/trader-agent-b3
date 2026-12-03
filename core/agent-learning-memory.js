@@ -64,6 +64,9 @@ class AgentLearningMemory extends EventEmitter {
     if (!this.state.perceptionAttribution) {
       this.state.perceptionAttribution = { observations: {} };
     }
+    if (!this.state.recentLossGuard) {
+      this.state.recentLossGuard = {};
+    }
   }
 
   loadMemory() {
@@ -239,6 +242,26 @@ class AgentLearningMemory extends EventEmitter {
     const alpha = Math.max(0.05, 1 / arm.n);
     arm.q = Math.round((arm.q + alpha * (rewardR - arm.q)) * 10000) / 10000;
     this.state.rlPolicy.totalUpdates += 1;
+
+    if (action === 'EXECUTE') {
+      this.state.recentLossGuard = this.state.recentLossGuard || {};
+      const key = `${ativo}_${side}`;
+      const now = Date.now();
+      if (rewardR < 0) {
+        const prev = this.state.recentLossGuard[key];
+        const withinWindow = prev && prev.lastLossAt && (now - prev.lastLossAt) <= 60 * 60 * 1000;
+        const consecutiveLosses = withinWindow ? (prev.consecutiveLosses || 1) + 1 : 1;
+        const blockDurationMs = consecutiveLosses >= 2 ? 30 * 60 * 1000 : 10 * 60 * 1000;
+        this.state.recentLossGuard[key] = {
+          consecutiveLosses,
+          lastLossAt: now,
+          blockedUntil: now + blockDurationMs
+        };
+      } else if (rewardR > 0) {
+        delete this.state.recentLossGuard[key];
+      }
+    }
+
     return { stateKey, action, q: arm.q, n: arm.n };
   }
 
@@ -273,6 +296,26 @@ class AgentLearningMemory extends EventEmitter {
       visits: entry.EXECUTE.n + entry.ABSTAIN.n,
       policyStatus: vetoEntry ? 'VETO_EXPECTATIVA_NEGATIVA_RL' : 'POLITICA_ATIVA_POSITIVA'
     };
+  }
+
+  /**
+   * Trava adaptativa pós-Stop Loss: após stop em (ativo, lado), bloqueia reentrada no mesmo lado
+   * por 10 min (1º stop) ou 30 min (2+ stops em 60 min); lado oposto permanece liberado e win limpa a trava.
+   */
+  checkPostLossGuard(ativo, side, now = Date.now()) {
+    this.state.recentLossGuard = this.state.recentLossGuard || {};
+    const key = `${ativo}_${side}`;
+    const entry = this.state.recentLossGuard[key];
+    if (entry && entry.blockedUntil > now) {
+      const remainingMinutes = Math.ceil((entry.blockedUntil - now) / 60000);
+      return {
+        blocked: true,
+        consecutiveLosses: entry.consecutiveLosses,
+        remainingMinutes,
+        reason: `VETO_APRENDIZADO_POS_STOP: ${entry.consecutiveLosses}º stop recente em ${ativo} ${side} — bloqueado por mais ${remainingMinutes} min para evitar repetição do mesmo erro.`
+      };
+    }
+    return { blocked: false };
   }
 
   // =========================================================================
