@@ -75,7 +75,6 @@ class TradingEngine extends EventEmitter {
       WDO: { open: false, flatStreak: 0 }
     };
     this.wasPausedBySchedule = false;
-    this.pausedByGainLockDate = null;
     this.tradingHoursConfig = {
       timeZone: 'America/Sao_Paulo',
       startBrtMinutes: 9 * 60,
@@ -372,18 +371,6 @@ class TradingEngine extends EventEmitter {
 
       // Reconciliação contínua de posição entre memória interna e boleta da plataforma Toro
       const platState = (snap && snap.platformState) || {};
-      if (platState.gainLockTriggered) {
-        const todayBrt = this.checkTradingHours().brtDate;
-        if (this.pausedByGainLockDate !== todayBrt) {
-          this.pausedByGainLockDate = todayBrt;
-          this.log('PAUSA_TRAVA_DE_GANHO', 'Trava de Ganho atingida na plataforma ProfitPro — agente pausado automaticamente pelo restante do pregão (retomada amanhã às 09:00 BRT / 08:00 local).', 'SUCCESS');
-        }
-        this.emit('waiting_observation', {
-          reason: 'Trava de Ganho atingida no ProfitPro — agente pausado até o próximo pregão (09:00 BRT / 08:00 local).',
-          gainLockPaused: true
-        });
-        return false;
-      }
       this.lastPlatformHasOpenPosition = Boolean(platState.hasOpenPosition);
       this.lastPlatformFlatConfirmed = (platState.boletaFlatConfirmed !== false);
       if (!this.platformOpenByAsset[this.ativo]) {
@@ -552,16 +539,6 @@ class TradingEngine extends EventEmitter {
       if (this.wasPausedBySchedule) {
         this.wasPausedBySchedule = false;
         this.log('RETOMADA_HORARIO_PREGAO', `Horário de pregão aberto (${this.tradingHoursConfig.startLabel}) — agente reativado automaticamente.`, 'SUCCESS');
-      }
-      if (this.pausedByGainLockDate) {
-        if (this.pausedByGainLockDate === schedule.brtDate) {
-          this.emit('waiting_observation', {
-            reason: 'Trava de Ganho atingida no ProfitPro — agente pausado até o próximo pregão (09:00 BRT / 08:00 local).',
-            gainLockPaused: true
-          });
-          return;
-        }
-        this.pausedByGainLockDate = null;
       }
     }
 
