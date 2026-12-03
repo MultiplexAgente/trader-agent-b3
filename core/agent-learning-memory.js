@@ -260,6 +260,9 @@ class AgentLearningMemory extends EventEmitter {
       } else if (rewardR > 0) {
         delete this.state.recentLossGuard[key];
       }
+      if (rewardR !== 0) {
+        this.saveMemory();
+      }
     }
 
     return { stateKey, action, q: arm.q, n: arm.n };

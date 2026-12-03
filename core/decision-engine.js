@@ -363,6 +363,14 @@ class DecisionEngine extends EventEmitter {
       reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 60M (ALTA) diverge da entrada de venda no 5M.');
     }
 
+    // Alinhamento estrito com EMA9/21 no 5M: proibe comprar em queda (EMA9 < EMA21) ou vender em alta (EMA9 > EMA21)
+    let ema5mDivergence = null;
+    if (candidateDirection === 'COMPRA' && emaTrend5m === 'BAIXA') {
+      ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Compra bloqueada — EMA9 < EMA21 no 5M (fluxo vendedor no curto prazo).';
+    } else if (candidateDirection === 'VENDA' && emaTrend5m === 'ALTA') {
+      ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Venda bloqueada — EMA9 > EMA21 no 5M (fluxo comprador no curto prazo).';
+    }
+
     // Avaliação da Percepção de Microestrutura em Resolução de Eventos + Indicadores Complementares
     const eventPerception = marketPerceptionEngine.getLatestPerception(ativo);
     const complementaryPerception = marketPerceptionEngine.evaluateComplementaryIndicators({
@@ -424,6 +432,9 @@ class DecisionEngine extends EventEmitter {
       reasons.push('Condições técnicas e operacionais insuficientes para montagem de posição.');
     } else if (multitemporalDivergence) {
       status = 'DIVERGENCIA_MULTITEMPORAL';
+    } else if (ema5mDivergence) {
+      status = 'VETO_CONTRA_MEDIA_5M';
+      reasons.push(ema5mDivergence);
     } else if (microstructureVeto) {
       status = 'VETO_MICROESTRUTURA_EVENTO';
       reasons.push(microstructureVeto);
