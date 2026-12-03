@@ -75,6 +75,7 @@ class TradingEngine extends EventEmitter {
       WDO: { open: false, flatStreak: 0 }
     };
     this.wasPausedBySchedule = false;
+    this.lastWinTrend = { trend5m: 'NEUTRO', trend60m: 'NEUTRO', updatedAt: 0 };
     this.tradingHoursConfig = {
       timeZone: 'America/Sao_Paulo',
       startBrtMinutes: 9 * 60 + 30,
@@ -626,8 +627,17 @@ class TradingEngine extends EventEmitter {
       cumulativeDelta: this.cumulativeDelta,
       aggressionRatio: this.aggressionRatio,
       platformIndicators: this.isLiveData() ? this.livePlatformIndicators : null,
-      platformClock
+      platformClock,
+      winTrendContext: this.isLiveData() ? this.lastWinTrend : null
     });
+
+    if (this.ativo === 'WIN' && hypothesis) {
+      this.lastWinTrend = {
+        trend5m: (hypothesis.signal5m && hypothesis.signal5m.ema) || 'NEUTRO',
+        trend60m: (hypothesis.context60m && hypothesis.context60m.trend) || 'NEUTRO',
+        updatedAt: Date.now()
+      };
+    }
 
     this.lastHypothesis = hypothesis;
 

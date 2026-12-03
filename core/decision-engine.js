@@ -142,7 +142,8 @@ class DecisionEngine extends EventEmitter {
       cumulativeDelta = 0,
       aggressionRatio = 50.0,
       platformIndicators = null,
-      platformClock = null
+      platformClock = null,
+      winTrendContext = null
     } = params;
 
     const technicalMatrix = require('./technical-matrix');
@@ -371,6 +372,19 @@ class DecisionEngine extends EventEmitter {
       ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Venda bloqueada — EMA9 > EMA21 no 5M (fluxo comprador no curto prazo).';
     }
 
+    // Correlação inversa estrita WIN <-> WDO: WDO só compra com WIN em BAIXA e só vende com WIN em ALTA
+    let wdoInverseVeto = null;
+    if (ativo === 'WDO' && candidateDirection !== 'SEM_ENTRADA' && winTrendContext) {
+      const winDir = (winTrendContext.trend5m && winTrendContext.trend5m !== 'NEUTRO')
+        ? winTrendContext.trend5m
+        : (winTrendContext.trend60m || 'NEUTRO');
+      if (candidateDirection === 'COMPRA' && winDir !== 'BAIXA') {
+        wdoInverseVeto = `VETO_CORRELACAO_INVERSA_WIN: Compra no WDO bloqueada — WIN está em ${winDir} (WDO só compra quando WIN está em BAIXA).`;
+      } else if (candidateDirection === 'VENDA' && winDir !== 'ALTA') {
+        wdoInverseVeto = `VETO_CORRELACAO_INVERSA_WIN: Venda no WDO bloqueada — WIN está em ${winDir} (WDO só vende quando WIN está em ALTA).`;
+      }
+    }
+
     // Avaliação da Percepção de Microestrutura em Resolução de Eventos + Indicadores Complementares
     const eventPerception = marketPerceptionEngine.getLatestPerception(ativo);
     const complementaryPerception = marketPerceptionEngine.evaluateComplementaryIndicators({
@@ -435,6 +449,9 @@ class DecisionEngine extends EventEmitter {
     } else if (ema5mDivergence) {
       status = 'VETO_CONTRA_MEDIA_5M';
       reasons.push(ema5mDivergence);
+    } else if (wdoInverseVeto) {
+      status = 'VETO_CORRELACAO_INVERSA_WIN';
+      reasons.push(wdoInverseVeto);
     } else if (microstructureVeto) {
       status = 'VETO_MICROESTRUTURA_EVENTO';
       reasons.push(microstructureVeto);
