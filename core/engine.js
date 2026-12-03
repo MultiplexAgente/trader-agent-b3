@@ -77,9 +77,9 @@ class TradingEngine extends EventEmitter {
     this.wasPausedBySchedule = false;
     this.tradingHoursConfig = {
       timeZone: 'America/Sao_Paulo',
-      startBrtMinutes: 9 * 60 + 20,
+      startBrtMinutes: 9 * 60 + 30,
       endBrtMinutes: 17 * 60 + 45,
-      startLabel: '09:20 BRT (08:20 local)',
+      startLabel: '09:30 BRT (08:30 local)',
       endLabel: '17:45 BRT (16:45 local)'
     };
 
@@ -470,9 +470,9 @@ class TradingEngine extends EventEmitter {
   checkTradingHours(now = new Date()) {
     const cfg = this.tradingHoursConfig || {
       timeZone: 'America/Sao_Paulo',
-      startBrtMinutes: 9 * 60 + 20,
+      startBrtMinutes: 9 * 60 + 30,
       endBrtMinutes: 17 * 60 + 45,
-      startLabel: '09:20 BRT (08:20 local)',
+      startLabel: '09:30 BRT (08:30 local)',
       endLabel: '17:45 BRT (16:45 local)'
     };
 
