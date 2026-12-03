@@ -143,7 +143,8 @@ class DecisionEngine extends EventEmitter {
       aggressionRatio = 50.0,
       platformIndicators = null,
       platformClock = null,
-      winTrendContext = null
+      winTrendContext = null,
+      wdoTrendContext = null
     } = params;
 
     const technicalMatrix = require('./technical-matrix');
@@ -372,23 +373,28 @@ class DecisionEngine extends EventEmitter {
       ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Venda bloqueada — EMA9 > EMA21 no 5M (fluxo comprador no curto prazo).';
     }
 
-    // Correlação inversa WIN <-> WDO usando barras de Agressão e Pressão do WIN (fallback p/ tendência WIN):
-    // bloqueia WDO se estiver na MESMA direção do WIN (libera se WIN estiver oposto ou NEUTRO)
-    let wdoInverseVeto = null;
-    if (ativo === 'WDO' && candidateDirection !== 'SEM_ENTRADA' && winTrendContext) {
-      const hasFlowDir = winTrendContext.flowDir !== null && winTrendContext.flowDir !== undefined;
-      const winDir = hasFlowDir
-        ? winTrendContext.flowDir
-        : ((winTrendContext.trend5m && winTrendContext.trend5m !== 'NEUTRO')
-            ? winTrendContext.trend5m
-            : (winTrendContext.trend60m || 'NEUTRO'));
+    // Correlação inversa simétrica WIN <-> WDO usando barras de Agressão e Pressão do par oposto:
+    // bloqueia entrada se o par oposto estiver na MESMA direção (libera se oposto ou NEUTRO)
+    let inverseCorrStatus = null;
+    let inverseCorrReason = null;
+    const peerAsset = ativo === 'WDO' ? 'WIN' : (ativo === 'WIN' ? 'WDO' : null);
+    const peerCtx = ativo === 'WDO' ? winTrendContext : (ativo === 'WIN' ? wdoTrendContext : null);
+    if (peerAsset && candidateDirection !== 'SEM_ENTRADA' && peerCtx) {
+      const hasFlowDir = peerCtx.flowDir !== null && peerCtx.flowDir !== undefined;
+      const peerDir = hasFlowDir
+        ? peerCtx.flowDir
+        : ((peerCtx.trend5m && peerCtx.trend5m !== 'NEUTRO')
+            ? peerCtx.trend5m
+            : (peerCtx.trend60m || 'NEUTRO'));
       const pmDetail = hasFlowDir
-        ? ` [Barras WIN: Agressão ${winTrendContext.aggBuy}%/${winTrendContext.aggSell}% | Pressão ${winTrendContext.pressBuy}%/${winTrendContext.pressSell}%]`
+        ? ` [Barras ${peerAsset}: Agressão ${peerCtx.aggBuy}%/${peerCtx.aggSell}% | Pressão ${peerCtx.pressBuy}%/${peerCtx.pressSell}%]`
         : '';
-      if (candidateDirection === 'COMPRA' && winDir === 'ALTA') {
-        wdoInverseVeto = `VETO_CORRELACAO_INVERSA_WIN: Compra no WDO bloqueada — WIN está em ALTA/COMPRADOR${pmDetail}.`;
-      } else if (candidateDirection === 'VENDA' && winDir === 'BAIXA') {
-        wdoInverseVeto = `VETO_CORRELACAO_INVERSA_WIN: Venda no WDO bloqueada — WIN está em BAIXA/VENDEDOR${pmDetail}.`;
+      if (candidateDirection === 'COMPRA' && peerDir === 'ALTA') {
+        inverseCorrStatus = `VETO_CORRELACAO_INVERSA_${peerAsset}`;
+        inverseCorrReason = `${inverseCorrStatus}: Compra no ${ativo} bloqueada — ${peerAsset} está em ALTA/COMPRADOR${pmDetail}.`;
+      } else if (candidateDirection === 'VENDA' && peerDir === 'BAIXA') {
+        inverseCorrStatus = `VETO_CORRELACAO_INVERSA_${peerAsset}`;
+        inverseCorrReason = `${inverseCorrStatus}: Venda no ${ativo} bloqueada — ${peerAsset} está em BAIXA/VENDEDOR${pmDetail}.`;
       }
     }
 
@@ -456,9 +462,9 @@ class DecisionEngine extends EventEmitter {
     } else if (ema5mDivergence) {
       status = 'VETO_CONTRA_MEDIA_5M';
       reasons.push(ema5mDivergence);
-    } else if (wdoInverseVeto) {
-      status = 'VETO_CORRELACAO_INVERSA_WIN';
-      reasons.push(wdoInverseVeto);
+    } else if (inverseCorrStatus) {
+      status = inverseCorrStatus;
+      reasons.push(inverseCorrReason);
     } else if (microstructureVeto) {
       status = 'VETO_MICROESTRUTURA_EVENTO';
       reasons.push(microstructureVeto);

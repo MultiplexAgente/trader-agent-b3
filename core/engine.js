@@ -76,6 +76,7 @@ class TradingEngine extends EventEmitter {
     };
     this.wasPausedBySchedule = false;
     this.lastWinTrend = { trend5m: 'NEUTRO', trend60m: 'NEUTRO', flowDir: null, aggBuy: 0, aggSell: 0, pressBuy: 0, pressSell: 0, updatedAt: 0 };
+    this.lastWdoTrend = { trend5m: 'NEUTRO', trend60m: 'NEUTRO', flowDir: null, aggBuy: 0, aggSell: 0, pressBuy: 0, pressSell: 0, updatedAt: 0 };
     this.tradingHoursConfig = {
       timeZone: 'America/Sao_Paulo',
       startBrtMinutes: 9 * 60 + 30,
@@ -628,10 +629,11 @@ class TradingEngine extends EventEmitter {
       aggressionRatio: this.aggressionRatio,
       platformIndicators: this.isLiveData() ? this.livePlatformIndicators : null,
       platformClock,
-      winTrendContext: this.isLiveData() ? this.lastWinTrend : null
+      winTrendContext: this.isLiveData() ? this.lastWinTrend : null,
+      wdoTrendContext: this.isLiveData() ? this.lastWdoTrend : null
     });
 
-    if (this.ativo === 'WIN' && hypothesis) {
+    if ((this.ativo === 'WIN' || this.ativo === 'WDO') && hypothesis) {
       const pi = this.livePlatformIndicators || {};
       const aggBuy = Number(pi.powerMeterBuyPct || 0);
       const aggSell = Number(pi.powerMeterSellPct || 0);
@@ -641,7 +643,7 @@ class TradingEngine extends EventEmitter {
       const flowDir = hasPowerMeters
         ? ((aggBuy > 50 && pressBuy > 50) ? 'ALTA' : ((aggSell > 50 && pressSell > 50) ? 'BAIXA' : 'NEUTRO'))
         : null;
-      this.lastWinTrend = {
+      const snapshotTrend = {
         trend5m: (hypothesis.signal5m && hypothesis.signal5m.ema) || 'NEUTRO',
         trend60m: (hypothesis.context60m && hypothesis.context60m.trend) || 'NEUTRO',
         flowDir,
@@ -651,6 +653,8 @@ class TradingEngine extends EventEmitter {
         pressSell,
         updatedAt: Date.now()
       };
+      if (this.ativo === 'WIN') this.lastWinTrend = snapshotTrend;
+      else this.lastWdoTrend = snapshotTrend;
     }
 
     this.lastHypothesis = hypothesis;
