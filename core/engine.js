@@ -75,6 +75,7 @@ class TradingEngine extends EventEmitter {
       WDO: { open: false, flatStreak: 0 }
     };
     this.wasPausedBySchedule = false;
+    this.pausedByGainLockDate = null;
     this.tradingHoursConfig = {
       timeZone: 'America/Sao_Paulo',
       startBrtMinutes: 9 * 60,
@@ -371,6 +372,18 @@ class TradingEngine extends EventEmitter {
 
       // Reconciliação contínua de posição entre memória interna e boleta da plataforma Toro
       const platState = (snap && snap.platformState) || {};
+      if (platState.gainLockTriggered) {
+        const todayBrt = this.checkTradingHours().brtDate;
+        if (this.pausedByGainLockDate !== todayBrt) {
+          this.pausedByGainLockDate = todayBrt;
+          this.log('PAUSA_TRAVA_DE_GANHO', 'Trava de Ganho atingida na plataforma ProfitPro — agente pausado automaticamente pelo restante do pregão (retomada amanhã às 09:00 BRT / 08:00 local).', 'SUCCESS');
+        }
+        this.emit('waiting_observation', {
+          reason: 'Trava de Ganho atingida no ProfitPro — agente pausado até o próximo pregão (09:00 BRT / 08:00 local).',
+          gainLockPaused: true
+        });
+        return false;
+      }
       this.lastPlatformHasOpenPosition = Boolean(platState.hasOpenPosition);
       this.lastPlatformFlatConfirmed = (platState.boletaFlatConfirmed !== false);
       if (!this.platformOpenByAsset[this.ativo]) {
@@ -478,6 +491,9 @@ class TradingEngine extends EventEmitter {
 
     const brtParts = new Intl.DateTimeFormat('en-US', {
       timeZone: cfg.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
       weekday: 'short',
       hour: '2-digit',
       minute: '2-digit',
@@ -488,6 +504,7 @@ class TradingEngine extends EventEmitter {
       const p = brtParts.find(x => x.type === type);
       return p ? p.value : '';
     };
+    const brtDate = `${partVal('year')}-${partVal('month')}-${partVal('day')}`;
     const weekday = partVal('weekday');
     const rawHour = parseInt(partVal('hour'), 10);
     const hour = rawHour === 24 ? 0 : (Number.isFinite(rawHour) ? rawHour : 0);
@@ -504,7 +521,7 @@ class TradingEngine extends EventEmitter {
           ? `Fim de semana (${weekday} ${brtTime} BRT | ${localTime} local) — agente pausado até ${cfg.startLabel} do próximo pregão.`
           : `Fora do horário do pregão (${brtTime} BRT | ${localTime} local) — agente pausado entre ${cfg.endLabel} e ${cfg.startLabel}.`);
 
-    return { isOpen, brtTime, localTime, isWeekday, weekday, message };
+    return { isOpen, brtDate, brtTime, localTime, isWeekday, weekday, message };
   }
 
   /**
@@ -535,6 +552,16 @@ class TradingEngine extends EventEmitter {
       if (this.wasPausedBySchedule) {
         this.wasPausedBySchedule = false;
         this.log('RETOMADA_HORARIO_PREGAO', `Horário de pregão aberto (${this.tradingHoursConfig.startLabel}) — agente reativado automaticamente.`, 'SUCCESS');
+      }
+      if (this.pausedByGainLockDate) {
+        if (this.pausedByGainLockDate === schedule.brtDate) {
+          this.emit('waiting_observation', {
+            reason: 'Trava de Ganho atingida no ProfitPro — agente pausado até o próximo pregão (09:00 BRT / 08:00 local).',
+            gainLockPaused: true
+          });
+          return;
+        }
+        this.pausedByGainLockDate = null;
       }
     }
 

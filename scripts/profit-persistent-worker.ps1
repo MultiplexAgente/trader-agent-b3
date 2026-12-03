@@ -1200,6 +1200,11 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     }
     $boletaFlatConfirmed = (-not $openPosDetected) -and [bool]($boletaText -match "Resultado") -and [bool]($openPnlText -match "^-?(?:R\$\s*)?0,00$")
 
+    # Detecta Trava de Ganho / Meta de Ganho realmente ATINGIDA/ACIONADA no ProfitPro
+    # (nao dispara na linha comum do grafico "Trava de Ganho 4,40 pts")
+    $gainLockText = ($rawText + "`n" + $boletaText)
+    $gainLockTriggered = [bool]($gainLockText -match "(?i)(?:Trava\s+de\s+Ganho\s+(?:atingid[ao]|acionad[ao]|ativad[ao])|Meta\s+de\s+Ganho\s+(?:atingid[ao]|alcan.{1,2}ad[ao])|Limite\s+de\s+Ganho\s+(?:atingid[ao]|excedid[ao])|Objetivo\s+de\s+Ganho\s+atingid[ao]|Bloquead[ao]\s+por\s+Gerenciamento|Gerenciamento\s+de\s+Risco\s+(?:atingid[ao]|acionad[ao]|bloquead[ao])|Conta\s+bloquead[ao]\s+por\s+(?:ganho|meta|gerenciamento))")
+
     if (-not $hasStopProtection -and ($boletaText -match "(?is)Stop\s*[0o]f\.?[^\d]{0,18}([1-9][0-9]{1,3})\b")) {
         $stopOffsetPts = [double]$Matches[1]
         $hasStopProtection = $true
@@ -1254,6 +1259,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             targetOffsetPts = $targetOffsetPts
             openPnlText = $openPnlText
             dayPnlText = $dayPnlText
+            gainLockTriggered = $gainLockTriggered
         }
         marketData = @{
             candle = $candle
