@@ -612,6 +612,10 @@ class LiveMarketFeed extends EventEmitter {
     const powerMeterLeftBuyVol = Number(leftM.buyVol || 0);
     const powerMeterLeftSellVol = Number(leftM.sellVol || 0);
 
+    const ubsFlow = (of.timesAndTradesTabs && of.timesAndTradesTabs.ubsFlow) || {};
+    const ubsFlowDirection = ubsFlow.direction || 'NEUTRAL';
+    const ubsQtyBalance = Number(ubsFlow.qtyBalance || 0);
+
     Object.assign(ind, {
       domBidDepth,
       domAskDepth,
@@ -624,7 +628,9 @@ class LiveMarketFeed extends EventEmitter {
       powerMeterPressureBuyPct,
       powerMeterPressureSellPct,
       powerMeterLeftBuyVol,
-      powerMeterLeftSellVol
+      powerMeterLeftSellVol,
+      ubsFlowDirection,
+      ubsQtyBalance
     });
 
     for (const k of ['domBidDepth', 'domAskDepth', 'domBookImbalancePct', 'domSessionBuyPct', 'domSessionSellPct', 'powerMeterLeftBuyVol', 'powerMeterLeftSellVol']) {

@@ -1029,7 +1029,14 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             }
         }
     }
-    $ttActiveTab = if ($ttText -match "Evolu..o no Tempo") { "Evolucao no Tempo" } elseif ($ttText -match "Compradores") { "Compradores" } elseif ($ttText -match "Vendedores") { "Vendedores" } elseif ($ttText -match "Ordem Original") { "Ordem Original" } else { "Desconhecida" }
+    $ttActiveTab = if ($ttText -match "Evolu..o no Tempo|Saldo") { "Saldo" } elseif ($ttText -match "Compradores") { "Compradores" } elseif ($ttText -match "Vendedores") { "Vendedores" } elseif ($ttText -match "Ordem Original") { "Ordem Original" } else { "Desconhecida" }
+    $ubsRow = $brokers | Where-Object { $_.broker -match "(?i)^UBS$" } | Select-Object -First 1
+    $ubsDir = if ($null -ne $ubsRow -and $ubsRow.qtyBalance -gt 0) { "BUY" } elseif ($null -ne $ubsRow -and $ubsRow.qtyBalance -lt 0) { "SELL" } else { "NEUTRAL" }
+    $ubsFlowObj = @{
+        direction = $ubsDir
+        qtyBalance = if ($null -ne $ubsRow) { $ubsRow.qtyBalance } else { 0.0 }
+        pct = if ($null -ne $ubsRow) { $ubsRow.pct } else { 0.0 }
+    }
 
     # 6. PowerMeters (Todos os Medidores de Agressao e Pressao inferiores)
     $pmLeftText = ($pmLeftLines -join " ").Trim()
@@ -1396,6 +1403,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
                 timesAndTradesTabs = @{
                     activeTab = $ttActiveTab
                     brokersExtracted = $brokers
+                    ubsFlow = $ubsFlowObj
                     inactiveTabsUnavailable = @("Negocios", "Ordem Original", "Compradores", "Vendedores", "Total", "Saldo")
                     programmaticSourceRequired = "ProfitDLL64.dll (SetTradeCallback)"
                 }
