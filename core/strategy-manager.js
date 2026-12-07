@@ -49,7 +49,7 @@ class StrategyManager extends EventEmitter {
         id: 'STRAT_WDO_POC_REJECTION',
         name: 'WDO: Rejeição no POC',
         ativo: 'WDO',
-        enabled: true,
+        enabled: false, // Desativada por historico recorrente de stops contra tendencia no WDO
         riskReward: { stopMult: 2.0, targetMult: 1.0 }, // Stop 2 ATR / Alvo 1 ATR
         stats: { signals: 0, trades: 0, wins: 0, losses: 0, netPnl: 0, maxDrawdown: 0 }
       },
