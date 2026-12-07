@@ -412,13 +412,13 @@ class DecisionEngine extends EventEmitter {
       deltaDivergenceVeto = `VETO_DELTA_DIVERGENTE: Compra bloqueada — agressão/delta do fluxo está vendedora (${(100 - aggressionRatio).toFixed(1)}% venda).`;
     }
 
-    // Correlação inversa estrita e simétrica WIN <-> WDO usando barras de Agressão e Pressão do par oposto:
-    // ÚLTIMA checagem antes de abrir posição: COMPRA exige par em BAIXA/VENDEDOR; VENDA exige par em ALTA/COMPRADOR.
+    // Correlação inversa WIN <-> WDO: ativa apenas quando há leitura recente dos medidores/tendência do par oposto
     let inverseCorrStatus = null;
     let inverseCorrReason = null;
     const peerAsset = ativo === 'WDO' ? 'WIN' : (ativo === 'WIN' ? 'WDO' : null);
     const peerCtx = ativo === 'WDO' ? winTrendContext : (ativo === 'WIN' ? wdoTrendContext : null);
-    if (peerAsset && candidateDirection !== 'SEM_ENTRADA' && peerCtx) {
+    const peerFresh = peerCtx && peerCtx.updatedAt > 0 && (Date.now() - peerCtx.updatedAt) <= 120000;
+    if (peerAsset && candidateDirection !== 'SEM_ENTRADA' && peerFresh) {
       const hasFlowDir = peerCtx.flowDir !== null && peerCtx.flowDir !== undefined;
       const peerDir = hasFlowDir
         ? peerCtx.flowDir
@@ -473,13 +473,12 @@ class DecisionEngine extends EventEmitter {
         domPressureVeto = `VETO_SUPERDOM_PRESSAO: Venda no ${ativo} bloqueada — barra de agressão do próprio ${ativo} está compradora (Compra ${pmBuy}% / Venda ${pmSell}%).`;
       }
     }
-    if (!domPressureVeto && candidateDirection !== 'SEM_ENTRADA' && (Number(pi.domBidDepth) + Number(pi.domAskDepth)) > 0 && Number(pi.powerMeterBuyPct) > 0) {
+    if (!domPressureVeto && candidateDirection !== 'SEM_ENTRADA' && (Number(pi.domBidDepth) + Number(pi.domAskDepth)) > 0) {
       const imb = Number(pi.domBookImbalancePct);
-      const pmBuy = Number(pi.powerMeterBuyPct);
-      if (candidateDirection === 'COMPRA' && imb <= 35 && pmBuy <= 40) {
-        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Book desequilibrado na venda (Imb=${imb}%) e medidores inferiores vendedores (Compra=${pmBuy}%) contra entrada de compra.`;
-      } else if (candidateDirection === 'VENDA' && imb >= 65 && pmBuy >= 60) {
-        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Book desequilibrado na compra (Imb=${imb}%) e medidores inferiores compradores (Compra=${pmBuy}%) contra entrada de venda.`;
+      if (candidateDirection === 'COMPRA' && imb <= 35) {
+        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Book SuperDOM desequilibrado na venda (Imb=${imb}% <= 35%) contra entrada de compra.`;
+      } else if (candidateDirection === 'VENDA' && imb >= 65) {
+        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Book SuperDOM desequilibrado na compra (Imb=${imb}% >= 65%) contra entrada de venda.`;
       }
     }
 
