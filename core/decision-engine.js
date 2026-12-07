@@ -152,11 +152,11 @@ class DecisionEngine extends EventEmitter {
     const strategyManager = require('./strategy-manager');
     const probabilityFilterManager = require('./probability-filter-manager');
 
-    // 1. Resampling e Leitura Multitemporal (60M Tendência Direcional + 2M Entrada)
-    const candles60m = statisticalEngine.resampleCandles(base1mCandles, 60);
+    // 1. Resampling e Leitura Multitemporal (30M Tendência Direcional + 2M Entrada)
+    const candles30m = statisticalEngine.resampleCandles(base1mCandles, 30);
     const candles5m  = statisticalEngine.resampleCandles(base1mCandles, 2);
 
-    const closes60m = candles60m.map(c => c.close);
+    const closes30m = candles30m.map(c => c.close);
     const closes5m  = candles5m.map(c => c.close);
 
     // 2. Mapeamento de Indicadores Utilizados e Dados Ausentes
@@ -170,27 +170,27 @@ class DecisionEngine extends EventEmitter {
     else if (pi.vwap > 0) indicatorsUsed.push(`VWAP Sessão Profit/Toro (${pi.vwap})`);
     else missingData.push('VWAP (Volume ausente ou nulo)');
 
-    // Médias Móveis e Tendência Direcional no 60M
-    let emaTrend60m = 'NEUTRO';
-    if (closes60m.length >= 21) {
-      const ema9_60 = technicalMatrix.calculateEMA(closes60m, 9);
-      const ema21_60 = technicalMatrix.calculateEMA(closes60m, 21);
-      emaTrend60m = ema9_60 > ema21_60 ? 'ALTA' : (ema9_60 < ema21_60 ? 'BAIXA' : 'NEUTRO');
-      indicatorsUsed.push('Médias Móveis EMA9/21 (60M)');
-    } else if (closes60m.length >= 2) {
-      const last60 = candles60m[candles60m.length - 1];
-      const prev60 = candles60m[candles60m.length - 2];
-      emaTrend60m = last60.close > prev60.close ? 'ALTA' : (last60.close < prev60.close ? 'BAIXA' : 'NEUTRO');
-      indicatorsUsed.push(`Tendência Direcional 60M (${candles60m.length} barras)`);
+    // Médias Móveis e Tendência Direcional no 30M
+    let emaTrend30m = 'NEUTRO';
+    if (closes30m.length >= 21) {
+      const ema9_30 = technicalMatrix.calculateEMA(closes30m, 9);
+      const ema21_30 = technicalMatrix.calculateEMA(closes30m, 21);
+      emaTrend30m = ema9_30 > ema21_30 ? 'ALTA' : (ema9_30 < ema21_30 ? 'BAIXA' : 'NEUTRO');
+      indicatorsUsed.push('Médias Móveis EMA9/21 (30M)');
+    } else if (closes30m.length >= 2) {
+      const last30 = candles30m[candles30m.length - 1];
+      const prev30 = candles30m[candles30m.length - 2];
+      emaTrend30m = last30.close > prev30.close ? 'ALTA' : (last30.close < prev30.close ? 'BAIXA' : 'NEUTRO');
+      indicatorsUsed.push(`Tendência Direcional 30M (${candles30m.length} barras)`);
     } else if (pi.vwap > 0 && currentPrice > 0) {
-      emaTrend60m = currentPrice > pi.vwap ? 'ALTA' : (currentPrice < pi.vwap ? 'BAIXA' : 'NEUTRO');
-      indicatorsUsed.push('Tendência Direcional 60M vs VWAP Sessão (Profit/Toro)');
-    } else if (candles60m.length === 1) {
-      const c60 = candles60m[0];
-      emaTrend60m = c60.close > c60.open ? 'ALTA' : (c60.close < c60.open ? 'BAIXA' : 'NEUTRO');
-      indicatorsUsed.push('Tendência Direcional 60M (Barra Atual)');
+      emaTrend30m = currentPrice > pi.vwap ? 'ALTA' : (currentPrice < pi.vwap ? 'BAIXA' : 'NEUTRO');
+      indicatorsUsed.push('Tendência Direcional 30M vs VWAP Sessão (Profit/Toro)');
+    } else if (candles30m.length === 1) {
+      const c30 = candles30m[0];
+      emaTrend30m = c30.close > c30.open ? 'ALTA' : (c30.close < c30.open ? 'BAIXA' : 'NEUTRO');
+      indicatorsUsed.push('Tendência Direcional 30M (Barra Atual)');
     } else {
-      missingData.push('Tendência Direcional 60M (Sem barras 60M)');
+      missingData.push('Tendência Direcional 30M (Sem barras 30M)');
     }
 
     // Médias Móveis 5M (Entrada) + Média Móvel 200 (Profit/Toro)
@@ -269,16 +269,16 @@ class DecisionEngine extends EventEmitter {
       indicatorsUsed.push(`Medidores Agressão/Pressão (Agressão ${pmBuy}%/${pmSell}% | Pressão ${prBuy}%/${prSell}%)`);
     }
 
-    // Regime 60M (Tendência Direcional)
-    const adx60m = statisticalEngine.calculateADX(candles60m, 14);
-    if (adx60m.status === 'OK') indicatorsUsed.push(`ADX 60M (${adx60m.adx} - ${adx60m.trend})`);
+    // Regime 30M (Tendência Direcional)
+    const adx30m = statisticalEngine.calculateADX(candles30m, 14);
+    if (adx30m.status === 'OK') indicatorsUsed.push(`ADX 30M (${adx30m.adx} - ${adx30m.trend})`);
     else if (typeof pi.ravi === 'number' && pi.ravi > 0) indicatorsUsed.push(`Força Direcional RAVI (${pi.ravi})`);
 
     let marketRegime = 'CONSOLIDACAO_LATERAL';
-    if (emaTrend60m === 'ALTA' && (adx60m.trend === 'ALTA_FORTE' || adx60m.status !== 'OK' || (pi.ravi && pi.ravi >= 0.15))) {
-      marketRegime = adx60m.trend === 'ALTA_FORTE' ? 'TENDENCIA_ALTA_CONFIRMADA' : 'TENDENCIA_ALTA_60M';
-    } else if (emaTrend60m === 'BAIXA' && (adx60m.trend === 'BAIXA_FORTE' || adx60m.status !== 'OK' || (pi.ravi && pi.ravi >= 0.15))) {
-      marketRegime = adx60m.trend === 'BAIXA_FORTE' ? 'TENDENCIA_BAIXA_CONFIRMADA' : 'TENDENCIA_BAIXA_60M';
+    if (emaTrend30m === 'ALTA' && (adx30m.trend === 'ALTA_FORTE' || adx30m.status !== 'OK' || (pi.ravi && pi.ravi >= 0.15))) {
+      marketRegime = adx30m.trend === 'ALTA_FORTE' ? 'TENDENCIA_ALTA_CONFIRMADA' : 'TENDENCIA_ALTA_30M';
+    } else if (emaTrend30m === 'BAIXA' && (adx30m.trend === 'BAIXA_FORTE' || adx30m.status !== 'OK' || (pi.ravi && pi.ravi >= 0.15))) {
+      marketRegime = adx30m.trend === 'BAIXA_FORTE' ? 'TENDENCIA_BAIXA_CONFIRMADA' : 'TENDENCIA_BAIXA_30M';
     }
 
     // 3. Avaliação da Estratégia
@@ -355,14 +355,14 @@ class DecisionEngine extends EventEmitter {
     let finalDecision = 'SEM_ENTRADA';
     let status = 'BLOQUEADO';
 
-    // Validação da Hierarquia Multitemporal (60M Tendência Direcional -> 5M Entrada)
+    // Validação da Hierarquia Multitemporal (30M Tendência Direcional -> 2M Entrada)
     let multitemporalDivergence = false;
-    if (candidateDirection === 'COMPRA' && emaTrend60m === 'BAIXA') {
+    if (candidateDirection === 'COMPRA' && emaTrend30m === 'BAIXA') {
       multitemporalDivergence = true;
-      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 60M (BAIXA) diverge da entrada de compra no 5M.');
-    } else if (candidateDirection === 'VENDA' && emaTrend60m === 'ALTA') {
+      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 30M (BAIXA) diverge da entrada de compra no 2M.');
+    } else if (candidateDirection === 'VENDA' && emaTrend30m === 'ALTA') {
       multitemporalDivergence = true;
-      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 60M (ALTA) diverge da entrada de venda no 5M.');
+      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 30M (ALTA) diverge da entrada de venda no 2M.');
     }
 
     // Alinhamento estrito com EMA9/21 no 5M: proibe comprar em queda (EMA9 < EMA21) ou vender em alta (EMA9 > EMA21)
@@ -379,7 +379,7 @@ class DecisionEngine extends EventEmitter {
     if (candidateDirection !== 'SEM_ENTRADA') {
       if (marketRegime === 'CONSOLIDACAO_LATERAL') {
         lateralMarketVeto = 'VETO_MERCADO_LATERAL: Mercado em CONSOLIDACAO_LATERAL no 60M — entradas bloqueadas até tendência definida.';
-      } else if (platformIndicators && memActiveRegime === 'CONSOLIDACAO_LATERAL' && adx60m.trend !== 'ALTA_FORTE' && adx60m.trend !== 'BAIXA_FORTE') {
+      } else if (platformIndicators && memActiveRegime === 'CONSOLIDACAO_LATERAL' && adx30m.trend !== 'ALTA_FORTE' && adx30m.trend !== 'BAIXA_FORTE') {
         lateralMarketVeto = 'VETO_MERCADO_LATERAL: Mercado em CONSOLIDACAO_LATERAL (5M/60M sem força direcional) — entradas bloqueadas.';
       }
     }
@@ -548,12 +548,12 @@ class DecisionEngine extends EventEmitter {
       isApproved = true;
       status = 'APROVADO';
       finalDecision = candidateDirection === 'COMPRA' ? 'BUY_MARKET' : 'SELL_MARKET';
-      reasons.push(`Hipótese operacional validada: Confluência multitemporal (60M/5M) alinhada e probabilidade calibrada de ${probEval.calibratedProbability}% >= ${effectiveThreshold}%.`);
+      reasons.push(`Hipótese operacional validada: Confluência multitemporal (30M/2M) alinhada e probabilidade calibrada de ${probEval.calibratedProbability}% >= ${effectiveThreshold}%.`);
       if (domFavorableConfirmation) reasons.push(domFavorableConfirmation);
     }
 
     // 6. Estruturação Formal da Hipótese Operacional
-    const context60m = { regime: marketRegime, adx: adx60m.adx || '--', trend: emaTrend60m };
+    const context30m = { regime: marketRegime, adx: adx30m.adx || '--', trend: emaTrend30m };
     const hypothesis = {
       opportunityId: `hyp-${Date.now()}-${this.evalCounter}`,
       timestamp: new Date().toISOString(),
@@ -567,8 +567,9 @@ class DecisionEngine extends EventEmitter {
       isAuthorized: isApproved,
       status,
       marketRegime,
-      context60m,
-      context15m: context60m,
+      context30m,
+      context60m: context30m,
+      context15m: context30m,
       signal5m: { setup: 'MATRIZ_5M', score: technicalConfluenceScore, ema: emaTrend5m, rsi: rsi9 },
       trigger2m: { trigger: 'DESATIVADO_5M_DIRETO', flow: emaTrend5m, divergence: multitemporalDivergence },
       indicatorsUsed,
