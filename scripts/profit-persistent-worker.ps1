@@ -233,6 +233,8 @@ public class ProfitPersistentReader {
             IntPtr vapHwnd = IntPtr.Zero;
             IntPtr bookMapHwnd = IntPtr.Zero;
             var powerList = new List<Tuple<int, IntPtr, string>>();
+            var peerPowerList = new List<Tuple<int, IntPtr, string>>();
+            string peerAssetTarget = string.Equals(targetAsset, "WIN", StringComparison.OrdinalIgnoreCase) ? "WDO" : "WIN";
             var chartFallbacks = new List<Tuple<long, IntPtr, string>>();
             var domFallbacks = new List<IntPtr>();
             var ttCandidates = new List<Tuple<int, IntPtr>>();
@@ -281,11 +283,13 @@ public class ProfitPersistentReader {
                     bookMapHwnd = ch;
                     bookMapTitle = ttl;
                 } else if (cls == "TPowerMetersForm") {
+                    RECT pr;
+                    int px = 0;
+                    if (GetWindowRect(ch, out pr)) px = pr.Left;
                     if (MatchesAsset(ttl, targetAsset)) {
-                        RECT pr;
-                        int px = 0;
-                        if (GetWindowRect(ch, out pr)) px = pr.Left;
                         powerList.Add(Tuple.Create(px, ch, ttl));
+                    } else if (MatchesAsset(ttl, peerAssetTarget)) {
+                        peerPowerList.Add(Tuple.Create(px, ch, ttl));
                     }
                 }
                 return true;
@@ -501,6 +505,38 @@ public class ProfitPersistentReader {
                 }
             }
             info["leftBarColors"] = leftBarColors;
+
+            // Captura silenciosa apenas dos Medidores de Agressao/Pressao do ativo par (ex: WDO para correlacao inversa do WIN)
+            peerPowerList.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            string pmPeer0Path = System.IO.Path.Combine(outDir, "pw_power_peer_0.png");
+            string pmPeer1Path = System.IO.Path.Combine(outDir, "pw_power_peer_1.png");
+            try { if (System.IO.File.Exists(pmPeer0Path)) System.IO.File.Delete(pmPeer0Path); } catch {}
+            try { if (System.IO.File.Exists(pmPeer1Path)) System.IO.File.Delete(pmPeer1Path); } catch {}
+            var peerBarColors = new List<string>();
+            for (int pi = 0; pi < peerPowerList.Count && pi < 2; pi++) {
+                using (Bitmap pmSrc = CaptureWindowBitmap(peerPowerList[pi].Item2)) {
+                    if (pmSrc == null) continue;
+                    int pw = pmSrc.Width;
+                    int ph = pmSrc.Height;
+                    if (pw > 40 && ph > 60) {
+                        int sx = Math.Max(8, (int)(pw * 0.12));
+                        foreach (double ry in new double[] { 0.42, 0.72 }) {
+                            int sy = Math.Min(ph - 4, Math.Max(0, (int)(ph * ry)));
+                            Color c = pmSrc.GetPixel(sx, sy);
+                            peerBarColors.Add(c.G > (c.R + 15) ? "BUY" : (c.R > (c.G + 15) ? "SELL" : "NEUTRAL"));
+                        }
+                    }
+                    using (Bitmap pm2x = new Bitmap(pw * 2, ph * 2, PixelFormat.Format32bppArgb)) {
+                        using (Graphics gp = Graphics.FromImage(pm2x)) {
+                            gp.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            gp.DrawImage(pmSrc, new Rectangle(0, 0, pw * 2, ph * 2), new Rectangle(0, 0, pw, ph), GraphicsUnit.Pixel);
+                        }
+                        pm2x.Save(pi == 0 ? pmPeer0Path : pmPeer1Path, ImageFormat.Png);
+                    }
+                }
+            }
+            info["peerBarColors"] = peerBarColors;
+            info["peerPowerCount"] = peerPowerList.Count;
         });
         th.SetApartmentState(ApartmentState.STA);
         th.Start();
@@ -636,6 +672,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $pmLines     = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_2x.png")
     $pmLeftLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_left_3x.png")
     $pmRightLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_right_3x.png")
+    $pmPeer0Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_0.png")
+    $pmPeer1Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_1.png")
 
     $chartTitle = [string]$mdiInfo["chartTitle"]
     $lines = @() + $hdrLines + $legBwLines + $legRawLines + $boletaOcr.lines + $domOcr.lines + $domTopLines
@@ -1106,6 +1144,50 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         pressureSellPct = $pressSellPct
     }
 
+    # Medidores de Agressao/Pressao do ativo par (WDO quando operando WIN) para correlacao inversa sem trocar grafico
+    $peerAllLines = @($pmPeer0Lines) + @($pmPeer1Lines)
+    $peerColors = @($mdiInfo["peerBarColors"])
+    $pLeftBuy = 0.0; $pLeftSell = 0.0; $pLi = 0
+    $pRightMeters = @(); $pAggRow = $null; $pPressRow = $null
+    foreach ($pLine in $peerAllLines) {
+        $rmPct = [regex]::Match($pLine, "([0-9]{1,2})\s*%[^\d%]*([0-9]{1,2})\s*%")
+        $rmSingle = if (-not $rmPct.Success -and ($pLine -match "(?i)Agress|Quant|Ofert")) { [regex]::Match($pLine, "([0-9]{1,2})\s*%") } else { $null }
+        if ($rmPct.Success -or ($null -ne $rmSingle -and $rmSingle.Success)) {
+            $bp = if ($rmPct.Success) { [double]$rmPct.Groups[1].Value } else { [double]$rmSingle.Groups[1].Value }
+            $sp = if ($rmPct.Success) { [double]$rmPct.Groups[2].Value } else { [Math]::Round(100.0 - $bp, 1) }
+            $mObj = @{ line = $pLine; buyPct = $bp; sellPct = $sp }
+            $pRightMeters += $mObj
+            if ($pLine -match "(?i)Agress") { $pAggRow = $mObj }
+            elseif ($pLine -match "(?i)Quant|Ofert" -and $null -eq $pPressRow) { $pPressRow = $mObj }
+        } elseif ($pLine -match "(?i)Ac.mulo|Saldo|Di.rio") {
+            $lNums = & $extractPowerNums $pLine
+            if ($lNums.Count -ge 1) {
+                $mag = $lNums[0]
+                $sideColor = if ($pLi -lt $peerColors.Count) { [string]$peerColors[$pLi] } else { if ($pLine -match "Di.rio") { "SELL" } else { "BUY" } }
+                if ($sideColor -eq "BUY") { $pLeftBuy += $mag }
+                elseif ($sideColor -eq "SELL") { $pLeftSell += $mag }
+                elseif ($pLi -eq 0) { $pLeftBuy = $mag }
+                else { $pLeftSell = $mag }
+                $pLi++
+            }
+        }
+    }
+    $pLeftTot = $pLeftBuy + $pLeftSell
+    $pLeftBuyPct = if ($pLeftTot -gt 0) { [Math]::Round(($pLeftBuy / $pLeftTot) * 100.0, 1) } else { 0.0 }
+    $pLeftSellPct = if ($pLeftTot -gt 0) { [Math]::Round(100.0 - $pLeftBuyPct, 1) } else { 0.0 }
+    $pAggBuy = if ($null -ne $pAggRow -and $pAggRow.buyPct -gt 0) { $pAggRow.buyPct } elseif ($pRightMeters.Count -ge 1) { $pRightMeters[0].buyPct } elseif ($pLeftTot -gt 0) { $pLeftBuyPct } else { 0.0 }
+    $pAggSell = if ($null -ne $pAggRow -and $pAggRow.sellPct -gt 0) { $pAggRow.sellPct } elseif ($pRightMeters.Count -ge 1) { $pRightMeters[0].sellPct } elseif ($pLeftTot -gt 0) { $pLeftSellPct } else { 0.0 }
+    $pPressBuy = if ($null -ne $pPressRow -and $pPressRow.buyPct -gt 0) { $pPressRow.buyPct } elseif ($pRightMeters.Count -ge 1) { $pRightMeters[0].buyPct } else { $pAggBuy }
+    $pPressSell = if ($pPressBuy -gt 0) { [Math]::Round(100.0 - $pPressBuy, 1) } else { $pAggSell }
+    $peerPowerMetersObj = @{
+        available = ($pLeftTot -gt 0 -or $pRightMeters.Count -gt 0)
+        count = [int]$mdiInfo["peerPowerCount"]
+        aggressionBuyPct = $pAggBuy
+        aggressionSellPct = $pAggSell
+        pressureBuyPct = $pPressBuy
+        pressureSellPct = $pPressSell
+    }
+
     $domTotalDepthAll = $totalBidDepth + $totalAskDepth
     $bookImbalancePct = if ($domTotalDepthAll -gt 0) { [Math]::Round(($totalBidDepth / $domTotalDepthAll) * 100.0, 1) } else { 50.0 }
     $superDomSummaryObj = @{
@@ -1288,6 +1370,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             candleDeltaSaldo = $trDeltaSaldo
             powerMeterValues = $pmVals
             powerMeters = $powerMetersObj
+            peerPowerMeters = $peerPowerMetersObj
             superDomSummary = $superDomSummaryObj
             orderFlow = @{
                 domAvailable = ($domBids.Count -gt 0 -and $domAsks.Count -gt 0)

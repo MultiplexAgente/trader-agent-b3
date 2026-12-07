@@ -62,7 +62,7 @@ class TradingEngine extends EventEmitter {
     this.livePlatformIndicators = null;
     this.dualAssets = ['WIN', 'WDO'];
     this.dualAssetCursor = 0;
-    this.dualAssetMode = true;
+    this.dualAssetMode = false; // Foco 100% no WIN (WDO lido apenas nos Medidores de Agressão/Pressão p/ correlação inversa)
     this.executionInFlight = false;
     this.lastOrderDispatchAt = 0;
     this.lastOrderDispatchByAsset = { WIN: 0, WDO: 0 };
@@ -344,6 +344,27 @@ class TradingEngine extends EventEmitter {
       }
       const res = await liveMarketFeed.poll(targetAsset);
       const snap = liveMarketFeed.lastSnapshot;
+      const peerPm = snap && snap.marketData && snap.marketData.peerPowerMeters;
+      if (this.ativo === 'WIN' && peerPm && peerPm.available) {
+        const aggBuy = Number(peerPm.aggressionBuyPct || 0);
+        const aggSell = Number(peerPm.aggressionSellPct || 0);
+        const pressBuy = Number(peerPm.pressureBuyPct || 0);
+        const pressSell = Number(peerPm.pressureSellPct || 0);
+        const hasPm = (aggBuy > 0 || aggSell > 0) && (pressBuy > 0 || pressSell > 0);
+        const flowDir = hasPm
+          ? ((aggBuy > 50 && pressBuy > 50) ? 'ALTA' : ((aggSell > 50 && pressSell > 50) ? 'BAIXA' : 'NEUTRO'))
+          : null;
+        this.lastWdoTrend = {
+          trend5m: flowDir || 'NEUTRO',
+          trend60m: flowDir || 'NEUTRO',
+          flowDir,
+          aggBuy,
+          aggSell,
+          pressBuy,
+          pressSell,
+          updatedAt: Date.now()
+        };
+      }
 
       this.lastEnvironmentValidation = environmentManager.validate(snap);
       if (this.lastEnvStatusLogged !== 'AGNOSTICO') {
