@@ -603,10 +603,12 @@ class LiveMarketFeed extends EventEmitter {
 
     const pm = ind.powerMeters || {};
     const leftM = pm.leftMeter || {};
-    const powerMeterBuyPct = Number(pm.aggressionBuyPct || 0);
-    const powerMeterSellPct = Number(pm.aggressionSellPct || (powerMeterBuyPct > 0 ? Math.round((100 - powerMeterBuyPct) * 10) / 10 : 0));
-    const powerMeterPressureBuyPct = Number(pm.pressureBuyPct || 0);
-    const powerMeterPressureSellPct = Number(pm.pressureSellPct || (powerMeterPressureBuyPct > 0 ? Math.round((100 - powerMeterPressureBuyPct) * 10) / 10 : 0));
+    const hasPmAgg = (Number(pm.aggressionBuyPct || 0) + Number(pm.aggressionSellPct || 0)) > 0;
+    const hasPmPress = (Number(pm.pressureBuyPct || 0) + Number(pm.pressureSellPct || 0)) > 0;
+    const powerMeterBuyPct = hasPmAgg ? Number(pm.aggressionBuyPct || 0) : 0;
+    const powerMeterSellPct = hasPmAgg ? Math.round((100 - powerMeterBuyPct) * 10) / 10 : 0;
+    const powerMeterPressureBuyPct = hasPmPress ? Number(pm.pressureBuyPct || 0) : 0;
+    const powerMeterPressureSellPct = hasPmPress ? Math.round((100 - powerMeterPressureBuyPct) * 10) / 10 : 0;
     const powerMeterLeftBuyVol = Number(leftM.buyVol || 0);
     const powerMeterLeftSellVol = Number(leftM.sellVol || 0);
 
@@ -625,12 +627,25 @@ class LiveMarketFeed extends EventEmitter {
       powerMeterLeftSellVol
     });
 
-    for (const k of ['domBidDepth', 'domAskDepth', 'domBookImbalancePct', 'domSessionBuyPct', 'domSessionSellPct', 'powerMeterBuyPct', 'powerMeterSellPct', 'powerMeterPressureBuyPct', 'powerMeterPressureSellPct', 'powerMeterLeftBuyVol', 'powerMeterLeftSellVol']) {
+    for (const k of ['domBidDepth', 'domAskDepth', 'domBookImbalancePct', 'domSessionBuyPct', 'domSessionSellPct', 'powerMeterLeftBuyVol', 'powerMeterLeftSellVol']) {
       if (typeof ind[k] === 'number' && ind[k] > 0) {
         this.cachedIndicators[k] = { v: ind[k], ts: now };
       } else if (this.cachedIndicators[k] && (now - this.cachedIndicators[k].ts) <= 15000) {
         ind[k] = this.cachedIndicators[k].v;
       }
+    }
+    // Cache em par (buy + sell sempre somam 100%, nunca mistura 100% de um tick com 48% de outro)
+    if (hasPmAgg) {
+      this.cachedIndicators.powerMeterAggPair = { buy: powerMeterBuyPct, sell: powerMeterSellPct, ts: now };
+    } else if (this.cachedIndicators.powerMeterAggPair && (now - this.cachedIndicators.powerMeterAggPair.ts) <= 15000) {
+      ind.powerMeterBuyPct = this.cachedIndicators.powerMeterAggPair.buy;
+      ind.powerMeterSellPct = this.cachedIndicators.powerMeterAggPair.sell;
+    }
+    if (hasPmPress) {
+      this.cachedIndicators.powerMeterPressPair = { buy: powerMeterPressureBuyPct, sell: powerMeterPressureSellPct, ts: now };
+    } else if (this.cachedIndicators.powerMeterPressPair && (now - this.cachedIndicators.powerMeterPressPair.ts) <= 15000) {
+      ind.powerMeterPressureBuyPct = this.cachedIndicators.powerMeterPressPair.buy;
+      ind.powerMeterPressureSellPct = this.cachedIndicators.powerMeterPressPair.sell;
     }
 
     // Análise institucional completa do SuperDOM (níveis L1–L10, paredes de liquidez e desequilíbrio ponderado)

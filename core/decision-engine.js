@@ -424,7 +424,17 @@ class DecisionEngine extends EventEmitter {
     }
 
     let domPressureVeto = null;
-    if (candidateDirection !== 'SEM_ENTRADA' && (Number(pi.domBidDepth) + Number(pi.domAskDepth)) > 0 && Number(pi.powerMeterBuyPct) > 0) {
+    const hasOwnPm = (Number(pi.powerMeterBuyPct || 0) + Number(pi.powerMeterSellPct || 0)) > 0;
+    if (candidateDirection !== 'SEM_ENTRADA' && hasOwnPm) {
+      const pmBuy = Number(pi.powerMeterBuyPct || 0);
+      const pmSell = Number(pi.powerMeterSellPct || 0);
+      if (candidateDirection === 'COMPRA' && pmBuy < 50) {
+        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Compra no ${ativo} bloqueada — barra de agressão do próprio ${ativo} está vendedora (Compra ${pmBuy}% / Venda ${pmSell}%).`;
+      } else if (candidateDirection === 'VENDA' && pmBuy > 50) {
+        domPressureVeto = `VETO_SUPERDOM_PRESSAO: Venda no ${ativo} bloqueada — barra de agressão do próprio ${ativo} está compradora (Compra ${pmBuy}% / Venda ${pmSell}%).`;
+      }
+    }
+    if (!domPressureVeto && candidateDirection !== 'SEM_ENTRADA' && (Number(pi.domBidDepth) + Number(pi.domAskDepth)) > 0 && Number(pi.powerMeterBuyPct) > 0) {
       const imb = Number(pi.domBookImbalancePct);
       const pmBuy = Number(pi.powerMeterBuyPct);
       if (candidateDirection === 'COMPRA' && imb <= 35 && pmBuy <= 40) {
