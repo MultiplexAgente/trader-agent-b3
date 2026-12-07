@@ -471,7 +471,7 @@ public class ProfitPersistentReader {
                     if (pmSrc == null) continue;
                     int pw = pmSrc.Width;
                     int ph = pmSrc.Height;
-                    bool isRight = pTitle.IndexOf("Press", StringComparison.OrdinalIgnoreCase) >= 0 || (pi > 0 && powerList.Count >= 2);
+                    bool isRight = (pi > 0);
                     if (!isRight || pi == 0) {
                         using (Bitmap pm2x = new Bitmap(pw * 2, ph * 2, PixelFormat.Format32bppArgb)) {
                             using (Graphics gp = Graphics.FromImage(pm2x)) {
@@ -489,7 +489,7 @@ public class ProfitPersistentReader {
                             }
                         }
                     }
-                    int cropY = Math.Max(0, (int)(ph * 0.27));
+                    int cropY = Math.Max(0, (int)(ph * 0.18));
                     int cropH = Math.Max(16, ph - cropY);
                     using (Bitmap pm3x = new Bitmap(pw * 3, cropH * 3, PixelFormat.Format32bppArgb)) {
                         using (Graphics gp3 = Graphics.FromImage(pm3x)) {
@@ -1026,64 +1026,67 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         return ,$nums
     }
 
+    $allPmLines = @($pmLeftLines) + @($pmRightLines) + @($pmLines)
     $leftColors = @($mdiInfo["leftBarColors"])
     $leftBuyVol = 0.0
     $leftSellVol = 0.0
     $leftBars = @()
+    $rightMeters = @()
+    $aggRow = $null
+    $pressRow = $null
     $li = 0
-    foreach ($lLine in $pmLeftLines) {
-        $lNums = & $extractPowerNums $lLine
-        if ($lNums.Count -ge 1) {
-            $mag = $lNums[0]
-            $sideColor = if ($li -lt $leftColors.Count) { [string]$leftColors[$li] } else { if ($lLine -match "Di.rio") { "SELL" } else { "BUY" } }
-            $leftBars += @{ line = $lLine; magnitude = $mag; side = $sideColor; isDaily = [bool]($lLine -match "Di.rio") }
-            if ($sideColor -eq "BUY") { $leftBuyVol += $mag }
-            elseif ($sideColor -eq "SELL") { $leftSellVol += $mag }
-            elseif ($li -eq 0) { $leftBuyVol = $mag }
-            else { $leftSellVol = $mag }
-            $li++
+    foreach ($pLine in $allPmLines) {
+        $rmPct = [regex]::Match($pLine, "([0-9]{1,2})\s*%[^\d%]*([0-9]{1,2})\s*%")
+        $rmSingle = if (-not $rmPct.Success -and ($pLine -match "(?i)Agress|Quant|Ofert")) { [regex]::Match($pLine, "([0-9]{1,2})\s*%") } else { $null }
+        if ($rmPct.Success -or ($null -ne $rmSingle -and $rmSingle.Success)) {
+            $rNums = & $extractPowerNums $pLine
+            $bv = if ($rNums.Count -ge 2) { $rNums[0] } elseif ($rNums.Count -eq 1) { $rNums[0] } else { 0.0 }
+            $sv = if ($rNums.Count -ge 2) { $rNums[$rNums.Count - 1] } else { 0.0 }
+            $bp = if ($rmPct.Success) { [double]$rmPct.Groups[1].Value } else { [double]$rmSingle.Groups[1].Value }
+            $sp = if ($rmPct.Success) { [double]$rmPct.Groups[2].Value } else { [Math]::Round(100.0 - $bp, 1) }
+            $mObj = @{
+                line = $pLine
+                buyVol = $bv
+                buyPct = $bp
+                sellPct = $sp
+                sellVol = $sv
+            }
+            $rightMeters += $mObj
+            if ($pLine -match "(?i)Agress") { $aggRow = $mObj }
+            elseif ($pLine -match "(?i)Quant|Ofert" -and $null -eq $pressRow) { $pressRow = $mObj }
+        } elseif ($pLine -match "(?i)Ac.mulo|Saldo|Di.rio") {
+            $lNums = & $extractPowerNums $pLine
+            if ($lNums.Count -ge 1) {
+                $mag = $lNums[0]
+                $sideColor = if ($li -lt $leftColors.Count) { [string]$leftColors[$li] } else { if ($pLine -match "Di.rio") { "SELL" } else { "BUY" } }
+                $leftBars += @{ line = $pLine; magnitude = $mag; side = $sideColor; isDaily = [bool]($pLine -match "Di.rio") }
+                if ($sideColor -eq "BUY") { $leftBuyVol += $mag }
+                elseif ($sideColor -eq "SELL") { $leftSellVol += $mag }
+                elseif ($li -eq 0) { $leftBuyVol = $mag }
+                else { $leftSellVol = $mag }
+                $li++
+            }
         }
     }
     $leftTotal = $leftBuyVol + $leftSellVol
     $leftBuyPct = if ($leftTotal -gt 0) { [Math]::Round(($leftBuyVol / $leftTotal) * 100.0, 1) } else { 0.0 }
     $leftSellPct = if ($leftTotal -gt 0) { [Math]::Round(100.0 - $leftBuyPct, 1) } else { 0.0 }
 
-    $rightMeters = @()
-    foreach ($rLine in $pmRightLines) {
-        $rNums = & $extractPowerNums $rLine
-        $rmPct = [regex]::Match($rLine, "([0-9]{1,2})\s*%[^\d%]*([0-9]{1,2})\s*%")
-        if ($rNums.Count -ge 2) {
-            $bv = $rNums[0]
-            $sv = $rNums[$rNums.Count - 1]
-            $totP = $bv + $sv
-            $bp = if ($rmPct.Success) { [double]$rmPct.Groups[1].Value } elseif ($totP -gt 0) { [Math]::Round(($bv / $totP) * 100.0, 1) } else { 50.0 }
-            $sp = if ($rmPct.Success) { [double]$rmPct.Groups[2].Value } else { [Math]::Round(100.0 - $bp, 1) }
-            $rightMeters += @{
-                buyVol = $bv
-                buyPct = $bp
-                sellPct = $sp
-                sellVol = $sv
-            }
-        } elseif ($rmPct.Success) {
-            $rightMeters += @{
-                buyVol = 0.0
-                buyPct = [double]$rmPct.Groups[1].Value
-                sellPct = [double]$rmPct.Groups[2].Value
-                sellVol = 0.0
-            }
-        }
-    }
-
-    if ($domBuyPct -eq 0 -and $rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) {
+    if ($domBuyPct -eq 0 -and $null -ne $aggRow -and $aggRow.buyPct -gt 0) {
+        $domBuyPct = $aggRow.buyPct
+        $domSellPct = $aggRow.sellPct
+        if ($aggRow.buyVol -gt 0) { $domSessionBuyContracts = $aggRow.buyVol }
+        if ($aggRow.sellVol -gt 0) { $domSessionSellContracts = $aggRow.sellVol }
+    } elseif ($domBuyPct -eq 0 -and $rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) {
         $domBuyPct = $rightMeters[0].buyPct
         $domSellPct = $rightMeters[0].sellPct
         if ($rightMeters[0].buyVol -gt 0) { $domSessionBuyContracts = $rightMeters[0].buyVol }
         if ($rightMeters[0].sellVol -gt 0) { $domSessionSellContracts = $rightMeters[0].sellVol }
     }
 
-    $aggBuyPct = if ($rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) { $rightMeters[0].buyPct } elseif ($leftBuyPct -gt 0) { $leftBuyPct } else { 0.0 }
-    $aggSellPct = if ($rightMeters.Count -ge 1 -and $rightMeters[0].sellPct -gt 0) { $rightMeters[0].sellPct } elseif ($leftBuyPct -gt 0) { $leftSellPct } else { 0.0 }
-    $pressBuyPct = if ($rightMeters.Count -ge 2) { $rightMeters[$rightMeters.Count - 1].buyPct } elseif ($rightMeters.Count -ge 1) { $rightMeters[0].buyPct } else { $aggBuyPct }
+    $aggBuyPct = if ($null -ne $aggRow -and $aggRow.buyPct -gt 0) { $aggRow.buyPct } elseif ($rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) { $rightMeters[0].buyPct } elseif ($leftBuyPct -gt 0) { $leftBuyPct } else { 0.0 }
+    $aggSellPct = if ($null -ne $aggRow -and $aggRow.sellPct -gt 0) { $aggRow.sellPct } elseif ($rightMeters.Count -ge 1 -and $rightMeters[0].sellPct -gt 0) { $rightMeters[0].sellPct } elseif ($leftBuyPct -gt 0) { $leftSellPct } else { 0.0 }
+    $pressBuyPct = if ($null -ne $pressRow -and $pressRow.buyPct -gt 0) { $pressRow.buyPct } elseif ($rightMeters.Count -ge 2) { $rightMeters[0].buyPct } elseif ($rightMeters.Count -ge 1) { $rightMeters[0].buyPct } else { $aggBuyPct }
     $pressSellPct = if ($pressBuyPct -gt 0) { [Math]::Round(100.0 - $pressBuyPct, 1) } else { $aggSellPct }
 
     $powerMetersObj = @{

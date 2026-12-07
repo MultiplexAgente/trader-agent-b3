@@ -373,8 +373,8 @@ class DecisionEngine extends EventEmitter {
       ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Venda bloqueada — EMA9 > EMA21 no 5M (fluxo comprador no curto prazo).';
     }
 
-    // Correlação inversa simétrica WIN <-> WDO usando barras de Agressão e Pressão do par oposto:
-    // bloqueia entrada se o par oposto estiver na MESMA direção (libera se oposto ou NEUTRO)
+    // Correlação inversa estrita e simétrica WIN <-> WDO usando barras de Agressão e Pressão do par oposto:
+    // ÚLTIMA checagem antes de abrir posição: COMPRA exige par em BAIXA/VENDEDOR; VENDA exige par em ALTA/COMPRADOR.
     let inverseCorrStatus = null;
     let inverseCorrReason = null;
     const peerAsset = ativo === 'WDO' ? 'WIN' : (ativo === 'WIN' ? 'WDO' : null);
@@ -389,12 +389,12 @@ class DecisionEngine extends EventEmitter {
       const pmDetail = hasFlowDir
         ? ` [Barras ${peerAsset}: Agressão ${peerCtx.aggBuy}%/${peerCtx.aggSell}% | Pressão ${peerCtx.pressBuy}%/${peerCtx.pressSell}%]`
         : '';
-      if (candidateDirection === 'COMPRA' && peerDir === 'ALTA') {
+      if (candidateDirection === 'COMPRA' && peerDir !== 'BAIXA') {
         inverseCorrStatus = `VETO_CORRELACAO_INVERSA_${peerAsset}`;
-        inverseCorrReason = `${inverseCorrStatus}: Compra no ${ativo} bloqueada — ${peerAsset} está em ALTA/COMPRADOR${pmDetail}.`;
-      } else if (candidateDirection === 'VENDA' && peerDir === 'BAIXA') {
+        inverseCorrReason = `${inverseCorrStatus}: Compra no ${ativo} bloqueada — ${peerAsset} está em ${peerDir} (exige correlação inversa: ${peerAsset} em BAIXA/VENDEDOR)${pmDetail}.`;
+      } else if (candidateDirection === 'VENDA' && peerDir !== 'ALTA') {
         inverseCorrStatus = `VETO_CORRELACAO_INVERSA_${peerAsset}`;
-        inverseCorrReason = `${inverseCorrStatus}: Venda no ${ativo} bloqueada — ${peerAsset} está em BAIXA/VENDEDOR${pmDetail}.`;
+        inverseCorrReason = `${inverseCorrStatus}: Venda no ${ativo} bloqueada — ${peerAsset} está em ${peerDir} (exige correlação inversa: ${peerAsset} em ALTA/COMPRADOR)${pmDetail}.`;
       }
     }
 
@@ -462,9 +462,6 @@ class DecisionEngine extends EventEmitter {
     } else if (ema5mDivergence) {
       status = 'VETO_CONTRA_MEDIA_5M';
       reasons.push(ema5mDivergence);
-    } else if (inverseCorrStatus) {
-      status = inverseCorrStatus;
-      reasons.push(inverseCorrReason);
     } else if (microstructureVeto) {
       status = 'VETO_MICROESTRUTURA_EVENTO';
       reasons.push(microstructureVeto);
@@ -486,6 +483,10 @@ class DecisionEngine extends EventEmitter {
     } else if (missingData.length >= 3) {
       status = 'DADOS_INSUFICIENTES';
       reasons.push(`Confiança degradada por excesso de dados ausentes (${missingData.join(', ')}).`);
+    } else if (inverseCorrStatus) {
+      // Última checagem obrigatória antes de autorizar abertura de posição
+      status = inverseCorrStatus;
+      reasons.push(inverseCorrReason);
     } else {
       isApproved = true;
       status = 'APROVADO';
