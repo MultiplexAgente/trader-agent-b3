@@ -713,14 +713,14 @@ class ContextualTechnicalAnalyzer {
       };
     }
 
-    // Resampling (apenas 60M para tendência direcional e 5M para entrada)
+    // Resampling (apenas 60M para tendência direcional e 2M para entrada)
     const statisticalEngine = require('./statistical-engine');
     const candles60m = statisticalEngine.resampleCandles(base1mCandles, 60);
-    const candles5m = statisticalEngine.resampleCandles(base1mCandles, 5);
+    const candles5m = statisticalEngine.resampleCandles(base1mCandles, 2);
 
-    // 1. Leitura individual em cada tempo gráfico (60M e 5M)
+    // 1. Leitura individual em cada tempo gráfico (60M e 2M)
     const readings60m = this.interpretIndicators(candles60m, ativo, 60);
-    const readings5m = this.interpretIndicators(candles5m, ativo, 5);
+    const readings5m = this.interpretIndicators(candles5m, ativo, 2);
 
     // Quando operando ao vivo, sincroniza os indicadores reais visíveis na tela de 5M do ProfitPro
     const pi = marketFeed && marketFeed.platformIndicators ? marketFeed.platformIndicators : null;

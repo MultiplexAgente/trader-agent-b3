@@ -152,9 +152,9 @@ class DecisionEngine extends EventEmitter {
     const strategyManager = require('./strategy-manager');
     const probabilityFilterManager = require('./probability-filter-manager');
 
-    // 1. Resampling e Leitura Multitemporal (60M Tendência Direcional + 5M Entrada)
+    // 1. Resampling e Leitura Multitemporal (60M Tendência Direcional + 2M Entrada)
     const candles60m = statisticalEngine.resampleCandles(base1mCandles, 60);
-    const candles5m  = statisticalEngine.resampleCandles(base1mCandles, 5);
+    const candles5m  = statisticalEngine.resampleCandles(base1mCandles, 2);
 
     const closes60m = candles60m.map(c => c.close);
     const closes5m  = candles5m.map(c => c.close);
