@@ -373,6 +373,45 @@ class DecisionEngine extends EventEmitter {
       ema5mDivergence = 'VETO_CONTRA_MEDIA_5M: Venda bloqueada — EMA9 > EMA21 no 5M (fluxo comprador no curto prazo).';
     }
 
+    // 1. Veto de Mercado Lateral (CONSOLIDACAO_LATERAL)
+    let lateralMarketVeto = null;
+    const memActiveRegime = agentLearningMemory.state ? agentLearningMemory.state.activeRegime : null;
+    if (candidateDirection !== 'SEM_ENTRADA') {
+      if (marketRegime === 'CONSOLIDACAO_LATERAL') {
+        lateralMarketVeto = 'VETO_MERCADO_LATERAL: Mercado em CONSOLIDACAO_LATERAL no 60M — entradas bloqueadas até tendência definida.';
+      } else if (platformIndicators && memActiveRegime === 'CONSOLIDACAO_LATERAL' && adx60m.trend !== 'ALTA_FORTE' && adx60m.trend !== 'BAIXA_FORTE') {
+        lateralMarketVeto = 'VETO_MERCADO_LATERAL: Mercado em CONSOLIDACAO_LATERAL (5M/60M sem força direcional) — entradas bloqueadas.';
+      }
+    }
+
+    // 2. Trava Anti-Fundo / Anti-Topo (exige entrada próxima da EMA9 e sem exaustão de IFR/RSI)
+    let exhaustionVeto = null;
+    const ema9Ref = Number(pi.ema9) > 0
+      ? Number(pi.ema9)
+      : (closes5m.length >= 9 ? technicalMatrix.calculateEMA(closes5m, 9) : 0);
+    const maxStretchPts = ativo === 'WDO' ? 8 : 150;
+    if (candidateDirection === 'VENDA') {
+      if (rsi9 > 0 && rsi9 <= 32) {
+        exhaustionVeto = `VETO_ESTICADO_EXAUSTAO: Venda bloqueada — IFR(9) sobrevendido (${rsi9} <= 32), alto risco de repique no fundo.`;
+      } else if (ema9Ref > 0 && currentPrice > 0 && (ema9Ref - currentPrice) > maxStretchPts) {
+        exhaustionVeto = `VETO_ESTICADO_EXAUSTAO: Venda bloqueada — preço esticado ${Math.round(ema9Ref - currentPrice)} pts abaixo da EMA9 (${Math.round(ema9Ref)}); aguardar pullback.`;
+      }
+    } else if (candidateDirection === 'COMPRA') {
+      if (rsi9 >= 68) {
+        exhaustionVeto = `VETO_ESTICADO_EXAUSTAO: Compra bloqueada — IFR(9) sobrecomprado (${rsi9} >= 68), alto risco de correção no topo.`;
+      } else if (ema9Ref > 0 && currentPrice > 0 && (currentPrice - ema9Ref) > maxStretchPts) {
+        exhaustionVeto = `VETO_ESTICADO_EXAUSTAO: Compra bloqueada — preço esticado ${Math.round(currentPrice - ema9Ref)} pts acima da EMA9 (${Math.round(ema9Ref)}); aguardar pullback.`;
+      }
+    }
+
+    // 3. Veto de divergência de fluxo/agressão do candle
+    let deltaDivergenceVeto = null;
+    if (candidateDirection === 'VENDA' && aggressionRatio >= 55) {
+      deltaDivergenceVeto = `VETO_DELTA_DIVERGENTE: Venda bloqueada — agressão/delta do fluxo está compradora (${aggressionRatio.toFixed(1)}% >= 55%).`;
+    } else if (candidateDirection === 'COMPRA' && aggressionRatio <= 45) {
+      deltaDivergenceVeto = `VETO_DELTA_DIVERGENTE: Compra bloqueada — agressão/delta do fluxo está vendedora (${(100 - aggressionRatio).toFixed(1)}% venda).`;
+    }
+
     // Correlação inversa estrita e simétrica WIN <-> WDO usando barras de Agressão e Pressão do par oposto:
     // ÚLTIMA checagem antes de abrir posição: COMPRA exige par em BAIXA/VENDEDOR; VENDA exige par em ALTA/COMPRADOR.
     let inverseCorrStatus = null;
@@ -472,6 +511,15 @@ class DecisionEngine extends EventEmitter {
     } else if (ema5mDivergence) {
       status = 'VETO_CONTRA_MEDIA_5M';
       reasons.push(ema5mDivergence);
+    } else if (lateralMarketVeto) {
+      status = 'VETO_MERCADO_LATERAL';
+      reasons.push(lateralMarketVeto);
+    } else if (exhaustionVeto) {
+      status = 'VETO_ESTICADO_EXAUSTAO';
+      reasons.push(exhaustionVeto);
+    } else if (deltaDivergenceVeto) {
+      status = 'VETO_DELTA_DIVERGENTE';
+      reasons.push(deltaDivergenceVeto);
     } else if (microstructureVeto) {
       status = 'VETO_MICROESTRUTURA_EVENTO';
       reasons.push(microstructureVeto);
