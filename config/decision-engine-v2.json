@@ -1,0 +1,28 @@
+{
+  "enabled": false,
+  "shadowMode": true,
+  "stochRsiScale": "0-1",
+  "minConfluenceScore": 75,
+  "regimeHysteresisCycles": 3,
+  "weights": {
+    "structureVwap": 25,
+    "ema9Ema21": 20,
+    "cumulativeDelta": 20,
+    "financialVolume": 15,
+    "vwapBands": 10,
+    "stochRsi": 10
+  },
+  "extensionLimits": {
+    "maxEma21DistAtr": 1.5,
+    "maxVwapDistAtr": 2.0,
+    "maxEma21DistPtsWin": 350
+  },
+  "riskAndExpectancy": {
+    "minSampleSize": 15,
+    "minExpectancyPts": 5,
+    "defaultCostsPts": 5,
+    "minRiskReward": 1.2,
+    "minStopPtsWin": 100,
+    "maxStopPtsWin": 300
+  }
+}
