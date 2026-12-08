@@ -152,7 +152,7 @@ class DecisionEngine extends EventEmitter {
     const strategyManager = require('./strategy-manager');
     const probabilityFilterManager = require('./probability-filter-manager');
 
-    // 1. Resampling e Leitura Multitemporal (30M Tendência Direcional + 2M Entrada)
+    // 1. Resampling e Leitura Multitemporal (30M Tendência Direcional + 5M Entrada)
     const candles30m = statisticalEngine.resampleCandles(base1mCandles, 30);
     const candles5m  = statisticalEngine.resampleCandles(base1mCandles, 2);
 
@@ -355,14 +355,14 @@ class DecisionEngine extends EventEmitter {
     let finalDecision = 'SEM_ENTRADA';
     let status = 'BLOQUEADO';
 
-    // Validação da Hierarquia Multitemporal (30M Tendência Direcional -> 2M Entrada)
+    // Validação da Hierarquia Multitemporal (30M Tendência Direcional -> 5M Entrada)
     let multitemporalDivergence = false;
     if (candidateDirection === 'COMPRA' && emaTrend30m === 'BAIXA') {
       multitemporalDivergence = true;
-      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 30M (BAIXA) diverge da entrada de compra no 2M.');
+      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 30M (BAIXA) diverge da entrada de compra no 5M.');
     } else if (candidateDirection === 'VENDA' && emaTrend30m === 'ALTA') {
       multitemporalDivergence = true;
-      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 30M (ALTA) diverge da entrada de venda no 2M.');
+      reasons.push('BLOQUEIO_HIERARQUIA: Tendência direcional 30M (ALTA) diverge da entrada de venda no 5M.');
     }
 
     // Alinhamento estrito com EMA9/21 no 5M: proibe comprar em queda (EMA9 < EMA21) ou vender em alta (EMA9 > EMA21)
@@ -548,7 +548,7 @@ class DecisionEngine extends EventEmitter {
       isApproved = true;
       status = 'APROVADO';
       finalDecision = candidateDirection === 'COMPRA' ? 'BUY_MARKET' : 'SELL_MARKET';
-      reasons.push(`Hipótese operacional validada: Confluência multitemporal (30M/2M) alinhada e probabilidade calibrada de ${probEval.calibratedProbability}% >= ${effectiveThreshold}%.`);
+      reasons.push(`Hipótese operacional validada: Confluência multitemporal (30M/5M) alinhada e probabilidade calibrada de ${probEval.calibratedProbability}% >= ${effectiveThreshold}%.`);
       if (domFavorableConfirmation) reasons.push(domFavorableConfirmation);
     }
 
