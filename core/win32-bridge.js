@@ -220,15 +220,16 @@ class Win32Bridge {
         using System.Runtime.InteropServices;
         public class WinClick {
           [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+          [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
           [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
           [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
           [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, int dwExtraInfo);
           public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
         }
 "@
-      $proc = Get-Process | Where-Object { ($_.ProcessName -match "Profit|Nelogica|Toro" -or $_.MainWindowTitle -match "Profit|Toro|WIN|WDO|Nelogica") -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-      if (-not $proc) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
-      $hwnd = $proc.MainWindowHandle
+      $proc = Get-Process | Where-Object { ($_.ProcessName -match "Profit|Nelogica|Toro" -or $_.MainWindowTitle -match "Profit|Toro|WIN|WDO|Nelogica|BMF") -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+      $hwnd = if ($proc) { $proc.MainWindowHandle } else { [WinClick]::GetForegroundWindow() }
+      if (-not $hwnd -or $hwnd -eq [IntPtr]::Zero) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
       [WinClick]::SetForegroundWindow($hwnd) | Out-Null
       Start-Sleep -Milliseconds 150
       $rect = New-Object WinClick+RECT
