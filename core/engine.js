@@ -656,14 +656,11 @@ class TradingEngine extends EventEmitter {
             this.log('CONNECT_CHAT_EXECUTADO', `Ordem executada via Visualizar -> ${clickRes.clicked} (${signal.reason})`, 'SUCCESS');
           } else {
             this.log('CONNECT_CHAT_FALLBACK', `Visualizar não clicado (${clickRes && clickRes.error}); enviando via boleta...`, 'WARNING');
-            await executionRouter.executeOrder({
-              ativo: 'WIN',
-              side: signal.action,
-              contracts: this.contracts || 1,
-              price: signal.price || this.currentPrice,
-              environment: environmentManager.getSelectedEnvironment(),
-              strategyId: 'CONNECT_CHAT_ANALISTA'
-            });
+            if (signal.action === 'BUY') {
+              await win32Bridge.sendBuyMarket('WIN', this.contracts || 1);
+            } else {
+              await win32Bridge.sendSellMarket('WIN', this.contracts || 1);
+            }
           }
         } catch (err) {
           this.log('CONNECT_CHAT_ERRO', `Falha ao executar sinal Connect: ${err.message}`, 'ERROR');

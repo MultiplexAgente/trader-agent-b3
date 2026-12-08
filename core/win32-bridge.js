@@ -226,7 +226,7 @@ class Win32Bridge {
           public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
         }
 "@
-      $proc = Get-Process | Where-Object { $_.MainWindowTitle -match "Profit|Toro" -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+      $proc = Get-Process | Where-Object { ($_.ProcessName -match "Profit|Nelogica|Toro" -or $_.MainWindowTitle -match "Profit|Toro|WIN|WDO|Nelogica") -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
       if (-not $proc) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
       $hwnd = $proc.MainWindowHandle
       [WinClick]::SetForegroundWindow($hwnd) | Out-Null
