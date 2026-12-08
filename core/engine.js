@@ -644,7 +644,7 @@ class TradingEngine extends EventEmitter {
 
     // MODO CONNECT CHAT: cancela análises próprias e executa apenas sinais WIN do chat Connect
     if (process.env.CONNECT_CHAT_MODE !== 'false') {
-      const ocrText = (liveSnap && (liveSnap.rawOcrText || liveSnap.ocrText || (liveSnap.platformState && liveSnap.platformState.rawText))) || '';
+      const ocrText = (liveSnap && (liveSnap.rawText || liveSnap.rawOcrText || liveSnap.ocrText || (liveSnap.platformState && liveSnap.platformState.rawText))) || '';
       const signal = connectChatWatcher.parseSignal(ocrText);
       if (signal && (signal.action === 'BUY' || signal.action === 'SELL')) {
         this.log('CONNECT_CHAT_SINAL', signal.reason, 'SUCCESS');
