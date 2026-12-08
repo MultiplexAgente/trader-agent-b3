@@ -41,7 +41,8 @@ class ConnectChatWatcher {
     const side = sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL';
     const orderType = sideMatch[2].toUpperCase();
 
-    const priceMatch = ocrText.match(/Pre[çc]o\s*R?\$?\s*([\d.]+)/i);
+    const priceMatch = ocrText.match(/Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i)
+      || ocrText.match(/R\$\s*(1\d{2}\.\d{3})/i);
     const price = priceMatch ? this.parsePrice(priceMatch[1]) : null;
     if (!price) return null;
 
