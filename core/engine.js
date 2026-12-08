@@ -657,9 +657,9 @@ class TradingEngine extends EventEmitter {
           } else {
             this.log('CONNECT_CHAT_FALLBACK', `Visualizar não clicado (${clickRes && clickRes.error}); enviando via boleta...`, 'WARNING');
             if (signal.action === 'BUY') {
-              await win32Bridge.sendBuyMarket('WIN', this.contracts || 1);
+              await win32Bridge.sendBuyMarket(signal.ativo || 'WIN', this.contracts || 1);
             } else {
-              await win32Bridge.sendSellMarket('WIN', this.contracts || 1);
+              await win32Bridge.sendSellMarket(signal.ativo || 'WIN', this.contracts || 1);
             }
           }
         } catch (err) {

@@ -9,27 +9,33 @@ class ConnectChatWatcher {
     this.executedKeys = new Set();
   }
 
-  parsePrice(raw) {
+  parsePrice(raw, ativo = 'WIN') {
     if (!raw) return null;
     const cleaned = String(raw).replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
     const num = parseFloat(cleaned);
-    if (!Number.isFinite(num) || num < 50000 || num > 300000) return null;
+    if (!Number.isFinite(num)) return null;
+    if (ativo === 'WDO') {
+      if (num < 1000 || num > 15000) return null;
+      return Math.round(num * 10) / 10;
+    }
+    if (num < 50000 || num > 300000) return null;
     return Math.round(num);
   }
 
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    // Ignorar se o card visível estiver marcado como Expirado
-    const hasWinCard = /WIN[A-Z]\d{2}/i.test(ocrText);
-    if (!hasWinCard) return null;
+    const winMatch = ocrText.match(/WIN[A-Z]\d{2}/i);
+    const wdoMatch = ocrText.match(/WDO[A-Z]\d{2}/i);
+    if (!winMatch && !wdoMatch) return null;
+    const ativo = wdoMatch && !winMatch ? 'WDO' : (winMatch ? 'WIN' : 'WDO');
 
     // Detectar encerramento
-    if (/Encerramento\s+WIN[A-Z]\d{2}/i.test(ocrText)) {
-      const closeKey = `CLOSE_${ocrText.match(/(\d{2}:\d{2})/)?.[1] || 'NOW'}`;
+    if (new RegExp(`Encerramento\\s+${ativo}[A-Z]\\d{2}`, 'i').test(ocrText)) {
+      const closeKey = `CLOSE_${ativo}_${ocrText.match(/(\d{2}:\d{2})/)?.[1] || 'NOW'}`;
       if (!this.executedKeys.has(closeKey)) {
         this.executedKeys.add(closeKey);
-        return { action: 'CLOSE', ativo: 'WIN', reason: 'Encerramento WIN detectado no chat Connect' };
+        return { action: 'CLOSE', ativo, reason: `Encerramento ${ativo} detectado no chat Connect` };
       }
     }
 
@@ -41,21 +47,27 @@ class ConnectChatWatcher {
     const side = sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL';
     const orderType = sideMatch[2].toUpperCase();
 
-    const priceMatch = ocrText.match(/Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i)
-      || ocrText.match(/R\$\s*(1\d{2}\.\d{3})/i);
-    const price = priceMatch ? this.parsePrice(priceMatch[1]) : null;
+    const priceRegex = ativo === 'WDO'
+      ? /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(\d\.\d{3}(?:,\d+)?)/i
+      : /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i;
+    const fallbackRegex = ativo === 'WDO'
+      ? /R\$\s*(\d\.\d{3}(?:,\d+)?)/i
+      : /R\$\s*(1\d{2}\.\d{3})/i;
+
+    const priceMatch = ocrText.match(priceRegex) || ocrText.match(fallbackRegex);
+    const price = priceMatch ? this.parsePrice(priceMatch[1], ativo) : null;
     if (!price) return null;
 
-    const key = `${side}_${orderType}_${price}`;
+    const key = `${ativo}_${side}_${orderType}_${price}`;
     if (this.executedKeys.has(key)) return null;
     this.executedKeys.add(key);
 
     return {
       action: side,
-      ativo: 'WIN',
+      ativo,
       orderType,
       price,
-      reason: `Sinal Connect (${side} ${orderType} WIN @ ${price})`
+      reason: `Sinal Connect (${side} ${orderType} ${ativo} @ ${price})`
     };
   }
 }
