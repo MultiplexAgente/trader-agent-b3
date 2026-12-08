@@ -2,7 +2,7 @@
   "enabled": true,
   "shadowMode": true,
   "stochRsiScale": "0-1",
-  "minConfluenceScore": 75,
+  "minConfluenceScore": 55,
   "regimeHysteresisCycles": 3,
   "weights": {
     "structureVwap": 25,
