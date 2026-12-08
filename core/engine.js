@@ -606,7 +606,7 @@ class TradingEngine extends EventEmitter {
     }
     const curAssetLock = this.platformOpenByAsset && this.platformOpenByAsset[this.ativo];
     const isCurAssetLocked = Boolean(curAssetLock && curAssetLock.open);
-    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || this.lastPlatformFlatConfirmed === false || isCurAssetLocked)) {
+    if (this.isLiveData() && (this.lastPlatformHasOpenPosition || isCurAssetLocked)) {
       const blockReason = isCurAssetLocked
         ? `Já existe ordem/posição aberta no ProfitPro em ${this.ativo} (aguardando 3 confirmações zeradas) — apenas 1 ordem por vez em ${this.ativo}.`
         : (this.lastPlatformHasOpenPosition
