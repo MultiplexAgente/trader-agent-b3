@@ -211,6 +211,83 @@ class Win32Bridge {
       lastAction: this.lastAction
     };
   }
+  async clickConnectVisualizarAndExecute() {
+    const { execFile } = require('child_process');
+    const psScript = `
+      Add-Type -AssemblyName System.Drawing
+      Add-Type @"
+        using System;
+        using System.Runtime.InteropServices;
+        public class WinClick {
+          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+          [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+          [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+          [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, int dwExtraInfo);
+          public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+        }
+"@
+      $proc = Get-Process | Where-Object { $_.MainWindowTitle -match "Profit|Toro" -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+      if (-not $proc) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
+      $hwnd = $proc.MainWindowHandle
+      [WinClick]::SetForegroundWindow($hwnd) | Out-Null
+      Start-Sleep -Milliseconds 150
+      $rect = New-Object WinClick+RECT
+      [WinClick]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
+      $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
+
+      Add-Type -AssemblyName System.Runtime.WindowsRuntime
+      $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
+      $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
+      $ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+
+      function Find-OcrWord($rx, $minX, $maxX) {
+        $bmp = New-Object System.Drawing.Bitmap($w, $h)
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bmp.Size)
+        $g.Dispose()
+        $ms = New-Object System.IO.MemoryStream
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+        $ms.Position = 0
+        $ras = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
+        $dec = [Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($ras).GetAwaiter().GetResult()
+        $sb = $dec.GetSoftwareBitmapAsync().GetAwaiter().GetResult()
+        $res = $ocrEngine.RecognizeAsync($sb).GetAwaiter().GetResult()
+        $ms.Dispose()
+        foreach ($line in $res.Lines) {
+          if ($line.Text -match $rx) {
+            $first = $line.Words[0].BoundingRect
+            $last = $line.Words[$line.Words.Count - 1].BoundingRect
+            $cx = [int](($first.X + $last.X + $last.Width) / 2)
+            $cy = [int]($first.Y + $first.Height / 2)
+            if ($cx -ge $minX -and $cx -le $maxX) {
+              return @{ x = $rect.Left + $cx; y = $rect.Top + $cy; text = $line.Text }
+            }
+          }
+        }
+        return $null
+      }
+
+      $vis = Find-OcrWord "(?i)Visualizar" 0 ([int]($w * 0.40))
+      if (-not $vis) { Write-Output '{"success":false,"error":"VISUALIZAR_NOT_FOUND"}'; exit }
+      [WinClick]::SetCursorPos($vis.x, $vis.y) | Out-Null
+      [WinClick]::mouse_event(0x02, 0, 0, 0, 0); [WinClick]::mouse_event(0x04, 0, 0, 0, 0)
+      Start-Sleep -Milliseconds 650
+
+      $btn = Find-OcrWord "(?i)(Compra|Venda)\s*(Stop|Limite|Mercado)" ([int]($w * 0.30)) ([int]($w * 0.80))
+      if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
+      [WinClick]::SetCursorPos($btn.x, $btn.y) | Out-Null
+      [WinClick]::mouse_event(0x02, 0, 0, 0, 0); [WinClick]::mouse_event(0x04, 0, 0, 0, 0)
+      Write-Output (@{ success = $true; clicked = $btn.text } | ConvertTo-Json -Compress)
+    `;
+    return new Promise((resolve) => {
+      execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript], { timeout: 10000 }, (err, stdout) => {
+        if (err) return resolve({ success: false, error: err.message });
+        try { resolve(JSON.parse(String(stdout).trim().split('\n').pop())); }
+        catch (_) { resolve({ success: false, error: String(stdout).trim() }); }
+      });
+    });
+  }
 }
 
 module.exports = new Win32Bridge();

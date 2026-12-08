@@ -649,14 +649,20 @@ class TradingEngine extends EventEmitter {
       if (signal && (signal.action === 'BUY' || signal.action === 'SELL')) {
         this.log('CONNECT_CHAT_SINAL', signal.reason, 'SUCCESS');
         try {
-          await executionRouter.executeOrder({
-            ativo: 'WIN',
-            side: signal.action,
-            contracts: this.contracts || 1,
-            price: signal.price || this.currentPrice,
-            environment: environmentManager.getSelectedEnvironment(),
-            strategyId: 'CONNECT_CHAT_ANALISTA'
-          });
+          const clickRes = await win32Bridge.clickConnectVisualizarAndExecute();
+          if (clickRes && clickRes.success) {
+            this.log('CONNECT_CHAT_EXECUTADO', `Ordem executada via Visualizar -> ${clickRes.clicked} (${signal.reason})`, 'SUCCESS');
+          } else {
+            this.log('CONNECT_CHAT_FALLBACK', `Visualizar não clicado (${clickRes && clickRes.error}); enviando via boleta...`, 'WARNING');
+            await executionRouter.executeOrder({
+              ativo: 'WIN',
+              side: signal.action,
+              contracts: this.contracts || 1,
+              price: signal.price || this.currentPrice,
+              environment: environmentManager.getSelectedEnvironment(),
+              strategyId: 'CONNECT_CHAT_ANALISTA'
+            });
+          }
         } catch (err) {
           this.log('CONNECT_CHAT_ERRO', `Falha ao executar sinal Connect: ${err.message}`, 'ERROR');
         }
