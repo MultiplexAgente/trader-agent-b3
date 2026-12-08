@@ -28,6 +28,7 @@ const riskManager = require('./risk-manager');
 const probabilityFilterManager = require('./probability-filter-manager');
 const agentLearningMemory = require('./agent-learning-memory');
 const decisionEngine = require('./decision-engine');
+const shadowModeObserver = require('./shadow-mode-observer');
 const capacityScaler = require('./capacity-scaler');
 const safetyWatchdog = require('./safety-watchdog');
 const environmentManager = require('./environment-manager');
@@ -641,7 +642,7 @@ class TradingEngine extends EventEmitter {
       : null;
 
     // 5. Formulação e Registro da Hipótese Operacional Pré-Entrada (Decision Engine)
-    const hypothesis = decisionEngine.evaluateOpportunity({
+    const engineSnapshot = {
       ativo: this.ativo,
       currentPrice: this.currentPrice,
       base1mCandles: this.simulatedCandles,
@@ -652,7 +653,9 @@ class TradingEngine extends EventEmitter {
       platformClock,
       winTrendContext: this.isLiveData() ? this.lastWinTrend : null,
       wdoTrendContext: this.isLiveData() ? this.lastWdoTrend : null
-    });
+    };
+    const hypothesis = decisionEngine.evaluateOpportunity(engineSnapshot);
+    try { shadowModeObserver.observe(engineSnapshot, hypothesis); } catch (_) {}
 
     if ((this.ativo === 'WIN' || this.ativo === 'WDO') && hypothesis) {
       const pi = this.livePlatformIndicators || {};

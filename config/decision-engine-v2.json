@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "shadowMode": true,
   "stochRsiScale": "0-1",
   "minConfluenceScore": 75,

@@ -248,27 +248,36 @@ class DecisionEngineV2 {
     return { blocked: false, extensionRisk: 'LOW', reason: null };
   }
 
-  // 6. EXPECTANCY FILTER
-  evaluateExpectancy(probStats) {
+  // 6. EXPECTANCY FILTER (usa probStats OOS quando disponível, ou cálculo probabilístico pelos indicadores)
+  evaluateExpectancy(probStats, activeScore = 0) {
     const cfg = this.config.riskAndExpectancy;
-    if (!probStats || (probStats.sampleSize_N || 0) < cfg.minSampleSize) {
+    const hasCalibratedStats = probStats && (probStats.sampleSize_N || 0) >= cfg.minSampleSize;
+    const pWin = hasCalibratedStats
+      ? Number(probStats.calibratedProbability) / 100
+      : (activeScore > 0 ? Math.min(0.72, 0.40 + (activeScore / 100) * 0.28) : 0);
+
+    if (pWin <= 0) {
       return {
         approved: false,
         status: 'UNCALIBRATED',
+        probabilityPct: 0,
         evPts: null,
         reason: 'EXPECTANCY_UNCALIBRATED'
       };
     }
-    const pWin = Number(probStats.calibratedProbability) / 100;
+
     const pLoss = 1 - pWin;
-    const avgWin = Number(probStats.avgWinPts || 200);
-    const avgLoss = Number(probStats.avgLossPts || 150);
+    const avgWin = Number((probStats && probStats.avgWinPts) || 200);
+    const avgLoss = Number((probStats && probStats.avgLossPts) || 150);
     const costs = Number(cfg.defaultCostsPts || 5);
     const evPts = (pWin * avgWin) - (pLoss * avgLoss) - costs;
 
     return {
       approved: evPts >= cfg.minExpectancyPts,
-      status: evPts >= cfg.minExpectancyPts ? 'POSITIVE_EV' : 'NEGATIVE_EV',
+      status: hasCalibratedStats
+        ? (evPts >= cfg.minExpectancyPts ? 'POSITIVE_EV' : 'NEGATIVE_EV')
+        : (evPts >= cfg.minExpectancyPts ? 'INDICATOR_PROB_POSITIVE_EV' : 'INDICATOR_PROB_NEGATIVE_EV'),
+      probabilityPct: Number((pWin * 100).toFixed(1)),
       evPts: Number(evPts.toFixed(2)),
       reason: evPts >= cfg.minExpectancyPts ? null : `EXPECTANCY_NEGATIVE (${evPts.toFixed(2)} pts)`
     };
@@ -296,8 +305,9 @@ class DecisionEngineV2 {
     const regimeInfo = this.classifyMarketRegime(input);
     const setupInfo = this.detectSetup(input, regimeInfo.regime);
     const scores = this.calculateConfluenceScores(input);
+    const activeScore = setupInfo.side === 'BUY' ? scores.buyScore : (setupInfo.side === 'SELL' ? scores.sellScore : 0);
     const ext = this.evaluateExtensionFilter(input, setupInfo);
-    const exp = this.evaluateExpectancy(input.probStats);
+    const exp = this.evaluateExpectancy(input.probStats, activeScore);
 
     if (regimeInfo.regime === 'UNKNOWN' || regimeInfo.regime === 'RANGE') {
       blockReasons.push(`REGIME_${regimeInfo.regime}_NO_TREND`);
@@ -305,7 +315,6 @@ class DecisionEngineV2 {
     if (setupInfo.setup === 'NONE') {
       blockReasons.push('NO_VALID_SETUP');
     }
-    const activeScore = setupInfo.side === 'BUY' ? scores.buyScore : (setupInfo.side === 'SELL' ? scores.sellScore : 0);
     if (activeScore < (this.config.minConfluenceScore || 75)) {
       blockReasons.push(`${setupInfo.side}_SCORE_BELOW_THRESHOLD`);
     }
@@ -325,6 +334,7 @@ class DecisionEngineV2 {
       sellScore: scores.sellScore,
       extensionRisk: ext.extensionRisk,
       expectancyStatus: exp.status,
+      probabilityPct: exp.probabilityPct,
       evPts: exp.evPts,
       blockReasons,
       timestamp: new Date().toISOString()

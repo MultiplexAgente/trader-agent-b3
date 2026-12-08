@@ -151,10 +151,33 @@ class DecisionEngine extends EventEmitter {
     const statisticalEngine = require('./statistical-engine');
     const strategyManager = require('./strategy-manager');
     const probabilityFilterManager = require('./probability-filter-manager');
+    const decisionEngineV2 = require('./decision-engine-v2');
+
+    // Motor V2 ativo (quando enabled: true em config/decision-engine-v2.json ou DECISION_ENGINE_V2_ENABLED=true)
+    if (decisionEngineV2.isEnabled()) {
+      const v2 = decisionEngineV2.evaluate(params);
+      if (v2.decision === 'NO_TRADE') {
+        return {
+          id: `hyp-v2-${Date.now()}`,
+          timestamp: v2.timestamp,
+          ativo,
+          direction: 'SEM_ENTRADA',
+          side: 'NONE',
+          status: v2.blockReasons[0] || 'VETO_V2',
+          approved: false,
+          isAuthorized: false,
+          reasons: v2.blockReasons,
+          technicalConfluenceScore: Math.max(v2.buyScore || 0, v2.sellScore || 0),
+          marketRegime: v2.regime,
+          strategyName: v2.setup,
+          v2Result: v2
+        };
+      }
+    }
 
     // 1. Resampling e Leitura Multitemporal (30M Tendência Direcional + 5M Entrada)
     const candles30m = statisticalEngine.resampleCandles(base1mCandles, 30);
-    const candles5m  = statisticalEngine.resampleCandles(base1mCandles, 2);
+    const candles5m  = statisticalEngine.resampleCandles(base1mCandles, 5);
 
     const closes30m = candles30m.map(c => c.close);
     const closes5m  = candles5m.map(c => c.close);
