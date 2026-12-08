@@ -50,8 +50,8 @@ class TradingEngine extends EventEmitter {
     this.isRunning = false;
     this.isProcessingCycle = false;
     this.replaySpeed = 1; // 1X, 2X, 3X, 5X, 10X
-    this.baseCycleIntervalMs = 2500; // 2.5s base em 1X
-    this.cycleIntervalMs = 2500;
+    this.baseCycleIntervalMs = process.env.CONNECT_CHAT_MODE !== 'false' ? 500 : 2500; // 0.5s no modo Connect Chat
+    this.cycleIntervalMs = this.baseCycleIntervalMs;
     this.timerHandle = null;
 
     // Lote definido pelo usuário (persistido em environmentManager, padrão 1 contrato)
