@@ -462,16 +462,6 @@ class DecisionEngine extends EventEmitter {
       }
     }
 
-    // Gatilho institucional UBS: só entra a favor do fluxo direcional da UBS (quando detectado no Times & Trades)
-    let ubsFlowVeto = null;
-    if (candidateDirection !== 'SEM_ENTRADA' && pi.ubsFlowDirection && pi.ubsFlowDirection !== 'NEUTRAL') {
-      if (candidateDirection === 'VENDA' && pi.ubsFlowDirection === 'BUY') {
-        ubsFlowVeto = `VETO_FLUXO_UBS: Venda bloqueada — UBS está com fluxo COMPRADOR (+${pi.ubsQtyBalance || 0}c).`;
-      } else if (candidateDirection === 'COMPRA' && pi.ubsFlowDirection === 'SELL') {
-        ubsFlowVeto = `VETO_FLUXO_UBS: Compra bloqueada — UBS está com fluxo VENDEDOR (${pi.ubsQtyBalance || 0}c).`;
-      }
-    }
-
     let domPressureVeto = null;
     const hasOwnPm = (Number(pi.powerMeterBuyPct || 0) + Number(pi.powerMeterSellPct || 0)) > 0;
     if (candidateDirection !== 'SEM_ENTRADA' && hasOwnPm) {
@@ -535,9 +525,6 @@ class DecisionEngine extends EventEmitter {
     } else if (domPressureVeto) {
       status = 'VETO_SUPERDOM_PRESSAO';
       reasons.push(domPressureVeto);
-    } else if (ubsFlowVeto) {
-      status = 'VETO_FLUXO_UBS';
-      reasons.push(ubsFlowVeto);
     } else if (wallVetoStatus) {
       status = wallVetoStatus;
       reasons.push(wallVetoReason);
