@@ -230,8 +230,6 @@ class Win32Bridge {
       $proc = Get-Process | Where-Object { ($_.ProcessName -match "Profit|Nelogica|Toro" -or $_.MainWindowTitle -match "Profit|Toro|WIN|WDO|Nelogica|BMF") -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
       $hwnd = if ($proc) { $proc.MainWindowHandle } else { [WinClick]::GetForegroundWindow() }
       if (-not $hwnd -or $hwnd -eq [IntPtr]::Zero) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
-      [WinClick]::SetForegroundWindow($hwnd) | Out-Null
-      Start-Sleep -Milliseconds 150
       $rect = New-Object WinClick+RECT
       [WinClick]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
       $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
