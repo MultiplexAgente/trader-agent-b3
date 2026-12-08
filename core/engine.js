@@ -29,6 +29,7 @@ const probabilityFilterManager = require('./probability-filter-manager');
 const agentLearningMemory = require('./agent-learning-memory');
 const decisionEngine = require('./decision-engine');
 const shadowModeObserver = require('./shadow-mode-observer');
+const connectChatWatcher = require('./connect-chat-watcher');
 const capacityScaler = require('./capacity-scaler');
 const safetyWatchdog = require('./safety-watchdog');
 const environmentManager = require('./environment-manager');
@@ -640,6 +641,32 @@ class TradingEngine extends EventEmitter {
     const platformClock = (this.isLiveData() && liveSnap && liveSnap.platformState && liveSnap.platformState.replayClock)
       ? liveSnap.platformState.replayClock
       : null;
+
+    // MODO CONNECT CHAT: cancela análises próprias e executa apenas sinais WIN do chat Connect
+    if (process.env.CONNECT_CHAT_MODE !== 'false') {
+      const ocrText = (liveSnap && (liveSnap.rawOcrText || liveSnap.ocrText || (liveSnap.platformState && liveSnap.platformState.rawText))) || '';
+      const signal = connectChatWatcher.parseSignal(ocrText);
+      if (signal && (signal.action === 'BUY' || signal.action === 'SELL')) {
+        this.log('CONNECT_CHAT_SINAL', signal.reason, 'SUCCESS');
+        try {
+          await executionRouter.executeOrder({
+            ativo: 'WIN',
+            side: signal.action,
+            contracts: this.contracts || 1,
+            price: signal.price || this.currentPrice,
+            environment: environmentManager.getSelectedEnvironment(),
+            strategyId: 'CONNECT_CHAT_ANALISTA'
+          });
+        } catch (err) {
+          this.log('CONNECT_CHAT_ERRO', `Falha ao executar sinal Connect: ${err.message}`, 'ERROR');
+        }
+      } else if (signal && signal.action === 'CLOSE') {
+        this.log('CONNECT_CHAT_ENCERRAMENTO', signal.reason, 'INFO');
+      } else {
+        this.throttledLog('CONNECT_CHAT_AGUARDANDO', 'Monitorando chat Connect (Toro Trader) para novos sinais WIN dos analistas...', 'INFO');
+      }
+      return;
+    }
 
     // 5. Formulação e Registro da Hipótese Operacional Pré-Entrada (Decision Engine)
     const engineSnapshot = {
