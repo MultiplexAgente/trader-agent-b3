@@ -452,7 +452,9 @@ class TradingEngine extends EventEmitter {
         if (platState.hasOpenPosition) {
           this.orphanPlatformCount = (this.orphanPlatformCount || 0) + 1;
           if (this.orphanPlatformCount >= 3) {
-            safetyWatchdog.reconcilePosition(null, platState);
+            if (process.env.CONNECT_CHAT_MODE === 'false') {
+              safetyWatchdog.reconcilePosition(null, platState);
+            }
           }
         } else {
           this.orphanPlatformCount = 0;
