@@ -25,15 +25,16 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    const matches = [...ocrText.matchAll(/\b(WIN|WDO)[A-Z]\d{2}\b/gi)];
+    // Aceitar qualquer ativo enviado em card no chat Connect (WIN, WDO, BIT, ações, etc.)
+    const matches = [...ocrText.matchAll(/\b([A-Z]{3,5}\d{1,2})\s*-\s*(?:BMF|BOV|B3)\b|\b(WIN|WDO|BIT|IND|DOL)[A-Z]\d{2}\b/gi)];
     if (matches.length === 0) return null;
     const lastMatch = matches[matches.length - 1];
     const lastIdx = lastMatch.index;
     const cardText = ocrText.slice(lastIdx, lastIdx + 500);
-    const ativo = lastMatch[1].toUpperCase();
+    const ativo = (lastMatch[1] || lastMatch[0]).toUpperCase();
 
     // Detectar encerramento
-    if (new RegExp(`Encerramento\\s+${ativo}[A-Z]\\d{2}`, 'i').test(cardText)) {
+    if (new RegExp(`Encerramento\\s+${ativo}`, 'i').test(cardText)) {
       const closeKey = `CLOSE_${ativo}_${cardText.match(/(\d{2}:\d{2})/)?.[1] || 'NOW'}`;
       if (!this.executedKeys.has(closeKey)) {
         this.executedKeys.add(closeKey);
@@ -50,18 +51,12 @@ class ConnectChatWatcher {
     const side = sideMatch ? (sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL') : 'EXECUTE';
     const orderType = sideMatch ? sideMatch[2].toUpperCase() : 'CARD';
 
-    const priceRegex = ativo === 'WDO'
-      ? /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(\d\.\d{3}(?:,\d+)?)/i
-      : /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i;
-    const fallbackRegex = ativo === 'WDO'
-      ? /R\$\s*(\d\.\d{3}(?:,\d+)?)/i
-      : /R\$\s*(1\d{2}\.\d{3})/i;
+    const priceMatch = cardText.match(/Pre[çc]o[\s\S]{0,80}?R?\$?\s*([\d.,]+)/i)
+      || cardText.match(/R\$\s*([\d.,]+)/i);
+    const rawPrice = priceMatch ? priceMatch[1] : null;
+    if (!rawPrice) return null;
 
-    const priceMatch = cardText.match(priceRegex) || cardText.match(fallbackRegex);
-    const price = priceMatch ? this.parsePrice(priceMatch[1], ativo) : null;
-    if (!price) return null;
-
-    const key = `${ativo}_${side}_${orderType}_${price}`;
+    const key = `${ativo}_${side}_${orderType}_${rawPrice}`;
     if (this.executedKeys.has(key)) return null;
 
     return {
@@ -69,8 +64,8 @@ class ConnectChatWatcher {
       action: side,
       ativo,
       orderType,
-      price,
-      reason: `Sinal Connect (${side} ${orderType} ${ativo} @ ${price})`
+      price: rawPrice,
+      reason: `Sinal Connect (${side} ${orderType} ${ativo} @ ${rawPrice})`
     };
   }
 
