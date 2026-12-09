@@ -26,9 +26,8 @@ class ConnectChatWatcher {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
     const winMatch = ocrText.match(/WIN[A-Z]\d{2}/i);
-    const wdoMatch = ocrText.match(/WDO[A-Z]\d{2}/i);
-    if (!winMatch && !wdoMatch) return null;
-    const ativo = wdoMatch && !winMatch ? 'WDO' : (winMatch ? 'WIN' : 'WDO');
+    if (!winMatch) return null;
+    const ativo = 'WIN';
 
     // Detectar encerramento
     if (new RegExp(`Encerramento\\s+${ativo}[A-Z]\\d{2}`, 'i').test(ocrText)) {
