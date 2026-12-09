@@ -1410,7 +1410,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             }
         }
         rawLinesCount = $lines.Count
-        rawText = if ($rawText.Length -gt 6000) { $rawText.Substring(0, 6000) } else { $rawText }
+        rawText = if ($rawText.Length -gt 12000) { $rawText.Substring(0, 12000) } else { $rawText }
+        connectChatText = $rawText
     }
 
     return ($resObj | ConvertTo-Json -Depth 6 -Compress)
