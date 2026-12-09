@@ -25,12 +25,12 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    // Aceitar apenas o ÚLTIMO card real (com "- BMF") do chat, e SOMENTE se esse último card for WIN ou WDO
+    // Aceitar apenas o ÚLTIMO card real (com "- BMF") do chat, e SOMENTE se esse último card for WIN
     const allCardHeaders = [...ocrText.matchAll(/\b([A-Z]{3,5}\d{1,2})\s*[-–]\s*BMF\b/gi)];
     if (allCardHeaders.length === 0) return null;
     const lastHeader = allCardHeaders[allCardHeaders.length - 1];
     const lastSymbol = lastHeader[1].toUpperCase();
-    if (!/^(WIN|WDO)[A-Z]\d{2}$/.test(lastSymbol)) return null;
+    if (!/^WIN[A-Z]\d{2}$/.test(lastSymbol)) return null;
 
     const lastIdx = lastHeader.index;
     const cardText = ocrText.slice(lastIdx, lastIdx + 450);
