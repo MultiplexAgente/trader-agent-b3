@@ -25,13 +25,13 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    // Aceitar qualquer ativo enviado em card no chat Connect (WIN, WDO, BIT, ações, etc.)
-    const matches = [...ocrText.matchAll(/\b([A-Z]{3,5}\d{1,2})\s*-\s*(?:BMF|BOV|B3)\b|\b(WIN|WDO|BIT|IND|DOL)[A-Z]\d{2}\b/gi)];
+    // Aceitar apenas WIN e WDO no chat Connect (ignorar BIT e outros ativos)
+    const matches = [...ocrText.matchAll(/\b(WIN|WDO)[A-Z]\d{2}\b/gi)];
     if (matches.length === 0) return null;
     const lastMatch = matches[matches.length - 1];
     const lastIdx = lastMatch.index;
     const cardText = ocrText.slice(lastIdx, lastIdx + 500);
-    const ativo = (lastMatch[1] || lastMatch[0]).toUpperCase();
+    const ativo = lastMatch[1].toUpperCase();
 
     // Detectar encerramento
     if (new RegExp(`Encerramento\\s+${ativo}`, 'i').test(cardText)) {
