@@ -656,9 +656,10 @@ class TradingEngine extends EventEmitter {
         try {
           const clickRes = await win32Bridge.clickConnectVisualizarAndExecute();
           if (clickRes && clickRes.success) {
+            connectChatWatcher.markExecuted(signal.key);
             this.log('CONNECT_CHAT_EXECUTADO', `Ordem executada via Visualizar -> ${clickRes.clicked} (${signal.reason})`, 'SUCCESS');
           } else {
-            this.log('CONNECT_CHAT_ERRO', `Visualizar não clicado (${clickRes && clickRes.error}) para ${signal.reason}`, 'WARNING');
+            this.log('CONNECT_CHAT_ERRO', `Visualizar não clicado (${clickRes && clickRes.error}) para ${signal.reason} — tentará novamente`, 'WARNING');
           }
         } catch (err) {
           this.log('CONNECT_CHAT_ERRO', `Falha ao executar sinal Connect: ${err.message}`, 'ERROR');

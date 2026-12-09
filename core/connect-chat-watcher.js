@@ -63,15 +63,19 @@ class ConnectChatWatcher {
 
     const key = `${ativo}_${side}_${orderType}_${price}`;
     if (this.executedKeys.has(key)) return null;
-    this.executedKeys.add(key);
 
     return {
+      key,
       action: side,
       ativo,
       orderType,
       price,
       reason: `Sinal Connect (${side} ${orderType} ${ativo} @ ${price})`
     };
+  }
+
+  markExecuted(key) {
+    if (key) this.executedKeys.add(key);
   }
 }
 
