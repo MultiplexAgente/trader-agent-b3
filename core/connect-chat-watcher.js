@@ -25,13 +25,15 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    const winMatch = ocrText.match(/WIN[A-Z]\d{2}/i);
-    if (!winMatch) return null;
+    const winMatches = [...ocrText.matchAll(/WIN[A-Z]\d{2}/gi)];
+    if (winMatches.length === 0) return null;
+    const lastWinIdx = winMatches[winMatches.length - 1].index;
+    const cardText = ocrText.slice(lastWinIdx, lastWinIdx + 500);
     const ativo = 'WIN';
 
     // Detectar encerramento
-    if (new RegExp(`Encerramento\\s+${ativo}[A-Z]\\d{2}`, 'i').test(ocrText)) {
-      const closeKey = `CLOSE_${ativo}_${ocrText.match(/(\d{2}:\d{2})/)?.[1] || 'NOW'}`;
+    if (new RegExp(`Encerramento\\s+${ativo}[A-Z]\\d{2}`, 'i').test(cardText)) {
+      const closeKey = `CLOSE_${ativo}_${cardText.match(/(\d{2}:\d{2})/)?.[1] || 'NOW'}`;
       if (!this.executedKeys.has(closeKey)) {
         this.executedKeys.add(closeKey);
         return { action: 'CLOSE', ativo, reason: `Encerramento ${ativo} detectado no chat Connect` };
@@ -39,21 +41,17 @@ class ConnectChatWatcher {
     }
 
     // Detectar card de entrada (C STOP, V STOP, C LIMITE, V LIMITE, C MERCADO, V MERCADO)
-    const sideMatch = ocrText.match(/\b([CV])\s*(STOP|LIMITE|MERCADO)\b/i);
+    const sideMatch = cardText.match(/\b([CV])\s*(STOP|LIMITE|MERCADO)\b/i);
     if (!sideMatch) return null;
-    if (/Expirado/i.test(ocrText)) return null;
+    if (/Expirado/i.test(cardText)) return null;
 
     const side = sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL';
     const orderType = sideMatch[2].toUpperCase();
 
-    const priceRegex = ativo === 'WDO'
-      ? /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(\d\.\d{3}(?:,\d+)?)/i
-      : /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i;
-    const fallbackRegex = ativo === 'WDO'
-      ? /R\$\s*(\d\.\d{3}(?:,\d+)?)/i
-      : /R\$\s*(1\d{2}\.\d{3})/i;
+    const priceRegex = /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i;
+    const fallbackRegex = /R\$\s*(1\d{2}\.\d{3})/i;
 
-    const priceMatch = ocrText.match(priceRegex) || ocrText.match(fallbackRegex);
+    const priceMatch = cardText.match(priceRegex) || cardText.match(fallbackRegex);
     const price = priceMatch ? this.parsePrice(priceMatch[1], ativo) : null;
     if (!price) return null;
 
