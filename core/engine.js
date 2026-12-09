@@ -390,7 +390,7 @@ class TradingEngine extends EventEmitter {
         this.throttledLog('LATENCIA_ALTA', `Latência elevada na captura do Toro: ${res.latencyMs}ms.`, 'WARNING');
       }
 
-      if (res.asset !== this.ativo) {
+      if (process.env.CONNECT_CHAT_MODE === 'false' && res.asset !== this.ativo) {
         this.throttledLog('ATIVO_DIVERGENTE', `Gráfico da plataforma exibe ${res.asset}, mas o ativo configurado é ${this.ativo}. Ajuste o ativo ou o gráfico.`, 'WARNING');
         this.emit('waiting_observation', { reason: `ATIVO DIVERGENTE: Tela em ${res.asset} vs Agente em ${this.ativo}.` });
         return false;
