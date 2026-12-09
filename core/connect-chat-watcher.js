@@ -25,11 +25,12 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    const winMatches = [...ocrText.matchAll(/WIN[A-Z]\d{2}/gi)];
-    if (winMatches.length === 0) return null;
-    const lastWinIdx = winMatches[winMatches.length - 1].index;
-    const cardText = ocrText.slice(lastWinIdx, lastWinIdx + 500);
-    const ativo = 'WIN';
+    const matches = [...ocrText.matchAll(/\b(WIN|WDO)[A-Z]\d{2}\b/gi)];
+    if (matches.length === 0) return null;
+    const lastMatch = matches[matches.length - 1];
+    const lastIdx = lastMatch.index;
+    const cardText = ocrText.slice(lastIdx, lastIdx + 500);
+    const ativo = lastMatch[1].toUpperCase();
 
     // Detectar encerramento
     if (new RegExp(`Encerramento\\s+${ativo}[A-Z]\\d{2}`, 'i').test(cardText)) {
@@ -48,8 +49,12 @@ class ConnectChatWatcher {
     const side = sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL';
     const orderType = sideMatch[2].toUpperCase();
 
-    const priceRegex = /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i;
-    const fallbackRegex = /R\$\s*(1\d{2}\.\d{3})/i;
+    const priceRegex = ativo === 'WDO'
+      ? /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(\d\.\d{3}(?:,\d+)?)/i
+      : /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i;
+    const fallbackRegex = ativo === 'WDO'
+      ? /R\$\s*(\d\.\d{3}(?:,\d+)?)/i
+      : /R\$\s*(1\d{2}\.\d{3})/i;
 
     const priceMatch = cardText.match(priceRegex) || cardText.match(fallbackRegex);
     const price = priceMatch ? this.parsePrice(priceMatch[1], ativo) : null;
