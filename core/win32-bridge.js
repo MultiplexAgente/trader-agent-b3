@@ -221,14 +221,30 @@ class Win32Bridge {
         public class WinClick {
           [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
           [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+          public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+          [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+          [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder lpString, int nMaxCount);
+          [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
           [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
           [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
           [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, int dwExtraInfo);
           public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
         }
 "@
-      $proc = Get-Process | Where-Object { ($_.ProcessName -match "Profit|Nelogica|Toro" -or $_.MainWindowTitle -match "Profit|Toro|WIN|WDO|Nelogica|BMF") -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-      $hwnd = if ($proc) { $proc.MainWindowHandle } else { [WinClick]::GetForegroundWindow() }
+      $hwnd = [IntPtr]::Zero
+      [WinClick]::EnumWindows({
+        param($h, $lp)
+        if ([WinClick]::IsWindowVisible($h)) {
+          $sb = New-Object System.Text.StringBuilder 256
+          [WinClick]::GetWindowText($h, $sb, 256) | Out-Null
+          if ($sb.ToString() -match "Profit|Toro|WINZ|WDO") {
+            $script:foundHwnd = $h
+            return $false
+          }
+        }
+        return $true
+      }, [IntPtr]::Zero) | Out-Null
+      $hwnd = if ($script:foundHwnd) { $script:foundHwnd } else { [WinClick]::GetForegroundWindow() }
       if (-not $hwnd -or $hwnd -eq [IntPtr]::Zero) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
       $rect = New-Object WinClick+RECT
       [WinClick]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
