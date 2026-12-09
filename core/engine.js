@@ -379,9 +379,11 @@ class TradingEngine extends EventEmitter {
           this.throttledLog('RECONEXAO_WIN32', `Tentando reconectar janela do Toro após ${liveMarketFeed.consecutiveFailures} falhas de leitura...`, 'WARNING');
           try { await win32Bridge.scan(); } catch { /* tentativa silenciosa */ }
         }
-        this.throttledLog('FEED_AO_VIVO_INVALIDO', `Leitura ao vivo indisponível: ${res.reason}`, 'WARNING');
-        this.emit('waiting_observation', { reason: `FEED AO VIVO INDISPONÍVEL: ${res.reason}` });
-        return false;
+        if (process.env.CONNECT_CHAT_MODE === 'false') {
+          this.throttledLog('FEED_AO_VIVO_INVALIDO', `Leitura ao vivo indisponível: ${res.reason}`, 'WARNING');
+          this.emit('waiting_observation', { reason: `FEED AO VIVO INDISPONÍVEL: ${res.reason}` });
+          return false;
+        }
       }
 
       if (res.latencyMs > 5000) {
@@ -644,9 +646,10 @@ class TradingEngine extends EventEmitter {
       ? liveSnap.platformState.replayClock
       : null;
 
-    // MODO CONNECT CHAT: cancela análises próprias e executa apenas sinais WIN do chat Connect
+    // MODO CONNECT CHAT: cancela análises próprias e executa apenas sinais WIN/WDO do chat Connect
     if (process.env.CONNECT_CHAT_MODE !== 'false') {
-      const ocrText = (liveSnap && (liveSnap.connectChatText || liveSnap.rawText || liveSnap.rawOcrText || liveSnap.ocrText || (liveSnap.platformState && liveSnap.platformState.rawText))) || '';
+      const snapForChat = liveSnap || liveMarketFeed.lastSnapshot;
+      const ocrText = (snapForChat && (snapForChat.connectChatText || snapForChat.rawText || snapForChat.rawOcrText || snapForChat.ocrText || (snapForChat.platformState && snapForChat.platformState.rawText))) || '';
       const signal = connectChatWatcher.parseSignal(ocrText);
       if (signal && (signal.action === 'BUY' || signal.action === 'SELL')) {
         this.log('CONNECT_CHAT_SINAL', signal.reason, 'SUCCESS');
