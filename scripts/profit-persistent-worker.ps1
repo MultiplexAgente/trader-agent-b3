@@ -227,18 +227,26 @@ public class ProfitPersistentReader {
             // REGRA ESTRITA: Nao chama ShowWindow(SW_RESTORE) quando minimizado; reporta estado real e bloqueia captura de imagem
             if (isMin || mw < 400 || mh < 300) return;
 
-            // Captura do painel esquerdo do Connect Chat (36% da largura do ProfitPro)
+            // Captura do painel esquerdo do Connect Chat via CopyFromScreen (WebView2/CEF nao renderiza em PrintWindow)
             try {
-                using (Bitmap mainBmp = CaptureWindowBitmap(mainHwnd)) {
-                    if (mainBmp != null && mainBmp.Width > 300 && mainBmp.Height > 200) {
-                        int chatW = Math.Max(200, (int)(mainBmp.Width * 0.36));
-                        int chatH = mainBmp.Height;
-                        using (Bitmap chat2x = new Bitmap(chatW * 2, chatH * 2, PixelFormat.Format32bppArgb)) {
-                            using (Graphics gc = Graphics.FromImage(chat2x)) {
-                                gc.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                                gc.DrawImage(mainBmp, new Rectangle(0, 0, chatW * 2, chatH * 2), new Rectangle(0, 0, chatW, chatH), GraphicsUnit.Pixel);
+                RECT mr;
+                if (GetWindowRect(mainHwnd, out mr)) {
+                    int fullW = Math.Max(0, mr.Right - mr.Left);
+                    int fullH = Math.Max(0, mr.Bottom - mr.Top);
+                    if (fullW > 300 && fullH > 200) {
+                        int chatW = Math.Max(200, (int)(fullW * 0.36));
+                        int chatH = fullH;
+                        using (Bitmap chatRaw = new Bitmap(chatW, chatH, PixelFormat.Format32bppArgb)) {
+                            using (Graphics gr = Graphics.FromImage(chatRaw)) {
+                                gr.CopyFromScreen(mr.Left, mr.Top, 0, 0, new Size(chatW, chatH));
                             }
-                            chat2x.Save(System.IO.Path.Combine(outDir, "pw_connect_chat.png"), ImageFormat.Png);
+                            using (Bitmap chat2x = new Bitmap(chatW * 2, chatH * 2, PixelFormat.Format32bppArgb)) {
+                                using (Graphics gc = Graphics.FromImage(chat2x)) {
+                                    gc.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                    gc.DrawImage(chatRaw, new Rectangle(0, 0, chatW * 2, chatH * 2), new Rectangle(0, 0, chatW, chatH), GraphicsUnit.Pixel);
+                                }
+                                chat2x.Save(System.IO.Path.Combine(outDir, "pw_connect_chat.png"), ImageFormat.Png);
+                            }
                         }
                     }
                 }
