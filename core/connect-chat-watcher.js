@@ -25,13 +25,16 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    // Aceitar apenas WIN e WDO no chat Connect (ignorar BIT e outros ativos)
-    const matches = [...ocrText.matchAll(/\b(WIN|WDO)[A-Z]\d{2}\b/gi)];
-    if (matches.length === 0) return null;
-    const lastMatch = matches[matches.length - 1];
-    const lastIdx = lastMatch.index;
-    const cardText = ocrText.slice(lastIdx, lastIdx + 500);
-    const ativo = lastMatch[1].toUpperCase();
+    // Aceitar apenas o ÚLTIMO card real (com "- BMF") do chat, e SOMENTE se esse último card for WIN ou WDO
+    const allCardHeaders = [...ocrText.matchAll(/\b([A-Z]{3,5}\d{1,2})\s*[-–]\s*BMF\b/gi)];
+    if (allCardHeaders.length === 0) return null;
+    const lastHeader = allCardHeaders[allCardHeaders.length - 1];
+    const lastSymbol = lastHeader[1].toUpperCase();
+    if (!/^(WIN|WDO)[A-Z]\d{2}$/.test(lastSymbol)) return null;
+
+    const lastIdx = lastHeader.index;
+    const cardText = ocrText.slice(lastIdx, lastIdx + 450);
+    const ativo = lastSymbol.slice(0, 3);
 
     // Detectar encerramento
     if (new RegExp(`Encerramento\\s+${ativo}`, 'i').test(cardText)) {

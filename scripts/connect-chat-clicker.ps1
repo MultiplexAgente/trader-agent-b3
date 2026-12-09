@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$DryRun
 )
 
@@ -131,6 +131,11 @@ Start-Sleep -Milliseconds 800
 
 $r2 = [ConnectClicker]::CaptureProfitRect($tmpPng)
 if (-not $r2) { Write-Output '{"success":false,"error":"NO_WINDOW_MODAL"}'; exit }
+
+# TRAVA DUPLA: validar que o modal aberto é realmente WIN ou WDO (nunca BIT ou outro ativo)
+$modalAsset = Find-BottomMost $tmpPng $r2 "(?i)\b(WIN|WDO)[A-Z]\d{2}\b" ([int]($r2[2] * 0.30)) ([int]($r2[2] * 0.70)) ([int]($r2[3] * 0.25)) ([int]($r2[3] * 0.60))
+if (-not $modalAsset) { Write-Output '{"success":false,"error":"MODAL_ASSET_NOT_WIN_WDO"}'; exit }
+
 $btn = Find-BottomMost $tmpPng $r2 "(?i)(Stop|Limite|Mercado)" ([int]($r2[2] * 0.50)) ([int]($r2[2] * 0.80)) ([int]($r2[3] * 0.55)) ([int]($r2[3] * 0.88))
 if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
 [ConnectClicker]::ClickAt($btn.x, $btn.y)
