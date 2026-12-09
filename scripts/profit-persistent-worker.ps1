@@ -227,6 +227,23 @@ public class ProfitPersistentReader {
             // REGRA ESTRITA: Nao chama ShowWindow(SW_RESTORE) quando minimizado; reporta estado real e bloqueia captura de imagem
             if (isMin || mw < 400 || mh < 300) return;
 
+            // Captura do painel esquerdo do Connect Chat (36% da largura do ProfitPro)
+            try {
+                using (Bitmap mainBmp = CaptureWindowBitmap(mainHwnd)) {
+                    if (mainBmp != null && mainBmp.Width > 300 && mainBmp.Height > 200) {
+                        int chatW = Math.Max(200, (int)(mainBmp.Width * 0.36));
+                        int chatH = mainBmp.Height;
+                        using (Bitmap chat2x = new Bitmap(chatW * 2, chatH * 2, PixelFormat.Format32bppArgb)) {
+                            using (Graphics gc = Graphics.FromImage(chat2x)) {
+                                gc.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                gc.DrawImage(mainBmp, new Rectangle(0, 0, chatW * 2, chatH * 2), new Rectangle(0, 0, chatW, chatH), GraphicsUnit.Pixel);
+                            }
+                            chat2x.Save(System.IO.Path.Combine(outDir, "pw_connect_chat.png"), ImageFormat.Png);
+                        }
+                    }
+                }
+            } catch {}
+
             IntPtr chartHwnd = IntPtr.Zero;
             IntPtr domHwnd = IntPtr.Zero;
             IntPtr ttHwnd = IntPtr.Zero;
@@ -332,11 +349,6 @@ public class ProfitPersistentReader {
 
             // 1. TKoTMDIForm (Header, Legend BW & Raw, Boleta Direita com autodeteccao de largura util do PrintWindow)
             if (chartHwnd != IntPtr.Zero) {
-                IntPtr mdiClient = GetParent(chartHwnd);
-                if (mdiClient != IntPtr.Zero) {
-                    SendMessage(mdiClient, 0x0222, chartHwnd, IntPtr.Zero);
-                    System.Threading.Thread.Sleep(80);
-                }
                 using (Bitmap chartBmp = CaptureWindowBitmap(chartHwnd)) {
                     if (chartBmp != null) {
                         int cw = chartBmp.Width;
@@ -674,6 +686,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $pmRightLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_right_3x.png")
     $pmPeer0Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_0.png")
     $pmPeer1Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_1.png")
+    $connectChatLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_connect_chat.png")
+    $connectChatText = ($connectChatLines -join "`n").Trim()
 
     $chartTitle = [string]$mdiInfo["chartTitle"]
     $lines = @() + $hdrLines + $legBwLines + $legRawLines + $boletaOcr.lines + $domOcr.lines + $domTopLines
@@ -1411,7 +1425,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         }
         rawLinesCount = $lines.Count
         rawText = if ($rawText.Length -gt 12000) { $rawText.Substring(0, 12000) } else { $rawText }
-        connectChatText = $rawText
+        connectChatText = $connectChatText
     }
 
     return ($resObj | ConvertTo-Json -Depth 6 -Compress)

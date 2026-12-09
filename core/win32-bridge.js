@@ -215,88 +215,136 @@ class Win32Bridge {
     const { execFile } = require('child_process');
     const psScript = `
       Add-Type -AssemblyName System.Drawing
-      Add-Type @"
+      Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
         using System;
+        using System.Text;
+        using System.Threading;
+        using System.Drawing;
+        using System.Drawing.Imaging;
         using System.Runtime.InteropServices;
-        public class WinClick {
-          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-          [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        public class ConnectClicker {
+          [DllImport("user32.dll")] public static extern IntPtr OpenInputDesktop(uint dwFlags, bool fInherit, uint dwDesiredAccess);
+          [DllImport("user32.dll")] public static extern bool SetThreadDesktop(IntPtr hDesktop);
+          [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr hDesktop);
           public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-          [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
-          [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder lpString, int nMaxCount);
+          [DllImport("user32.dll")] public static extern bool EnumDesktopWindows(IntPtr hDesktop, EnumWindowsProc lpfn, IntPtr lParam);
+          [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+          [DllImport("user32.dll")] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
           [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
           [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
           [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
           [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, int dwExtraInfo);
+          [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
           public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
+          public static int[] CaptureProfitRect(string pngPath) {
+            SetProcessDPIAware();
+            IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
+            int[] res = null;
+            Thread th = new Thread(() => {
+              if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
+              IntPtr mainHwnd = IntPtr.Zero;
+              RECT wr = new RECT();
+              EnumDesktopWindows(hDesk, (h, lp) => {
+                if (!IsWindowVisible(h)) return true;
+                var cls = new StringBuilder(256); GetClassName(h, cls, 256);
+                var title = new StringBuilder(256); GetWindowText(h, title, 256);
+                if (cls.ToString() == "TProfitChartForm" || title.ToString().Contains("Toro") || title.ToString().Contains("Profit")) {
+                  GetWindowRect(h, out wr);
+                  if ((wr.Right - wr.Left) > 400 && (wr.Bottom - wr.Top) > 300) {
+                    mainHwnd = h;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              if (mainHwnd == IntPtr.Zero) return;
+              int w = wr.Right - wr.Left; int h = wr.Bottom - wr.Top;
+              using (Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
+                using (Graphics g = Graphics.FromImage(bmp)) {
+                  g.CopyFromScreen(wr.Left, wr.Top, 0, 0, new Size(w, h));
+                }
+                bmp.Save(pngPath, ImageFormat.Png);
+              }
+              res = new int[] { wr.Left, wr.Top, w, h };
+            });
+            th.SetApartmentState(ApartmentState.STA);
+            th.Start(); th.Join(5000);
+            if (hDesk != IntPtr.Zero) CloseDesktop(hDesk);
+            return res;
+          }
+
+          public static void ClickAt(int x, int y) {
+            IntPtr hDesk = OpenInputDesktop(0, false, 0x01FF);
+            Thread th = new Thread(() => {
+              if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
+              SetCursorPos(x, y);
+              Thread.Sleep(50);
+              mouse_event(0x02, 0, 0, 0, 0);
+              mouse_event(0x04, 0, 0, 0, 0);
+            });
+            th.SetApartmentState(ApartmentState.STA);
+            th.Start(); th.Join(2000);
+            if (hDesk != IntPtr.Zero) CloseDesktop(hDesk);
+          }
         }
 "@
-      $hwnd = [IntPtr]::Zero
-      [WinClick]::EnumWindows({
-        param($h, $lp)
-        if ([WinClick]::IsWindowVisible($h)) {
-          $sb = New-Object System.Text.StringBuilder 256
-          [WinClick]::GetWindowText($h, $sb, 256) | Out-Null
-          if ($sb.ToString() -match "Profit|Toro|WINZ|WDO") {
-            $script:foundHwnd = $h
-            return $false
-          }
-        }
-        return $true
-      }, [IntPtr]::Zero) | Out-Null
-      $hwnd = if ($script:foundHwnd) { $script:foundHwnd } else { [WinClick]::GetForegroundWindow() }
-      if (-not $hwnd -or $hwnd -eq [IntPtr]::Zero) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
-      $rect = New-Object WinClick+RECT
-      [WinClick]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
-      $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
-
       Add-Type -AssemblyName System.Runtime.WindowsRuntime
-      $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
-      $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
-      $ocrEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+      $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1'
+      })[0]
+      function Await($WinRtTask, $ResultType) {
+        $netTask = $asTaskGeneric.MakeGenericMethod($ResultType).Invoke($null, @($WinRtTask))
+        $netTask.Wait(-1) | Out-Null
+        return $netTask.Result
+      }
+      [Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime] | Out-Null
+      [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime] | Out-Null
+      [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
+      $ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 
-      function Find-OcrWord($rx, $minX, $maxX) {
-        $bmp = New-Object System.Drawing.Bitmap($w, $h)
-        $g = [System.Drawing.Graphics]::FromImage($bmp)
-        $g.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bmp.Size)
-        $g.Dispose()
-        $ms = New-Object System.IO.MemoryStream
-        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-        $bmp.Dispose()
-        $ms.Position = 0
-        $ras = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
-        $dec = [Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($ras).GetAwaiter().GetResult()
-        $sb = $dec.GetSoftwareBitmapAsync().GetAwaiter().GetResult()
-        $res = $ocrEngine.RecognizeAsync($sb).GetAwaiter().GetResult()
-        $ms.Dispose()
-        foreach ($line in $res.Lines) {
-          if ($line.Text -match $rx) {
-            $first = $line.Words[0].BoundingRect
-            $last = $line.Words[$line.Words.Count - 1].BoundingRect
-            $cx = [int](($first.X + $last.X + $last.Width) / 2)
-            $cy = [int]($first.Y + $first.Height / 2)
-            if ($cx -ge $minX -and $cx -le $maxX) {
-              return @{ x = $rect.Left + $cx; y = $rect.Top + $cy; text = $line.Text }
+      function Find-BottomMost($pngPath, $rectArr, $rx, $minX, $maxX) {
+        $f = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($pngPath)) ([Windows.Storage.StorageFile])
+        $st = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+        try {
+          $dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($st)) ([Windows.Graphics.Imaging.BitmapDecoder])
+          $sb = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+          $res = Await ($ocr.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])
+          $best = $null
+          foreach ($line in $res.Lines) {
+            if ($line.Text -match $rx) {
+              $first = $line.Words[0].BoundingRect
+              $last = $line.Words[$line.Words.Count - 1].BoundingRect
+              $cx = [int](($first.X + $last.X + $last.Width) / 2)
+              $cy = [int]($first.Y + $first.Height / 2)
+              if ($cx -ge $minX -and $cx -le $maxX) {
+                if (-not $best -or $cy -gt $best.cy) {
+                  $best = @{ x = $rectArr[0] + $cx; y = $rectArr[1] + $cy; cy = $cy; text = $line.Text }
+                }
+              }
             }
           }
-        }
-        return $null
+          return $best
+        } finally { $st.Dispose() }
       }
 
-      $vis = Find-OcrWord "(?i)Visualizar" 0 ([int]($w * 0.40))
+      $tmpPng = "D:\\Desenvolvimento\\Projetos\\trader-agent-b3\\data\\tmp_connect_click.png"
+      $r1 = [ConnectClicker]::CaptureProfitRect($tmpPng)
+      if (-not $r1) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
+      $vis = Find-BottomMost $tmpPng $r1 "(?i)Visualizar" 0 ([int]($r1[2] * 0.38))
       if (-not $vis) { Write-Output '{"success":false,"error":"VISUALIZAR_NOT_FOUND"}'; exit }
-      [WinClick]::SetCursorPos($vis.x, $vis.y) | Out-Null
-      [WinClick]::mouse_event(0x02, 0, 0, 0, 0); [WinClick]::mouse_event(0x04, 0, 0, 0, 0)
-      Start-Sleep -Milliseconds 650
+      [ConnectClicker]::ClickAt($vis.x, $vis.y)
+      Start-Sleep -Milliseconds 700
 
-      $btn = Find-OcrWord "(?i)(Compra|Venda)\s*(Stop|Limite|Mercado)" ([int]($w * 0.30)) ([int]($w * 0.80))
+      $r2 = [ConnectClicker]::CaptureProfitRect($tmpPng)
+      if (-not $r2) { Write-Output '{"success":false,"error":"NO_WINDOW_MODAL"}'; exit }
+      $btn = Find-BottomMost $tmpPng $r2 "(?i)(Compra|Venda)\s*(Stop|Limite|Mercado)" ([int]($r2[2] * 0.25)) ([int]($r2[2] * 0.80))
       if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
-      [WinClick]::SetCursorPos($btn.x, $btn.y) | Out-Null
-      [WinClick]::mouse_event(0x02, 0, 0, 0, 0); [WinClick]::mouse_event(0x04, 0, 0, 0, 0)
-      Write-Output (@{ success = $true; clicked = $btn.text } | ConvertTo-Json -Compress)
+      [ConnectClicker]::ClickAt($btn.x, $btn.y)
+      Write-Output (@{ success = $true; clicked = $btn.text; visY = $vis.y } | ConvertTo-Json -Compress)
     `;
     return new Promise((resolve) => {
-      execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript], { timeout: 10000 }, (err, stdout) => {
+      execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', psScript], { timeout: 15000 }, (err, stdout) => {
         if (err) return resolve({ success: false, error: err.message });
         try { resolve(JSON.parse(String(stdout).trim().split('\n').pop())); }
         catch (_) { resolve({ success: false, error: String(stdout).trim() }); }
