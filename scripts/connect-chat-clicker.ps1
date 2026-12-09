@@ -93,7 +93,7 @@ function Await($WinRtTask, $ResultType) {
 [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime] | Out-Null
 $ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 
-function Find-BottomMost($pngPath, $rectArr, $rx, $minX, $maxX) {
+function Find-BottomMost($pngPath, $rectArr, $rx, $minX, $maxX, $minY = 0, $maxY = 99999) {
     $f = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($pngPath)) ([Windows.Storage.StorageFile])
     $st = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
     try {
@@ -103,11 +103,12 @@ function Find-BottomMost($pngPath, $rectArr, $rx, $minX, $maxX) {
         $best = $null
         foreach ($line in $res.Lines) {
             if ($line.Text -match $rx) {
-                $first = $line.Words[0].BoundingRect
-                $last = $line.Words[$line.Words.Count - 1].BoundingRect
+                $words = @($line.Words)
+                $first = $words[0].BoundingRect
+                $last = $words[$words.Count - 1].BoundingRect
                 $cx = [int](($first.X + $last.X + $last.Width) / 2)
                 $cy = [int]($first.Y + $first.Height / 2)
-                if ($cx -ge $minX -and $cx -le $maxX) {
+                if ($cx -ge $minX -and $cx -le $maxX -and $cy -ge $minY -and $cy -le $maxY) {
                     if (-not $best -or $cy -gt $best.cy) {
                         $best = @{ x = $rectArr[0] + $cx; y = $rectArr[1] + $cy; cy = $cy; text = $line.Text }
                     }
@@ -126,11 +127,11 @@ if ($DryRun) { Write-Output (@{ success = $true; dryRun = $true; rect = $r1 } | 
 $vis = Find-BottomMost $tmpPng $r1 "(?i)Visualizar" 0 ([int]($r1[2] * 0.38))
 if (-not $vis) { Write-Output '{"success":false,"error":"VISUALIZAR_NOT_FOUND"}'; exit }
 [ConnectClicker]::ClickAt($vis.x, $vis.y)
-Start-Sleep -Milliseconds 700
+Start-Sleep -Milliseconds 800
 
 $r2 = [ConnectClicker]::CaptureProfitRect($tmpPng)
 if (-not $r2) { Write-Output '{"success":false,"error":"NO_WINDOW_MODAL"}'; exit }
-$btn = Find-BottomMost $tmpPng $r2 "(?i)(Compra|Venda)\s*(Stop|Limite|Mercado)" ([int]($r2[2] * 0.25)) ([int]($r2[2] * 0.80))
+$btn = Find-BottomMost $tmpPng $r2 "(?i)(Stop|Limite|Mercado)" ([int]($r2[2] * 0.50)) ([int]($r2[2] * 0.80)) ([int]($r2[3] * 0.55)) ([int]($r2[3] * 0.88))
 if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
 [ConnectClicker]::ClickAt($btn.x, $btn.y)
 Write-Output (@{ success = $true; clicked = $btn.text; visY = $vis.y } | ConvertTo-Json -Compress)
