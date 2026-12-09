@@ -41,13 +41,14 @@ class ConnectChatWatcher {
       }
     }
 
-    // Detectar card de entrada (C STOP, V STOP, C LIMITE, V LIMITE, C MERCADO, V MERCADO)
-    const sideMatch = cardText.match(/\b([CV])\s*(STOP|LIMITE|MERCADO)\b/i);
-    if (!sideMatch) return null;
+    // Detectar card ativo (mesmo se o OCR não ler o badge colorido C STOP / V STOP, basta ter Visualizar ou Valido até hoje + Preço e não estar Expirado)
     if (/Expirado/i.test(cardText)) return null;
+    const hasActiveCardMarker = /Visualizar|Valido\s+at[ée]/i.test(cardText);
+    const sideMatch = cardText.match(/\b([CV])\s*(STOP|LIMITE|MERCADO)\b/i);
+    if (!sideMatch && !hasActiveCardMarker) return null;
 
-    const side = sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL';
-    const orderType = sideMatch[2].toUpperCase();
+    const side = sideMatch ? (sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL') : 'EXECUTE';
+    const orderType = sideMatch ? sideMatch[2].toUpperCase() : 'CARD';
 
     const priceRegex = ativo === 'WDO'
       ? /Pre[çc]o[\s\S]{0,80}?R?\$?\s*(\d\.\d{3}(?:,\d+)?)/i

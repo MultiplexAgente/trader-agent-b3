@@ -651,19 +651,14 @@ class TradingEngine extends EventEmitter {
       const snapForChat = liveSnap || liveMarketFeed.lastSnapshot;
       const ocrText = (snapForChat && (snapForChat.connectChatText || snapForChat.rawText || snapForChat.rawOcrText || snapForChat.ocrText || (snapForChat.platformState && snapForChat.platformState.rawText))) || '';
       const signal = connectChatWatcher.parseSignal(ocrText);
-      if (signal && (signal.action === 'BUY' || signal.action === 'SELL')) {
+      if (signal && (signal.action === 'BUY' || signal.action === 'SELL' || signal.action === 'EXECUTE')) {
         this.log('CONNECT_CHAT_SINAL', signal.reason, 'SUCCESS');
         try {
           const clickRes = await win32Bridge.clickConnectVisualizarAndExecute();
           if (clickRes && clickRes.success) {
             this.log('CONNECT_CHAT_EXECUTADO', `Ordem executada via Visualizar -> ${clickRes.clicked} (${signal.reason})`, 'SUCCESS');
           } else {
-            this.log('CONNECT_CHAT_FALLBACK', `Visualizar não clicado (${clickRes && clickRes.error}); enviando via boleta...`, 'WARNING');
-            if (signal.action === 'BUY') {
-              await win32Bridge.sendBuyMarket(signal.ativo || 'WIN', this.contracts || 1);
-            } else {
-              await win32Bridge.sendSellMarket(signal.ativo || 'WIN', this.contracts || 1);
-            }
+            this.log('CONNECT_CHAT_ERRO', `Visualizar não clicado (${clickRes && clickRes.error}) para ${signal.reason}`, 'WARNING');
           }
         } catch (err) {
           this.log('CONNECT_CHAT_ERRO', `Falha ao executar sinal Connect: ${err.message}`, 'ERROR');
