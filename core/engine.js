@@ -552,7 +552,7 @@ class TradingEngine extends EventEmitter {
 
     if (this.isLiveData()) {
       const schedule = this.checkTradingHours();
-      if (!schedule.isOpen) {
+      if (process.env.CONNECT_CHAT_MODE === 'false' && !schedule.isOpen) {
         if (!this.wasPausedBySchedule) {
           this.log('PAUSA_HORARIO_PREGAO', schedule.message, 'INFO');
           this.wasPausedBySchedule = true;
