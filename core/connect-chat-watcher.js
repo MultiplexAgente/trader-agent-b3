@@ -84,7 +84,7 @@ class ConnectChatWatcher {
     const rawPrice = priceMatch ? priceMatch[1] : null;
     if (!rawPrice) return null;
 
-    const key = `${ativo}_${side}_${orderType}_${rawPrice}`;
+    const key = `${ativo}_${rawPrice}`;
     if (this.executedKeys.has(key)) return null;
 
     return {

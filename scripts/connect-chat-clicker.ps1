@@ -138,9 +138,9 @@ if ($nonWinOpen) {
 
 # 1. Verifica se o modal WIN já está aberto na tela (evita falhar em Visualizar se o modal já abriu)
 $alreadyAsset = Find-BottomMost $tmpPng $r1 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r1[2] * 0.30)) ([int]($r1[2] * 0.70)) ([int]($r1[3] * 0.25)) ([int]($r1[3] * 0.60))
-$alreadyBtn = if ($alreadyAsset) { Find-BottomMost $tmpPng $r1 "(?i)(Stop|Limite|Mercado)" ([int]($r1[2] * 0.50)) ([int]($r1[2] * 0.78)) ([int]($r1[3] * 0.55)) ([int]($r1[3] * 0.85)) } else { $null }
+$alreadyBtn = if ($alreadyAsset) { Find-BottomMost $tmpPng $r1 "(?i)(Compra|Venda|Stop|Limite|Mercado)" ([int]($r1[2] * 0.52)) ([int]($r1[2] * 0.72)) ([int]($r1[3] * 0.66)) ([int]($r1[3] * 0.82)) } else { $null }
 if ($alreadyAsset -and -not $alreadyBtn) {
-    $alreadyBtn = @{ x = $r1[0] + [int]($r1[2] * 0.618); y = $r1[1] + [int]($r1[3] * 0.705); text = "MODAL_BTN_FALLBACK_XY" }
+    $alreadyBtn = @{ x = $r1[0] + [int]($r1[2] * 0.619); y = $r1[1] + [int]($r1[3] * 0.735); text = "MODAL_BTN_FALLBACK_XY" }
 }
 
 $visY = 0
@@ -168,10 +168,10 @@ if ($alreadyAsset -and $alreadyBtn) {
         exit
     }
 
-    $btn = Find-BottomMost $tmpPng $r2 "(?i)(Stop|Limite|Mercado)" ([int]($r2[2] * 0.50)) ([int]($r2[2] * 0.78)) ([int]($r2[3] * 0.55)) ([int]($r2[3] * 0.85))
+    $btn = Find-BottomMost $tmpPng $r2 "(?i)(Compra|Venda|Stop|Limite|Mercado)" ([int]($r2[2] * 0.52)) ([int]($r2[2] * 0.72)) ([int]($r2[3] * 0.66)) ([int]($r2[3] * 0.82))
     if (-not $btn) {
-        # Fallback exato: o modal de ordem do Connect é centralizado e o botão Compra/Venda Stop fica sempre em (61.8% X, 70.5% Y)
-        $btn = @{ x = $r2[0] + [int]($r2[2] * 0.618); y = $r2[1] + [int]($r2[3] * 0.705); text = "MODAL_BTN_FALLBACK_XY" }
+        # Fallback exato medido em 1920x1020: centro do botão Compra/Venda Stop = (61.9% X, 73.5% Y)
+        $btn = @{ x = $r2[0] + [int]($r2[2] * 0.619); y = $r2[1] + [int]($r2[3] * 0.735); text = "MODAL_BTN_FALLBACK_XY" }
     }
 }
 
