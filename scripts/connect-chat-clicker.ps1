@@ -68,8 +68,9 @@ public class ConnectClicker {
         Thread th = new Thread(() => {
             if (hDesk != IntPtr.Zero) SetThreadDesktop(hDesk);
             SetCursorPos(x, y);
-            Thread.Sleep(50);
+            Thread.Sleep(60);
             mouse_event(0x02, 0, 0, 0, 0);
+            Thread.Sleep(30);
             mouse_event(0x04, 0, 0, 0, 0);
         });
         th.SetApartmentState(ApartmentState.STA);
@@ -124,19 +125,43 @@ $r1 = [ConnectClicker]::CaptureProfitRect($tmpPng)
 if (-not $r1) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
 if ($DryRun) { Write-Output (@{ success = $true; dryRun = $true; rect = $r1 } | ConvertTo-Json -Compress); exit }
 
-$vis = Find-BottomMost $tmpPng $r1 "(?i)Visualizar" 0 ([int]($r1[2] * 0.38))
-if (-not $vis) { Write-Output '{"success":false,"error":"VISUALIZAR_NOT_FOUND"}'; exit }
-[ConnectClicker]::ClickAt($vis.x, $vis.y)
-Start-Sleep -Milliseconds 800
+# 1. Verifica se o modal WIN já está aberto na tela (evita falhar em Visualizar se o modal já abriu)
+$alreadyAsset = Find-BottomMost $tmpPng $r1 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r1[2] * 0.30)) ([int]($r1[2] * 0.70)) ([int]($r1[3] * 0.25)) ([int]($r1[3] * 0.60))
+$alreadyBtn = if ($alreadyAsset) { Find-BottomMost $tmpPng $r1 "(?i)(Stop|Limite|Mercado)" ([int]($r1[2] * 0.50)) ([int]($r1[2] * 0.78)) ([int]($r1[3] * 0.55)) ([int]($r1[3] * 0.85)) } else { $null }
 
-$r2 = [ConnectClicker]::CaptureProfitRect($tmpPng)
-if (-not $r2) { Write-Output '{"success":false,"error":"NO_WINDOW_MODAL"}'; exit }
+$visY = 0
+if ($alreadyAsset -and $alreadyBtn) {
+    $btn = $alreadyBtn
+    $r2 = $r1
+} else {
+    $vis = Find-BottomMost $tmpPng $r1 "(?i)Visualizar" 0 ([int]($r1[2] * 0.38))
+    if (-not $vis) { Write-Output '{"success":false,"error":"VISUALIZAR_NOT_FOUND"}'; exit }
+    $visY = $vis.y
+    [ConnectClicker]::ClickAt($vis.x, $vis.y)
+    Start-Sleep -Milliseconds 850
 
-# TRAVA DUPLA: validar que o modal aberto é estritamente WIN (nunca WDO, BIT ou outro ativo)
-$modalAsset = Find-BottomMost $tmpPng $r2 "(?i)\bWIN[A-Z]\d{2}\b" ([int]($r2[2] * 0.30)) ([int]($r2[2] * 0.70)) ([int]($r2[3] * 0.25)) ([int]($r2[3] * 0.60))
-if (-not $modalAsset) { Write-Output '{"success":false,"error":"MODAL_ASSET_NOT_WIN"}'; exit }
+    $r2 = [ConnectClicker]::CaptureProfitRect($tmpPng)
+    if (-not $r2) { Write-Output '{"success":false,"error":"NO_WINDOW_MODAL"}'; exit }
 
-$btn = Find-BottomMost $tmpPng $r2 "(?i)(Stop|Limite|Mercado)" ([int]($r2[2] * 0.50)) ([int]($r2[2] * 0.80)) ([int]($r2[3] * 0.55)) ([int]($r2[3] * 0.88))
-if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
+    # TRAVA DUPLA: validar que o modal aberto é estritamente WIN (nunca WDO, BIT ou outro ativo)
+    $modalAsset = Find-BottomMost $tmpPng $r2 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r2[2] * 0.30)) ([int]($r2[2] * 0.70)) ([int]($r2[3] * 0.25)) ([int]($r2[3] * 0.60))
+    if (-not $modalAsset) { Write-Output '{"success":false,"error":"MODAL_ASSET_NOT_WIN"}'; exit }
+
+    $btn = Find-BottomMost $tmpPng $r2 "(?i)(Stop|Limite|Mercado)" ([int]($r2[2] * 0.50)) ([int]($r2[2] * 0.78)) ([int]($r2[3] * 0.55)) ([int]($r2[3] * 0.85))
+    if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
+}
+
+# 2. Clica no botão do modal (Compra Stop / Venda Stop / Limite / Mercado)
 [ConnectClicker]::ClickAt($btn.x, $btn.y)
-Write-Output (@{ success = $true; clicked = $btn.text; visY = $vis.y } | ConvertTo-Json -Compress)
+Start-Sleep -Milliseconds 450
+
+# 3. Se abrir caixa de confirmação extra (Sim / Confirmar / OK), clica automaticamente
+$r3 = [ConnectClicker]::CaptureProfitRect($tmpPng)
+if ($r3) {
+    $confirmBtn = Find-BottomMost $tmpPng $r3 "(?i)^(Sim|Confirmar|OK|Enviar)$" ([int]($r3[2] * 0.30)) ([int]($r3[2] * 0.75)) ([int]($r3[3] * 0.35)) ([int]($r3[3] * 0.80))
+    if ($confirmBtn) {
+        [ConnectClicker]::ClickAt($confirmBtn.x, $confirmBtn.y)
+    }
+}
+
+Write-Output (@{ success = $true; clicked = $btn.text; visY = $visY } | ConvertTo-Json -Compress)
