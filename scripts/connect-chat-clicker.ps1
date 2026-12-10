@@ -125,6 +125,17 @@ $r1 = [ConnectClicker]::CaptureProfitRect($tmpPng)
 if (-not $r1) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
 if ($DryRun) { Write-Output (@{ success = $true; dryRun = $true; rect = $r1 } | ConvertTo-Json -Compress); exit }
 
+# 0. Se já houver um modal de ativo NÃO-WIN aberto (ex: WDO ou BIT), fecha imediatamente clicando no X
+$nonWinOpen = Find-BottomMost $tmpPng $r1 "(?i)\b(WDO|BIT)[A-Z]\d{2}\b" ([int]($r1[2] * 0.30)) ([int]($r1[2] * 0.70)) ([int]($r1[3] * 0.25)) ([int]($r1[3] * 0.60))
+if ($nonWinOpen) {
+    $closeX = $r1[0] + [int]($r1[2] * 0.715)
+    $closeY = $r1[1] + [int]($r1[3] * 0.318)
+    [ConnectClicker]::ClickAt($closeX, $closeY)
+    Start-Sleep -Milliseconds 350
+    $r1 = [ConnectClicker]::CaptureProfitRect($tmpPng)
+    if (-not $r1) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
+}
+
 # 1. Verifica se o modal WIN já está aberto na tela (evita falhar em Visualizar se o modal já abriu)
 $alreadyAsset = Find-BottomMost $tmpPng $r1 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r1[2] * 0.30)) ([int]($r1[2] * 0.70)) ([int]($r1[3] * 0.25)) ([int]($r1[3] * 0.60))
 $alreadyBtn = if ($alreadyAsset) { Find-BottomMost $tmpPng $r1 "(?i)(Stop|Limite|Mercado)" ([int]($r1[2] * 0.50)) ([int]($r1[2] * 0.78)) ([int]($r1[3] * 0.55)) ([int]($r1[3] * 0.85)) } else { $null }
@@ -145,7 +156,14 @@ if ($alreadyAsset -and $alreadyBtn) {
 
     # TRAVA DUPLA: validar que o modal aberto é estritamente WIN (nunca WDO, BIT ou outro ativo)
     $modalAsset = Find-BottomMost $tmpPng $r2 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r2[2] * 0.30)) ([int]($r2[2] * 0.70)) ([int]($r2[3] * 0.25)) ([int]($r2[3] * 0.60))
-    if (-not $modalAsset) { Write-Output '{"success":false,"error":"MODAL_ASSET_NOT_WIN"}'; exit }
+    if (-not $modalAsset) {
+        # Fecha imediatamente o modal indesejado clicando no X
+        $closeX = $r2[0] + [int]($r2[2] * 0.715)
+        $closeY = $r2[1] + [int]($r2[3] * 0.318)
+        [ConnectClicker]::ClickAt($closeX, $closeY)
+        Write-Output '{"success":false,"error":"MODAL_ASSET_NOT_WIN_CLOSED"}'
+        exit
+    }
 
     $btn = Find-BottomMost $tmpPng $r2 "(?i)(Stop|Limite|Mercado)" ([int]($r2[2] * 0.50)) ([int]($r2[2] * 0.78)) ([int]($r2[3] * 0.55)) ([int]($r2[3] * 0.85))
     if (-not $btn) { Write-Output '{"success":false,"error":"MODAL_BUTTON_NOT_FOUND"}'; exit }
