@@ -4,9 +4,34 @@
  * e extrai sinais de WIN enviados pelos analistas (sem análises próprias).
  */
 
+const fs = require('fs');
+const path = require('path');
+
+const EXECUTED_FILE = path.join(__dirname, '..', 'data', 'connect-executed-cards.json');
+
 class ConnectChatWatcher {
   constructor() {
     this.executedKeys = new Set();
+    this.loadExecuted();
+  }
+
+  loadExecuted() {
+    try {
+      if (fs.existsSync(EXECUTED_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(EXECUTED_FILE, 'utf8'));
+        const today = new Date().toISOString().slice(0, 10);
+        if (parsed && parsed.date === today && Array.isArray(parsed.keys)) {
+          for (const k of parsed.keys) this.executedKeys.add(k);
+        }
+      }
+    } catch (_) {}
+  }
+
+  saveExecuted() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      fs.writeFileSync(EXECUTED_FILE, JSON.stringify({ date: today, keys: [...this.executedKeys] }, null, 2), 'utf8');
+    } catch (_) {}
   }
 
   parsePrice(raw, ativo = 'WIN') {
@@ -73,7 +98,10 @@ class ConnectChatWatcher {
   }
 
   markExecuted(key) {
-    if (key) this.executedKeys.add(key);
+    if (key) {
+      this.executedKeys.add(key);
+      this.saveExecuted();
+    }
   }
 }
 
