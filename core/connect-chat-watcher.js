@@ -50,8 +50,12 @@ class ConnectChatWatcher {
   parseSignal(ocrText) {
     if (!ocrText || typeof ocrText !== 'string') return null;
 
-    // Aceitar apenas o ÚLTIMO card real (com "- BMF") do chat, e SOMENTE se esse último card for WIN
-    const allCardHeaders = [...ocrText.matchAll(/\b([A-Z]{3,5}\d{1,2})\s*[-–]\s*BMF\b/gi)];
+    // Aceitar apenas o ÚLTIMO card real (com "- BMF") do chat, ignorando citações ("C Stop - WINZ26 - BMF")
+    const allCardHeaders = [...ocrText.matchAll(/\b([A-Z]{3,5}\d{1,2})\s*[-–]\s*BMF\b/gi)]
+      .filter(m => {
+        const before = ocrText.slice(Math.max(0, m.index - 20), m.index);
+        return !/(Stop|Limite|Mercado)\s*[-–]\s*$/i.test(before);
+      });
     if (allCardHeaders.length === 0) return null;
     const lastHeader = allCardHeaders[allCardHeaders.length - 1];
     const lastSymbol = lastHeader[1].toUpperCase();
@@ -59,6 +63,8 @@ class ConnectChatWatcher {
 
     const lastIdx = lastHeader.index;
     const cardText = ocrText.slice(lastIdx, lastIdx + 450);
+    // Bloqueio extra: se houver menção a BIT ou WDO abaixo do cabeçalho WIN, não clicar
+    if (/\b(BIT|WDO)[A-Z]\d{2}\b/i.test(cardText)) return null;
     const ativo = lastSymbol.slice(0, 3);
 
     // Detectar encerramento

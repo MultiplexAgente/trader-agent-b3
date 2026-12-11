@@ -125,11 +125,11 @@ $r1 = [ConnectClicker]::CaptureProfitRect($tmpPng)
 if (-not $r1) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
 if ($DryRun) { Write-Output (@{ success = $true; dryRun = $true; rect = $r1 } | ConvertTo-Json -Compress); exit }
 
-# 0. Se já houver um modal de ativo NÃO-WIN aberto (ex: WDO ou BIT), fecha imediatamente clicando no X
+# 0. Se já houver um modal de ativo NÃO-WIN aberto (ex: WDO ou BIT), fecha imediatamente clicando no X (65.1% X, 30.3% Y)
 $nonWinOpen = Find-BottomMost $tmpPng $r1 "(?i)\b(WDO|BIT)[A-Z]\d{2}\b" ([int]($r1[2] * 0.30)) ([int]($r1[2] * 0.70)) ([int]($r1[3] * 0.25)) ([int]($r1[3] * 0.60))
 if ($nonWinOpen) {
-    $closeX = $r1[0] + [int]($r1[2] * 0.715)
-    $closeY = $r1[1] + [int]($r1[3] * 0.318)
+    $closeX = $r1[0] + [int]($r1[2] * 0.651)
+    $closeY = $r1[1] + [int]($r1[3] * 0.303)
     [ConnectClicker]::ClickAt($closeX, $closeY)
     Start-Sleep -Milliseconds 350
     $r1 = [ConnectClicker]::CaptureProfitRect($tmpPng)
@@ -160,9 +160,9 @@ if ($alreadyAsset -and $alreadyBtn) {
     # TRAVA DUPLA: validar que o modal aberto é estritamente WIN (nunca WDO, BIT ou outro ativo)
     $modalAsset = Find-BottomMost $tmpPng $r2 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r2[2] * 0.30)) ([int]($r2[2] * 0.70)) ([int]($r2[3] * 0.25)) ([int]($r2[3] * 0.60))
     if (-not $modalAsset) {
-        # Fecha imediatamente o modal indesejado clicando no X
-        $closeX = $r2[0] + [int]($r2[2] * 0.715)
-        $closeY = $r2[1] + [int]($r2[3] * 0.318)
+        # Fecha imediatamente o modal indesejado clicando no X exato (65.1% X, 30.3% Y)
+        $closeX = $r2[0] + [int]($r2[2] * 0.651)
+        $closeY = $r2[1] + [int]($r2[3] * 0.303)
         [ConnectClicker]::ClickAt($closeX, $closeY)
         Write-Output '{"success":false,"error":"MODAL_ASSET_NOT_WIN_CLOSED"}'
         exit
