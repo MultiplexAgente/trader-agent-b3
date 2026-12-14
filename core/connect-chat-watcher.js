@@ -85,8 +85,8 @@ class ConnectChatWatcher {
     const side = sideMatch ? (sideMatch[1].toUpperCase() === 'C' ? 'BUY' : 'SELL') : 'EXECUTE';
     const orderType = sideMatch ? sideMatch[2].toUpperCase() : 'CARD';
 
-    const priceMatch = cardText.match(/Pre[çc]o[\s\S]{0,80}?R?\$?\s*([\d.,]+)/i)
-      || cardText.match(/R\$\s*([\d.,]+)/i);
+    const priceMatch = cardText.match(/Pre[çc]o[\s\S]{0,80}?R?\$?\s*(1\d{2}\.\d{3})/i)
+      || cardText.match(/R\$\s*(1\d{2}\.\d{3})/i);
     const rawPrice = priceMatch ? priceMatch[1] : null;
     if (!rawPrice) return null;
 
