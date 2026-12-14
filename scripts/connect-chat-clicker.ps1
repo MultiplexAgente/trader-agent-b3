@@ -136,6 +136,13 @@ if ($nonWinOpen) {
     if (-not $r1) { Write-Output '{"success":false,"error":"NO_WINDOW"}'; exit }
 }
 
+# 0.5 TRAVA DE POSIÇÃO/ORDEM ABERTA DIRETO NA TELA: se houver posição (Comprado/Vendido/1C/1V) ou ordem pendente (Compra/Venda Stop/Limite 1) no gráfico/boleta, ABORTA
+$openOrderCheck = Find-BottomMost $tmpPng $r1 "(?i)\b(Comprado|Vendido)\s*\d|\b(Compra|Venda)\s+(Stop|Limite)\s*\d|\b[1-9]\s*[CV]\b" ([int]($r1[2] * 0.35)) $r1[2] ([int]($r1[3] * 0.12)) ([int]($r1[3] * 0.92))
+if ($openOrderCheck) {
+    Write-Output (@{ success = $false; error = "OPEN_ORDER_OR_POSITION_ON_SCREEN"; match = $openOrderCheck.text } | ConvertTo-Json -Compress)
+    exit
+}
+
 # 1. Verifica se o modal WIN já está aberto na tela (evita falhar em Visualizar se o modal já abriu)
 $alreadyAsset = Find-BottomMost $tmpPng $r1 "(?i)W[I1l]N[A-Z]\d{2}" ([int]($r1[2] * 0.30)) ([int]($r1[2] * 0.70)) ([int]($r1[3] * 0.25)) ([int]($r1[3] * 0.60))
 $alreadyBtn = if ($alreadyAsset) { Find-BottomMost $tmpPng $r1 "(?i)(Compra|Venda|Stop|Limite|Mercado)" ([int]($r1[2] * 0.52)) ([int]($r1[2] * 0.72)) ([int]($r1[3] * 0.66)) ([int]($r1[3] * 0.82)) } else { $null }
