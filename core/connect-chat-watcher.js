@@ -90,7 +90,9 @@ class ConnectChatWatcher {
     const rawPrice = priceMatch ? priceMatch[1] : null;
     if (!rawPrice) return null;
 
-    const key = `${ativo}_${rawPrice}`;
+    const timeMatches = [...cardText.matchAll(/\b(\d{1,2}:\d{2})\b/g)];
+    const cardTime = timeMatches.length > 0 ? timeMatches[timeMatches.length - 1][1] : 'NA';
+    const key = `${ativo}_${rawPrice}_${cardTime}`;
     if (this.executedKeys.has(key)) return null;
 
     return {
