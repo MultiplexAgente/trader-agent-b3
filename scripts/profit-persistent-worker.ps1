@@ -681,21 +681,29 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         } | ConvertTo-Json -Depth 4 -Compress)
     }
 
+    $fastConnectMode = ($env:CONNECT_CHAT_MODE -ne "false")
     $hdrLines    = Run-OcrOnFile (Join-Path $OutImageDir "pw_header_2x.png")
-    $legBwLines  = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_bw_2x.png")
-    $legRawLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_raw_2x.png")
     $boletaOcr   = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_boleta_2x.png")
-    $domOcr      = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_dom_2x.png")
-    $domTopLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_dom_top_3x.png")
-    $vapLines    = Run-OcrOnFile (Join-Path $OutImageDir "pw_vap_2x.png")
-    $ttOcr       = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_tt_2x.png")
-    $pmLines     = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_2x.png")
-    $pmLeftLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_left_3x.png")
-    $pmRightLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_right_3x.png")
-    $pmPeer0Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_0.png")
-    $pmPeer1Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_1.png")
     $connectChatLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_connect_chat.png")
     $connectChatText = ($connectChatLines -join "`n").Trim()
+    if ($fastConnectMode) {
+        $legBwLines = @(); $legRawLines = @()
+        $domOcr = @{ lines = @(); words = @() }; $domTopLines = @()
+        $vapLines = @(); $ttOcr = @{ lines = @(); words = @() }
+        $pmLines = @(); $pmLeftLines = @(); $pmRightLines = @(); $pmPeer0Lines = @(); $pmPeer1Lines = @()
+    } else {
+        $legBwLines  = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_bw_2x.png")
+        $legRawLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_raw_2x.png")
+        $domOcr      = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_dom_2x.png")
+        $domTopLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_dom_top_3x.png")
+        $vapLines    = Run-OcrOnFile (Join-Path $OutImageDir "pw_vap_2x.png")
+        $ttOcr       = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_tt_2x.png")
+        $pmLines     = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_2x.png")
+        $pmLeftLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_left_3x.png")
+        $pmRightLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_right_3x.png")
+        $pmPeer0Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_0.png")
+        $pmPeer1Lines = Run-OcrOnFile (Join-Path $OutImageDir "pw_power_peer_1.png")
+    }
 
     $chartTitle = [string]$mdiInfo["chartTitle"]
     $lines = @() + $hdrLines + $legBwLines + $legRawLines + $boletaOcr.lines + $domOcr.lines + $domTopLines

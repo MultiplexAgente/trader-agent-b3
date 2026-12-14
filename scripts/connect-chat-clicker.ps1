@@ -152,7 +152,7 @@ if ($alreadyAsset -and $alreadyBtn) {
     if (-not $vis) { Write-Output '{"success":false,"error":"VISUALIZAR_NOT_FOUND"}'; exit }
     $visY = $vis.y
     [ConnectClicker]::ClickAt($vis.x, $vis.y)
-    Start-Sleep -Milliseconds 850
+    Start-Sleep -Milliseconds 450
 
     $r2 = [ConnectClicker]::CaptureProfitRect($tmpPng)
     if (-not $r2) { Write-Output '{"success":false,"error":"NO_WINDOW_MODAL"}'; exit }
