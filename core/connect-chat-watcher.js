@@ -62,22 +62,25 @@ class ConnectChatWatcher {
     if (!/^WIN[A-Z]\d{2}$/.test(lastSymbol)) return null;
 
     const lastIdx = lastHeader.index;
-    const cardText = ocrText.slice(lastIdx, lastIdx + 450);
+    const afterCardText = ocrText.slice(lastIdx);
+    const cardText = afterCardText.slice(0, 450);
     // Bloqueio extra: se houver menção a BIT ou WDO abaixo do cabeçalho WIN, não clicar
     if (/\b(BIT|WDO)[A-Z]\d{2}\b/i.test(cardText)) return null;
+    // Se já existe "Encerramento WIN" ou "Vamos stopar" DEPOIS deste card no chat, a operação já foi encerrada
+    if (/Encerramento\s+WIN|Vamos\s+stopar/i.test(afterCardText)) return null;
     const ativo = lastSymbol.slice(0, 3);
-
-    // Detectar encerramento
-    if (new RegExp(`Encerramento\\s+${ativo}`, 'i').test(cardText)) {
-      const closeKey = `CLOSE_${ativo}_${cardText.match(/(\d{2}:\d{2})/)?.[1] || 'NOW'}`;
-      if (!this.executedKeys.has(closeKey)) {
-        this.executedKeys.add(closeKey);
-        return { action: 'CLOSE', ativo, reason: `Encerramento ${ativo} detectado no chat Connect` };
-      }
-    }
 
     // Detectar card ativo (mesmo se o OCR não ler o badge colorido C STOP / V STOP, basta ter Visualizar ou Valido até hoje + Preço e não estar Expirado)
     if (/Expirado/i.test(cardText)) return null;
+
+    // Validar horário "Valido até hoje, HH:MM" e idade do card contra o relógio local atual
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const validUntilMatch = cardText.match(/Valido\s+at[ée]\s+hoje,?\s*(\d{1,2}):(\d{2})/i);
+    if (validUntilMatch) {
+      const validMins = parseInt(validUntilMatch[1], 10) * 60 + parseInt(validUntilMatch[2], 10);
+      if (nowMins >= validMins) return null;
+    }
     const hasActiveCardMarker = /Visualizar|Valido\s+at[ée]/i.test(cardText);
     const sideMatch = cardText.match(/\b([CV])\s*(STOP|LIMITE|MERCADO)\b/i);
     if (!sideMatch && !hasActiveCardMarker) return null;
@@ -92,6 +95,13 @@ class ConnectChatWatcher {
 
     const timeMatches = [...cardText.matchAll(/\b(\d{1,2}:\d{2})\b/g)];
     const cardTime = timeMatches.length > 0 ? timeMatches[timeMatches.length - 1][1] : 'NA';
+    // Bloqueia cards com mais de 10 minutos de atraso em relação ao relógio local
+    if (cardTime !== 'NA') {
+      const [ch, cm] = cardTime.split(':').map(Number);
+      const cardMins = ch * 60 + cm;
+      const diffMins = nowMins - cardMins;
+      if (diffMins > 10 && diffMins < 720) return null;
+    }
     const key = `${ativo}_${rawPrice}_${cardTime}`;
     if (this.executedKeys.has(key)) return null;
 
