@@ -375,9 +375,9 @@ public class ProfitPersistentReader {
                         // Deteccao da regra de coloracao do ultimo candle (VERDE = COMPRA, VERMELHO = VENDA, AMARELO/PRETO = NEUTRO)
                         try {
                             int yTop = (int)(contentH * 0.16);
-                            int yBot = (int)(contentH * 0.56);
+                            int yBot = (int)(contentH * 0.54);
                             int xMin = (int)(contentW * 0.20);
-                            int xMax = (int)(contentW * 0.88);
+                            int xMax = (int)(contentW * 0.76);
                             int rightmostCandleX = -1;
                             for (int sx = xMax; sx >= xMin; sx -= 2) {
                                 int run = 0;
