@@ -692,7 +692,10 @@ class TradingEngine extends EventEmitter {
             const sig = {
               side: check.side,
               ativo: this.ativo,
+              price: this.currentPrice,
               entryPrice: this.currentPrice,
+              stopLoss: check.side === 'BUY' ? this.currentPrice - 200 : this.currentPrice + 200,
+              takeProfit: check.side === 'BUY' ? this.currentPrice + 200 : this.currentPrice - 200,
               strategyId: 'CANDLE_COLOR_CONFLUENCE',
               strategyName: `Regra de Coloração (${cSig.color}) + Indicadores`
             };
