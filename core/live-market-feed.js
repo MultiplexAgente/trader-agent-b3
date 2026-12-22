@@ -380,7 +380,9 @@ class LiveMarketFeed extends EventEmitter {
     const prev = this.lastPrice[asset];
     if (prev) {
       const jump = Math.abs(c.close - prev) / prev * 100;
-      if (jump > this.maxJumpPct) return { valid: false, reason: `Salto implausível de ${jump.toFixed(2)}% entre leituras (provável erro de OCR).` };
+      const isReplaySnap = Boolean(snap && snap.platformState && snap.platformState.isReplay);
+      const maxAllowedJump = isReplaySnap ? 8.0 : this.maxJumpPct;
+      if (jump > maxAllowedJump) return { valid: false, reason: `Salto implausível de ${jump.toFixed(2)}% entre leituras (provável erro de OCR).` };
     }
     return { valid: true, asset, price: c.close, candle: c, marketData: md };
   }
