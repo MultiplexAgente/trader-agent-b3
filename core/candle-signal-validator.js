@@ -7,7 +7,7 @@
 
 class CandleSignalValidator {
   constructor() {
-    this.minConfirmScore = 60;
+    this.minConfirmScore = 45;
     this.executedBuckets = new Set();
   }
 
@@ -42,7 +42,9 @@ class CandleSignalValidator {
     const ema200 = Number(pi.ema200 || 0);
     const atrUpper = Number(pi.atrUpper || 0);
     const atrLower = Number(pi.atrLower || 0);
-    const stochRaw = pi.stochRsi != null ? Number(pi.stochRsi) : (pi.rsi != null ? Number(pi.rsi) : null);
+    const stochRaw = (pi.stochRsi != null && Number(pi.stochRsi) >= 0)
+      ? Number(pi.stochRsi)
+      : ((pi.rsi != null && Number(pi.rsi) > 0) ? Number(pi.rsi) : null);
     const stochNorm = stochRaw != null ? (stochRaw > 1.05 ? stochRaw / 100 : stochRaw) : null;
     const delta = Number(cumulativeDelta || 0);
     const aggr = Number(aggressionRatio ?? 50);
@@ -54,7 +56,7 @@ class CandleSignalValidator {
 
     if (side === 'BUY') {
       // 1. EMA 9 / EMA 21 (25 pts)
-      if (ema9 > 0 && ema21 > 0 && (ema9 >= ema21 || price > ema21)) {
+      if ((ema9 > 0 && ema21 > 0 && (ema9 >= ema21 || price > ema21)) || (ema9 > 0 && ema21 <= 0 && price >= ema9)) {
         score += 25;
         breakdown.ema = 'OK (+25)';
         reasons.push(`EMA9 (${ema9}) / Preço (${price}) alinhados para compra vs EMA21 (${ema21}).`);
@@ -107,7 +109,7 @@ class CandleSignalValidator {
     } else {
       // SELL (Candle VERMELHO)
       // 1. EMA 9 / EMA 21 (25 pts)
-      if (ema9 > 0 && ema21 > 0 && (ema9 <= ema21 || price < ema21)) {
+      if ((ema9 > 0 && ema21 > 0 && (ema9 <= ema21 || price < ema21)) || (ema9 > 0 && ema21 <= 0 && price <= ema9)) {
         score += 25;
         breakdown.ema = 'OK (+25)';
         reasons.push(`EMA9 (${ema9}) / Preço (${price}) alinhados para venda vs EMA21 (${ema21}).`);
