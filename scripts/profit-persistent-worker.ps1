@@ -372,6 +372,65 @@ public class ProfitPersistentReader {
                             if (cp.R > 8 || cp.G > 8 || cp.B > 8) { contentH = y + 1; break; }
                         }
 
+                        // Deteccao da regra de coloracao do ultimo candle (VERDE = COMPRA, VERMELHO = VENDA, AMARELO/PRETO = NEUTRO)
+                        try {
+                            int yTop = (int)(contentH * 0.16);
+                            int yBot = (int)(contentH * 0.56);
+                            int xMin = (int)(contentW * 0.20);
+                            int xMax = (int)(contentW * 0.88);
+                            int rightmostCandleX = -1;
+                            for (int sx = xMax; sx >= xMin; sx -= 2) {
+                                int run = 0;
+                                for (int sy = yTop; sy < yBot; sy++) {
+                                    Color p = chartBmp.GetPixel(sx, sy);
+                                    bool isGreen = (p.G >= 115 && p.G > p.R + 40 && p.G > p.B + 40);
+                                    bool isRed = (p.R >= 95 && p.R > p.G + 40 && p.R > p.B + 40);
+                                    bool isYellow = (p.R >= 180 && p.G >= 155 && p.B <= 115);
+                                    bool isBlack = (p.R <= 38 && p.G <= 38 && p.B <= 38);
+                                    if (isGreen || isRed || isYellow || isBlack) {
+                                        run++;
+                                        if (run >= 7) { rightmostCandleX = sx; break; }
+                                    } else {
+                                        run = 0;
+                                    }
+                                }
+                                if (rightmostCandleX >= 0) break;
+                            }
+                            int greenPx = 0, redPx = 0, yellowPx = 0, blackPx = 0;
+                            if (rightmostCandleX >= 0) {
+                                int wxStart = Math.Max(xMin, rightmostCandleX - 28);
+                                for (int sx = wxStart; sx <= rightmostCandleX; sx++) {
+                                    int gRun = 0, rRun = 0, yRun = 0, bRun = 0;
+                                    for (int sy = yTop; sy < yBot; sy++) {
+                                        Color p = chartBmp.GetPixel(sx, sy);
+                                        bool isGreen = (p.G >= 115 && p.G > p.R + 40 && p.G > p.B + 40);
+                                        bool isRed = (p.R >= 95 && p.R > p.G + 40 && p.R > p.B + 40);
+                                        bool isYellow = (p.R >= 180 && p.G >= 155 && p.B <= 115);
+                                        bool isBlack = (p.R <= 38 && p.G <= 38 && p.B <= 38);
+                                        gRun = isGreen ? gRun + 1 : 0;
+                                        rRun = isRed ? rRun + 1 : 0;
+                                        yRun = isYellow ? yRun + 1 : 0;
+                                        bRun = isBlack ? bRun + 1 : 0;
+                                        if (gRun >= 4) greenPx++;
+                                        if (rRun >= 4) redPx++;
+                                        if (yRun >= 4) yellowPx++;
+                                        if (bRun >= 4) blackPx++;
+                                    }
+                                }
+                            }
+                            string sigColor = "NEUTRAL";
+                            if (greenPx >= 25 && greenPx > redPx * 2 && greenPx >= yellowPx) sigColor = "GREEN";
+                            else if (redPx >= 25 && redPx > greenPx * 2 && redPx >= blackPx) sigColor = "RED";
+                            info["candleColorSignal"] = new Dictionary<string, object> {
+                                { "color", sigColor },
+                                { "greenPx", greenPx },
+                                { "redPx", redPx },
+                                { "yellowPx", yellowPx },
+                                { "blackPx", blackPx },
+                                { "rightmostX", rightmostCandleX }
+                            };
+                        } catch {}
+
                         int hy = Math.Max(0, (int)(contentH * 0.04));
                         int hw = contentW;
                         int hh = Math.Min(contentH - hy, (int)(contentH * 0.14));
@@ -681,7 +740,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         } | ConvertTo-Json -Depth 4 -Compress)
     }
 
-    $fastConnectMode = ($env:CONNECT_CHAT_MODE -ne "false")
+    $fastConnectMode = ($env:CONNECT_CHAT_MODE -eq "true")
     $hdrLines    = Run-OcrOnFile (Join-Path $OutImageDir "pw_header_2x.png")
     $boletaOcr   = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_boleta_2x.png")
     $connectChatLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_connect_chat.png")
@@ -1442,6 +1501,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         rawLinesCount = $lines.Count
         rawText = if ($rawText.Length -gt 12000) { $rawText.Substring(0, 12000) } else { $rawText }
         connectChatText = $connectChatText
+        candleColorSignal = $mdiInfo["candleColorSignal"]
     }
 
     return ($resObj | ConvertTo-Json -Depth 6 -Compress)

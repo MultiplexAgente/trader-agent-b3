@@ -30,6 +30,7 @@ const agentLearningMemory = require('./agent-learning-memory');
 const decisionEngine = require('./decision-engine');
 const shadowModeObserver = require('./shadow-mode-observer');
 const connectChatWatcher = require('./connect-chat-watcher');
+const candleSignalValidator = require('./candle-signal-validator');
 const capacityScaler = require('./capacity-scaler');
 const safetyWatchdog = require('./safety-watchdog');
 const environmentManager = require('./environment-manager');
@@ -50,7 +51,7 @@ class TradingEngine extends EventEmitter {
     this.isRunning = false;
     this.isProcessingCycle = false;
     this.replaySpeed = 1; // 1X, 2X, 3X, 5X, 10X
-    this.baseCycleIntervalMs = process.env.CONNECT_CHAT_MODE !== 'false' ? 500 : 2500; // 0.5s no modo Connect Chat
+    this.baseCycleIntervalMs = process.env.CONNECT_CHAT_MODE === 'true' ? 500 : 1500;
     this.cycleIntervalMs = this.baseCycleIntervalMs;
     this.timerHandle = null;
 
@@ -379,7 +380,7 @@ class TradingEngine extends EventEmitter {
           this.throttledLog('RECONEXAO_WIN32', `Tentando reconectar janela do Toro após ${liveMarketFeed.consecutiveFailures} falhas de leitura...`, 'WARNING');
           try { await win32Bridge.scan(); } catch { /* tentativa silenciosa */ }
         }
-        if (process.env.CONNECT_CHAT_MODE === 'false') {
+        if (process.env.CONNECT_CHAT_MODE !== 'true') {
           this.throttledLog('FEED_AO_VIVO_INVALIDO', `Leitura ao vivo indisponível: ${res.reason}`, 'WARNING');
           this.emit('waiting_observation', { reason: `FEED AO VIVO INDISPONÍVEL: ${res.reason}` });
           return false;
@@ -390,7 +391,7 @@ class TradingEngine extends EventEmitter {
         this.throttledLog('LATENCIA_ALTA', `Latência elevada na captura do Toro: ${res.latencyMs}ms.`, 'WARNING');
       }
 
-      if (process.env.CONNECT_CHAT_MODE === 'false' && res.asset !== this.ativo) {
+      if (process.env.CONNECT_CHAT_MODE !== 'true' && res.asset !== this.ativo) {
         this.throttledLog('ATIVO_DIVERGENTE', `Gráfico da plataforma exibe ${res.asset}, mas o ativo configurado é ${this.ativo}. Ajuste o ativo ou o gráfico.`, 'WARNING');
         this.emit('waiting_observation', { reason: `ATIVO DIVERGENTE: Tela em ${res.asset} vs Agente em ${this.ativo}.` });
         return false;
@@ -454,7 +455,7 @@ class TradingEngine extends EventEmitter {
         if (platState.hasOpenPosition) {
           this.orphanPlatformCount = (this.orphanPlatformCount || 0) + 1;
           if (this.orphanPlatformCount >= 3) {
-            if (process.env.CONNECT_CHAT_MODE === 'false') {
+            if (process.env.CONNECT_CHAT_MODE !== 'true') {
               safetyWatchdog.reconcilePosition(null, platState);
             }
           }
@@ -552,7 +553,7 @@ class TradingEngine extends EventEmitter {
 
     if (this.isLiveData()) {
       const schedule = this.checkTradingHours();
-      if (process.env.CONNECT_CHAT_MODE === 'false' && !schedule.isOpen) {
+      if (process.env.CONNECT_CHAT_MODE !== 'true' && !schedule.isOpen) {
         if (!this.wasPausedBySchedule) {
           this.log('PAUSA_HORARIO_PREGAO', schedule.message, 'INFO');
           this.wasPausedBySchedule = true;
@@ -646,8 +647,8 @@ class TradingEngine extends EventEmitter {
       ? liveSnap.platformState.replayClock
       : null;
 
-    // MODO CONNECT CHAT: cancela análises próprias e executa apenas sinais WIN/WDO do chat Connect
-    if (process.env.CONNECT_CHAT_MODE !== 'false') {
+    // MODO CONNECT CHAT (somente quando CONNECT_CHAT_MODE=true explicitamente)
+    if (process.env.CONNECT_CHAT_MODE === 'true') {
       const snapForChat = liveSnap || liveMarketFeed.lastSnapshot;
       const ocrText = (snapForChat && (snapForChat.connectChatText || snapForChat.rawText || snapForChat.rawOcrText || snapForChat.ocrText || (snapForChat.platformState && snapForChat.platformState.rawText))) || '';
       const signal = connectChatWatcher.parseSignal(ocrText);
@@ -668,6 +669,55 @@ class TradingEngine extends EventEmitter {
         this.log('CONNECT_CHAT_ENCERRAMENTO', signal.reason, 'INFO');
       } else {
         this.throttledLog('CONNECT_CHAT_AGUARDANDO', 'Monitorando chat Connect (Toro Trader) para novos sinais WIN dos analistas...', 'INFO');
+      }
+      return;
+    }
+
+    // MODO REGRA DE COLORAÇÃO DO CANDLE (VERDE = COMPRA, VERMELHO = VENDA) + VALIDAÇÃO NOS INDICADORES DA TELA
+    if (this.isLiveData() && liveSnap && liveSnap.candleColorSignal && process.env.CANDLE_COLOR_SIGNAL_MODE !== 'false') {
+      const cSig = liveSnap.candleColorSignal;
+      if (cSig.color === 'GREEN' || cSig.color === 'RED') {
+        const check = candleSignalValidator.validate({
+          candleColorSignal: cSig,
+          currentPrice: this.currentPrice,
+          platformIndicators: this.livePlatformIndicators || {},
+          cumulativeDelta: this.cumulativeDelta,
+          aggressionRatio: this.aggressionRatio
+        });
+        if (check.approved) {
+          const sideText = check.side === 'BUY' ? 'COMPRA' : 'VENDA';
+          this.log('CANDLE_COLORIDO_APROVADO', `Candle ${cSig.color} (${sideText}) CONFIRMADO pelos indicadores (${check.score}/100): ${check.reasons.join(' | ')}`, 'SUCCESS');
+          this.executionInFlight = true;
+          try {
+            const sig = {
+              side: check.side,
+              ativo: this.ativo,
+              entryPrice: this.currentPrice,
+              strategyId: 'CANDLE_COLOR_CONFLUENCE',
+              strategyName: `Regra de Coloração (${cSig.color}) + Indicadores`
+            };
+            const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
+              dataSource: this.dataSource,
+              router: executionRouter
+            });
+            if (result && ((result.execution && result.execution.dispatched) || /aguardando confirma/i.test(result.reason || ''))) {
+              candleSignalValidator.markExecuted(check.bucketKey);
+              this.lastOrderDispatchAt = Date.now();
+              if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
+              this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
+              if (this.platformOpenByAsset) {
+                this.platformOpenByAsset[this.ativo] = { open: true, flatStreak: 0 };
+              }
+            }
+            this.lastExecution = (result && result.execution) || null;
+          } finally {
+            this.executionInFlight = false;
+          }
+        } else if (check.status !== 'CANDLE_JA_EXECUTADO') {
+          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `${check.status} (${check.score}/100): ${check.reasons[0]}`, 'WARNING');
+        }
+      } else {
+        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo}: aguardando candle VERDE (compra) ou VERMELHO (venda) para validar nos indicadores da tela...`, 'INFO');
       }
       return;
     }
