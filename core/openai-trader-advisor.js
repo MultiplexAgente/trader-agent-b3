@@ -105,8 +105,9 @@ class OpenAITraderAdvisor {
         '1. Nunca autorize BUY em candle VERMELHO nem SELL em candle VERDE — ou você confirma a direção do candle colorido, ou decide WAIT.',
         '2. Rejeite (WAIT) entradas tardias/esticadas fora do Frasson ATR, em consolidação sem direção clara ou com fluxo/delta fortemente contra.',
         '3. Leve em conta as lições recentes de erros/acertos para não repetir padrões perdedores.',
-        '4. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
-        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","reasoning":"explicação objetiva em português (máx 180 chars)"}'
+        '4. Faça uma ANÁLISE DETALHADA cobrindo: (a) estrutura de preço vs VWAP e EMA 9/21/200, (b) fluxo/Cumulative Delta/Agressor, (c) extensão vs Frasson ATR e IFR Estocástico, (d) risco/armadilha de lateralidade.',
+        '5. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
+        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","structureAnalysis":"...","flowAnalysis":"...","riskAssessment":"...","reasoning":"resumo detalhado em português (até 350 chars)"}'
       ].join('\n');
 
       const userContent = [
@@ -141,7 +142,7 @@ class OpenAITraderAdvisor {
         body: JSON.stringify({
           model: this.getModel(),
           temperature: 0.15,
-          max_tokens: 220,
+          max_tokens: 450,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: systemPrompt },
@@ -177,6 +178,9 @@ class OpenAITraderAdvisor {
         probabilityPct,
         confidence,
         reasoning: String(parsed.reasoning || 'Sem justificativa.'),
+        structureAnalysis: String(parsed.structureAnalysis || ''),
+        flowAnalysis: String(parsed.flowAnalysis || ''),
+        riskAssessment: String(parsed.riskAssessment || ''),
         model: data.model || this.getModel(),
         usage,
         totalTokensUsed: this.totalTokensUsed,
