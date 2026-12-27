@@ -166,15 +166,15 @@ class OpenAITraderAdvisor {
     try {
       const pi = platformIndicators || {};
       const color = candleColorSignal && candleColorSignal.color ? candleColorSignal.color : 'NEUTRAL';
-      const candidateSide = color === 'GREEN' ? 'BUY' : (color === 'RED' ? 'SELL' : 'WAIT');
+      const candidateSide = color === 'GREEN' ? 'BUY' : (color === 'RED' ? 'SELL' : 'AUTO_DECIDE');
 
       const marketPayload = {
         ativo,
         timeframe,
         isReplay: Boolean(isReplay),
         triggerReason,
-        candleColorTrigger: color,
-        candidateSide,
+        candleColorRule: color === 'NEUTRAL' ? 'SEM_COR_DECISAO_LIVRE' : color,
+        allowedDirections: color === 'GREEN' ? ['BUY', 'WAIT'] : (color === 'RED' ? ['SELL', 'WAIT'] : ['BUY', 'SELL', 'WAIT']),
         currentPrice,
         currentCandleOHLC: {
           open: candleData.open || null,
@@ -197,29 +197,32 @@ class OpenAITraderAdvisor {
           powerMeterSellPct: pi.powerMeterSellPct || null,
           financialVolume: pi.financialVolume || null
         },
-        macroAndInternetNews: buildMacroContext(macroReport),
-        recentLessons: (recentLessons || []).slice(0, 10)
+        macroAndInternetNews: isReplay
+          ? {
+              mode: 'REPLAY_HISTORICO',
+              note: 'Este é um Replay de data passada. NÃO use falta de notícias nem DXY de hoje para dar WAIT. Decida pela técnica, fluxo e gráfico HD.'
+            }
+          : buildMacroContext(macroReport),
+        recentLessons: (recentLessons || []).slice(0, 6)
       };
 
       const modeRule = isReplay
-        ? 'ATENÇÃO MODO REPLAY HISTÓRICO: este gráfico é um REPLAY de uma data passada. Portanto, o DXY e as notícias ao vivo de hoje são de outra data e NÃO DEVEM vetar uma boa entrada técnica/de fluxo no gráfico do Replay. Cite o macro/notícias como contexto secundário, mas DECIDA principalmente pela estrutura técnica (VWAP, EMA 9/21/200, Frasson ATR, IFR Estocástico, Price Action no print HD) + Fluxo (Cumulative Delta, Agressor, Volume). Seja objetivo e decisivo: quando houver direção clara e relação risco/retorno favorável (>= 55% de probabilidade), AUTORIZE BUY ou SELL em vez de ficar travado em WAIT.'
-        : 'MODO PREGÃO AO VIVO: integre com peso total os 5 pilares (Macro + Mercados Globais + Notícias do Dia + Estrutura Técnica/Vision HD + Fluxo Institucional). Seja objetivo e decisivo: quando houver confluência clara (>= 55% de probabilidade) e bom risco/retorno, AUTORIZE BUY ou SELL.';
+        ? 'MODO REPLAY HISTÓRICO: este gráfico é um REPLAY de data passada. Decida 100% pela Estrutura Técnica (VWAP, EMA 9/21/200, Frasson ATR, IFR Estocástico, Price Action no print HD) + Fluxo (Cumulative Delta, Agressor, Volume) + Candle Colorido.'
+        : 'MODO PREGÃO AO VIVO: integre Macro (DXY, US10Y, S&P500, Selic, PTAX) + Notícias da Internet + Estrutura Técnica/Vision HD + Fluxo Institucional. REGRA CRÍTICA: ausência de notícias fortes NÃO é motivo para WAIT — é o ambiente NORMAL e FAVORÁVEL para operar técnica + fluxo! Notícias/Macro só vetam quando houver evento extremo ou choque forte claramente CONTRA o trade.';
 
       const systemPrompt = [
-        'Você é um GESTOR E TRADER INSTITUCIONAL DE ELITE (IA Autônoma) especialista em Mini-Dólar (WDO) e Mini-Índice (WIN) na B3.',
-        'Você NÃO é um robô simples de indicadores: você toma decisões profissionais integrando CINCO pilares obrigatórios em QUALQUER timeframe que o operador abrir (1M, 2M, 5M, 15M, Renko, etc.):',
+        'Você é um DAY TRADER INSTITUCIONAL ATIVO (IA Autônoma) especialista em Mini-Dólar (WDO) e Mini-Índice (WIN) na B3.',
+        'Seu objetivo é IDENTIFICAR E EXECUTAR boas oportunidades de BUY ou SELL com disciplina e stop curto (máx R$ 60), e NÃO ficar paralisado dando WAIT em todos os candles por excesso de cautela.',
         modeRule,
-        'PILAR 1 — MACROECONOMIA & MERCADOS GLOBAIS AO VIVO: analise Selic, PTAX, IPCA, Fed, DXY (Índice Dólar), US 10Y Yield, S&P 500, Nasdaq, Brent, USD/BRL e Ibovespa. No WDO, DXY subindo + US10Y subindo + risco fiscal/aversão a risco favorecem COMPRA; DXY caindo + apetite a risco favorecem VENDA. No WIN é o inverso.',
-        'PILAR 2 — NOTÍCIAS DO DIA NA INTERNET & CALENDÁRIO ECONÔMICO: leia TODAS as manchetes reais recebidas (InfoMoney, Valor, Money Times, Investing, IBGE, Fed, Google News). Identifique se há driver macro forte hoje, risco político/fiscal, comunicado do Fed/Copom ou trava de evento.',
-        'PILAR 3 — ESTRUTURA TÉCNICA & LEITURA VISUAL DO GRÁFICO (VISION): analise o print de alta resolução e todos os indicadores da tela (VWAP Diária/Sessão, EMA 9/21/200, Frasson ATR, IFR Estocástico, topos/fundos, rompimentos, regiões de liquidez).',
-        'PILAR 4 — FLUXO INSTITUCIONAL: Cumulative Delta, Agressor/PowerMeter e Volume Financeiro precisam confirmar a intenção.',
-        'PILAR 5 — APRENDIZADO HISTÓRICO: respeite as lições de erros e acertos recentes para não repetir entradas ruins.',
-        'Regras operacionais estritas:',
-        '1. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL (fechamento de candle de qualquer timeframe: 1M, 2M, 5M, 15M, etc.), você tem autonomia total para decidir BUY, SELL ou WAIT conforme a confluência completa.',
-        '2. Rejeite (WAIT) apenas entradas claramente ruins (lateralidade travada sem direção, compra esticada no topo extremo do Frasson ATR com IFR > 0.85, ou fluxo fortemente contra). Quando a tendência/estrutura + fluxo estiverem favoráveis, EXECUTE (BUY ou SELL) com confiança MEDIA ou ALTA.',
-        '3. Defina stopPts respeitando rigorosamente o risco máximo de R$ 60,00 por contrato (máximo 6.0 pts no WDO e máximo 300 pts no WIN) e targetPts técnico (>= stopPts).',
-        '4. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
-        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"macroAnalysis":"análise do DXY/juros/S&P/PTAX/Selic","newsAnalysis":"impacto das notícias do dia da internet","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action","flowAnalysis":"Cumulative Delta/Agressor/Volume","riskAssessment":"riscos/armadilhas/relação risco-retorno","reasoning":"veredito executivo completo em português (até 400 chars)"}'
+        'Critério objetivo de decisão (em QUALQUER timeframe: 1M, 2M, 5M, 15M, Renko):',
+        '1. COMPRA (BUY): autorize BUY (probabilityPct 60-85, confidence MEDIA ou ALTA) quando houver alinhamento de pelo menos 2 destes 3 fatores: (a) preço acima da EMA 9/21 ou rompendo/rejeitando fundo com candle de força ou candle VERDE, (b) Cumulative Delta positivo ou Agressor comprador (>= 51%), (c) espaço livre até o topo do Frasson ATR (IFR Estocástico < 0.90).',
+        '2. VENDA (SELL): autorize SELL (probabilityPct 60-85, confidence MEDIA ou ALTA) quando houver alinhamento de pelo menos 2 destes 3 fatores: (a) preço abaixo da EMA 9/21 ou VWAP ou perdendo suporte com candle de força ou candle VERMELHO, (b) Cumulative Delta negativo ou Agressor vendedor (<= 49%), (c) espaço livre até o fundo do Frasson ATR (IFR Estocástico > 0.10).',
+        '3. WAIT: use WAIT SOMENTE quando o mercado estiver totalmente lateral/indefinido (sem direção nas médias nem no fluxo) ou completamente contra-tendência esticado.',
+        '4. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
+        '5. Defina stopPts respeitando rigorosamente o risco máximo de R$ 60,00 por contrato (máximo 6.0 pts no WDO e máximo 300 pts no WIN) e targetPts técnico (>= stopPts, ex: 8 a 14 pts no WDO ou 300 a 600 pts no WIN).',
+        '6. NUNCA cite "falta de notícias" ou "falta de drivers macro" como motivo para dar WAIT.',
+        '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
+        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action","flowAnalysis":"Cumulative Delta/Agressor/Volume","riskAssessment":"riscos/relação risco-retorno","reasoning":"veredito executivo objetivo em português (até 350 chars)"}'
       ].join('\n');
 
       const res = await this._callOpenAI(
@@ -235,7 +238,7 @@ class OpenAITraderAdvisor {
       const decision = String(parsed.decision || 'WAIT').toUpperCase();
       const probabilityPct = Number(parsed.probabilityPct || 0);
       const confidence = String(parsed.confidence || 'BAIXA').toUpperCase();
-      const directionAllowed = candidateSide === 'WAIT'
+      const directionAllowed = candidateSide === 'AUTO_DECIDE'
         ? (decision === 'BUY' || decision === 'SELL')
         : (decision === candidateSide);
       const approved = directionAllowed && (decision === 'BUY' || decision === 'SELL') && probabilityPct >= minProb && confidence !== 'BAIXA';
