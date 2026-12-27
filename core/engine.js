@@ -746,6 +746,7 @@ class TradingEngine extends EventEmitter {
       } else {
         this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo}: aguardando candle VERDE (compra) ou VERMELHO (venda) para validar nos indicadores da tela...`, 'INFO');
       }
+      this.emit('tick_processed', this.getState());
       return;
     }
 
