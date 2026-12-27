@@ -160,11 +160,16 @@ class CandleSignalValidator {
       };
     }
 
-    // 3. Trava Anti-Contra-Tendência (proibido vender topo acima das médias / comprar fundo abaixo das médias)
+    // 3. Trava Anti-Contra-Tendência e Anti-Exaustão (proibido comprar topo esticado ou vender fundo esticado)
     const pi = platformIndicators || {};
     const vwap = Number(pi.vwapDaily || pi.vwap || 0);
     const ema9 = Number(pi.ema9 || 0);
     const ema21 = Number(pi.ema21 || 0);
+    const atrUpper = Number(pi.atrUpper || 0);
+    const atrLower = Number(pi.atrLower || 0);
+    const rawStoch = (pi.stochRsi != null && Number(pi.stochRsi) >= 0) ? Number(pi.stochRsi) : null;
+    const stochNorm = rawStoch === null ? null : (rawStoch > 1.5 ? rawStoch / 100 : rawStoch);
+
     if (px > 0 && vwap > 0 && ema9 > 0 && ema21 > 0) {
       if (side === 'SELL' && px > vwap && px > ema9 && px > ema21) {
         return {
@@ -178,6 +183,56 @@ class CandleSignalValidator {
           blocked: true,
           code: 'TRAVA_ANTI_COMPRA_CONTRA_TENDENCIA',
           reason: `Aprendizado rígido: BUY bloqueado em ${px} — preço ABAIXO da VWAP (${vwap}), EMA9 (${ema9}) e EMA21 (${ema21}). Proibido comprar contra tendência tentando adivinhar fundo.`
+        };
+      }
+    }
+
+    // 4. Trava Anti-Exaustão / Perseguição de Topo ou Fundo (evita comprar no topo esticado como em 5803)
+    const maxDistEma9 = isWdo ? 5.0 : 180;
+    const atrMargin = isWdo ? 2.0 : 80;
+    if (side === 'BUY' && px > 0) {
+      if (ema9 > 0 && (px - ema9) > maxDistEma9) {
+        return {
+          blocked: true,
+          code: 'TRAVA_COMPRA_ESTICADA_EMA9',
+          reason: `BUY bloqueado em ${px}: preço esticado +${(px - ema9).toFixed(1)} pts acima da EMA9 (${ema9}). Aguardar pullback na média.`
+        };
+      }
+      if (atrUpper > 0 && px >= (atrUpper - atrMargin)) {
+        return {
+          blocked: true,
+          code: 'TRAVA_COMPRA_TOPO_ATR',
+          reason: `BUY bloqueado em ${px}: colado/acima do teto Frasson ATR (${atrUpper}) — região de exaustão de topo.`
+        };
+      }
+      if (stochNorm !== null && stochNorm >= 0.80) {
+        return {
+          blocked: true,
+          code: 'TRAVA_COMPRA_SOBRECOMPRADA',
+          reason: `BUY bloqueado em ${px}: IFR Estocástico em sobrecompra (${stochNorm.toFixed(2)} >= 0.80).`
+        };
+      }
+    }
+    if (side === 'SELL' && px > 0) {
+      if (ema9 > 0 && (ema9 - px) > maxDistEma9) {
+        return {
+          blocked: true,
+          code: 'TRAVA_VENDA_ESTICADA_EMA9',
+          reason: `SELL bloqueado em ${px}: preço esticado -${(ema9 - px).toFixed(1)} pts abaixo da EMA9 (${ema9}). Aguardar pullback na média.`
+        };
+      }
+      if (atrLower > 0 && px <= (atrLower + atrMargin)) {
+        return {
+          blocked: true,
+          code: 'TRAVA_VENDA_FUNDO_ATR',
+          reason: `SELL bloqueado em ${px}: colado/abaixo do fundo Frasson ATR (${atrLower}) — região de exaustão de fundo.`
+        };
+      }
+      if (stochNorm !== null && stochNorm <= 0.20) {
+        return {
+          blocked: true,
+          code: 'TRAVA_VENDA_SOBREVENDIDA',
+          reason: `SELL bloqueado em ${px}: IFR Estocástico em sobrevenda (${stochNorm.toFixed(2)} <= 0.20).`
         };
       }
     }

@@ -240,6 +240,7 @@ class OpenAITraderAdvisor {
         'REGRA DE OURO ANTI-LOSS (APRENDIDA COM ERROS REAIS):',
         '- PROIBIDO vender (SELL) tentando adivinhar topo quando o preço estiver ACIMA da VWAP Diária E ACIMA da EMA 9 e EMA 21 (tendência de alta ativa) — só autorize SELL depois que o preço PERDER a EMA 9!',
         '- PROIBIDO comprar (BUY) tentando adivinhar fundo quando o preço estiver ABAIXO da VWAP Diária E ABAIXO da EMA 9 e EMA 21 (tendência de baixa ativa) — só autorize BUY depois que o preço ROMPER acima da EMA 9!',
+        '- PROIBIDO perseguir topo/fundo esticado: NUNCA compre longe acima da EMA 9 (> 5 pts WDO / > 180 pts WIN), colado no Frasson ATR Upper ou com IFR Estocástico >= 0.80; NUNCA venda longe abaixo da EMA 9, colado no Frasson ATR Lower ou com IFR <= 0.20. Priorize entradas em PULLBACK na EMA 9/21 ou rompimento limpo com espaço livre!',
         '- Leia atentamente recentLessons: se houver 2+ ERROS recentes no mesmo lado (ex.: SELL), exija confirmação muito mais forte (preço abaixo da EMA 9 E EMA 21 + fluxo vendedor) antes de repetir esse lado.',
         'Critério objetivo de decisão (em QUALQUER timeframe: 1M, 2M, 5M, 15M, Renko):',
         '1. COMPRA (BUY): autorize BUY (probabilityPct 60-85, confidence MEDIA ou ALTA) quando o preço estiver ACIMA da EMA 9 (e preferencialmente acima da EMA 21/VWAP) com fluxo comprador (Delta positivo ou Agressor >= 51%) ou candle VERDE de força e espaço até o topo do Frasson ATR (IFR < 0.90).',
