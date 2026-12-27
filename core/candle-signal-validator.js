@@ -176,6 +176,9 @@ class CandleSignalValidator {
     const stochNorm = stochRaw != null ? (stochRaw > 1.05 ? stochRaw / 100 : stochRaw) : null;
     const delta = Number(cumulativeDelta || 0);
     const aggr = Number(aggressionRatio ?? 50);
+    const pmBuy = Number(pi.powerMeterBuyPct || 0);
+    const pmSell = Number(pi.powerMeterSellPct || 0);
+    const hasPm = (pmBuy + pmSell) > 0;
 
     // Tolerância de extensão ATR calibrada por ativo (WDO = 3.0 pts, WIN = 50 pts)
     const atrBuffer = ativo === 'WDO' ? 3.0 : 50;
@@ -204,10 +207,13 @@ class CandleSignalValidator {
         reasons.push(`Preço (${price}) abaixo da VWAP (${vwap}).`);
       }
 
-      if (delta >= 0 || aggr >= 52) {
+      if (hasPm && pmSell >= 58) {
+        vetoes.push(`VETO_AGRESSOR_CONTRA_COMPRA: Medidor Agressor inferior vendedor (${pmBuy}% compra vs ${pmSell}% venda).`);
+        breakdown.powerMeter = 'CONTRA (VETO)';
+      } else if (delta >= 0 || aggr >= 52 || (hasPm && pmBuy >= 52)) {
         score += 25;
         breakdown.delta = 'OK (+25)';
-        reasons.push(`Fluxo/Delta comprador confirmando (Delta=${delta}, Agressão=${aggr.toFixed(1)}%).`);
+        reasons.push(`Fluxo/Delta comprador confirmando (Delta=${delta}, Agressor=${hasPm ? `${pmBuy}%/${pmSell}%` : `${aggr.toFixed(1)}%`}).`);
       } else {
         breakdown.delta = 'CONTRA (0)';
         if (delta < 0 && aggr <= 40) {
@@ -251,10 +257,13 @@ class CandleSignalValidator {
         reasons.push(`Preço (${price}) acima da VWAP (${vwap}).`);
       }
 
-      if (delta <= 0 || aggr <= 48) {
+      if (hasPm && pmBuy >= 58) {
+        vetoes.push(`VETO_AGRESSOR_CONTRA_VENDA: Medidor Agressor inferior comprador (${pmBuy}% compra vs ${pmSell}% venda).`);
+        breakdown.powerMeter = 'CONTRA (VETO)';
+      } else if (delta <= 0 || aggr <= 48 || (hasPm && pmSell >= 52)) {
         score += 25;
         breakdown.delta = 'OK (+25)';
-        reasons.push(`Fluxo/Delta vendedor confirmando (Delta=${delta}, Agressão=${aggr.toFixed(1)}%).`);
+        reasons.push(`Fluxo/Delta vendedor confirmando (Delta=${delta}, Agressor=${hasPm ? `${pmBuy}%/${pmSell}%` : `${aggr.toFixed(1)}%`}).`);
       } else {
         breakdown.delta = 'CONTRA (0)';
         if (delta > 0 && aggr >= 60) {
