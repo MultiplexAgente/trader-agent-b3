@@ -31,6 +31,7 @@ const decisionEngine = require('./decision-engine');
 const shadowModeObserver = require('./shadow-mode-observer');
 const connectChatWatcher = require('./connect-chat-watcher');
 const candleSignalValidator = require('./candle-signal-validator');
+const openaiTraderAdvisor = require('./openai-trader-advisor');
 const capacityScaler = require('./capacity-scaler');
 const safetyWatchdog = require('./safety-watchdog');
 const environmentManager = require('./environment-manager');
@@ -683,7 +684,7 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // MODO REGRA DE COLORAÇÃO DO CANDLE (VERDE = COMPRA, VERMELHO = VENDA) + VALIDAÇÃO NOS INDICADORES DA TELA
+    // MODO REGRA DE COLORAÇÃO DO CANDLE (VERDE = COMPRA, VERMELHO = VENDA) + ANÁLISE CHATGPT (OPENAI) & INDICADORES
     if (this.isLiveData() && liveSnap && liveSnap.candleColorSignal && process.env.CANDLE_COLOR_SIGNAL_MODE !== 'false') {
       const cSig = liveSnap.candleColorSignal;
       if (cSig.color === 'GREEN' || cSig.color === 'RED') {
@@ -695,23 +696,82 @@ class TradingEngine extends EventEmitter {
           cumulativeDelta: this.cumulativeDelta,
           aggressionRatio: this.aggressionRatio
         });
-        if (check.approved) {
-          const sideText = check.side === 'BUY' ? 'COMPRA' : 'VENDA';
+
+        if (check.status === 'CANDLE_JA_EXECUTADO') {
+          this.emit('tick_processed', this.getState());
+          return;
+        }
+        if (check.status === 'VETO_APRENDIZADO_POS_ERRO') {
+          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `[${this.ativo}] ${check.status}: ${check.reasons[0]}`, 'WARNING');
+          this.emit('tick_processed', this.getState());
+          return;
+        }
+
+        // Consulta real ao ChatGPT (OpenAI API) consumindo tokens para decisão inteligente
+        let finalApproved = check.approved;
+        let finalSide = check.side;
+        let finalProb = check.probabilityPct;
+        let finalConf = check.confidenceLevel;
+        let finalReason = check.reasons[0];
+        let gptMeta = null;
+
+        if (openaiTraderAdvisor.isConfigured()) {
+          const gptRes = await openaiTraderAdvisor.analyzeSignal({
+            ativo: this.ativo,
+            candleColorSignal: cSig,
+            currentPrice: this.currentPrice,
+            platformIndicators: this.livePlatformIndicators || {},
+            cumulativeDelta: this.cumulativeDelta,
+            aggressionRatio: this.aggressionRatio,
+            recentLessons: (candleSignalValidator.learning && candleSignalValidator.learning.recentLessons) || []
+          });
+          if (gptRes.ok) {
+            gptMeta = gptRes;
+            finalApproved = gptRes.approved;
+            finalSide = gptRes.approved ? gptRes.decision : check.side;
+            finalProb = gptRes.probabilityPct;
+            finalConf = gptRes.confidence;
+            finalReason = `[ChatGPT ${gptRes.model} | ${gptRes.usage.total_tokens} tokens] ${gptRes.reasoning}`;
+            candleSignalValidator.appendActionLog({
+              type: gptRes.approved ? 'CHATGPT_APPROVED' : 'CHATGPT_WAIT',
+              ativo: this.ativo,
+              price: this.currentPrice,
+              candleColor: cSig.color,
+              decision: gptRes.decision,
+              probabilityPct: gptRes.probabilityPct,
+              confidence: gptRes.confidence,
+              reasoning: gptRes.reasoning,
+              model: gptRes.model,
+              tokens: gptRes.usage.total_tokens,
+              totalTokensSession: gptRes.totalTokensUsed
+            });
+          } else if (gptRes.error !== 'OPENAI_COOLDOWN' && gptRes.error !== 'OPENAI_REQUEST_IN_FLIGHT') {
+            this.throttledLog('CHATGPT_ERRO', `Falha na API OpenAI (${gptRes.error}) — usando validador local.`, 'WARNING');
+          } else {
+            this.emit('tick_processed', this.getState());
+            return;
+          }
+        }
+
+        if (finalApproved) {
+          const sideText = finalSide === 'BUY' ? 'COMPRA' : 'VENDA';
           this.lastCandlePatternKey = check.patternKey || null;
-          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] Candle ${cSig.color} (${sideText}) APROVADO | Prob=${check.probabilityPct}% | Confiança=${check.confidenceLevel} | Score=${check.score}/100 | ${check.reasons.join(' | ')}`, 'SUCCESS');
+          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] Candle ${cSig.color} (${sideText}) APROVADO | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
             const stopDist = this.ativo === 'WDO' ? 8.0 : 200;
             const gainDist = this.ativo === 'WDO' ? 8.0 : 200;
             const sig = {
-              side: check.side,
+              side: finalSide,
               ativo: this.ativo,
               price: this.currentPrice,
               entryPrice: this.currentPrice,
-              stopLoss: check.side === 'BUY' ? this.currentPrice - stopDist : this.currentPrice + stopDist,
-              takeProfit: check.side === 'BUY' ? this.currentPrice + gainDist : this.currentPrice - gainDist,
-              strategyId: 'CANDLE_COLOR_CONFLUENCE',
-              strategyName: `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${check.probabilityPct}% | ${check.confidenceLevel}]`
+              stopLoss: finalSide === 'BUY' ? this.currentPrice - stopDist : this.currentPrice + stopDist,
+              takeProfit: finalSide === 'BUY' ? this.currentPrice + gainDist : this.currentPrice - gainDist,
+              strategyId: gptMeta ? 'CHATGPT_CANDLE_COLOR' : 'CANDLE_COLOR_CONFLUENCE',
+              strategyName: gptMeta
+                ? `ChatGPT (${gptMeta.model}) + Candle ${cSig.color} [Prob ${finalProb}% | ${finalConf}]`
+                : `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${finalProb}% | ${finalConf}]`
             };
             const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
               dataSource: this.dataSource,
@@ -722,11 +782,11 @@ class TradingEngine extends EventEmitter {
               candleSignalValidator.appendActionLog({
                 type: 'ORDER_DISPATCHED',
                 ativo: this.ativo,
-                side: check.side,
+                side: finalSide,
                 price: this.currentPrice,
-                probabilityPct: check.probabilityPct,
-                confidenceLevel: check.confidenceLevel,
-                score: check.score,
+                probabilityPct: finalProb,
+                confidenceLevel: finalConf,
+                source: gptMeta ? `ChatGPT (${gptMeta.model})` : 'LOCAL_VALIDATOR',
                 patternKey: check.patternKey
               });
               this.lastOrderDispatchAt = Date.now();
@@ -740,11 +800,11 @@ class TradingEngine extends EventEmitter {
           } finally {
             this.executionInFlight = false;
           }
-        } else if (check.status !== 'CANDLE_JA_EXECUTADO') {
-          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `[${this.ativo}] ${check.status} (Prob=${check.probabilityPct}% | Confiança=${check.confidenceLevel} | Score=${check.score}/100): ${check.reasons[0]}`, 'WARNING');
+        } else {
+          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `[${this.ativo}] WAIT (Prob=${finalProb}% | Confiança=${finalConf}): ${finalReason}`, 'WARNING');
         }
       } else {
-        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo}: aguardando candle VERDE (compra) ou VERMELHO (venda) para validar nos indicadores da tela...`, 'INFO');
+        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo} (ChatGPT ${openaiTraderAdvisor.isConfigured() ? openaiTraderAdvisor.getModel() : 'offline'}): aguardando candle VERDE ou VERMELHO...`, 'INFO');
       }
       this.emit('tick_processed', this.getState());
       return;
