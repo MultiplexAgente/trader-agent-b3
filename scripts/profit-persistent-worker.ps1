@@ -773,14 +773,14 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $domText = ((@($domTopLines) + @($domOcr.lines)) -join "`n").Trim()
     $ttText = ($ttOcr.lines -join "`n").Trim()
 
-    # Identificacao estrita do ativo/contrato (prioriza $chartTitle do grafico ativo, evitando abas inativas WING27/WDOF27)
+    # Identificacao estrita do ativo/contrato (prioriza o ativo alvo no header/OCR para nao confundir com a 1a aba WING27 do MDI)
     $normTitle = $chartTitle -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
     $normRaw = $rawText -replace 'W[lI1]N', 'WIN' -replace 'WD[O0]', 'WDO'
-    $titleMatch = [regex]::Match($normTitle, "\b(WIN[A-Z][0-9]{2}|WDO[A-Z][0-9]{2}|IND[A-Z][0-9]{2}|DOL[A-Z][0-9]{2})\b")
     $targetRx = if ($activeTarget -eq "WDO") { "\b(WDO[A-Z][0-9]{2}|DOL[A-Z][0-9]{2})(?=\s|2|5|M|$)" } else { "\b(WIN[A-Z][0-9]{2}|IND[A-Z][0-9]{2})(?=\s|2|5|M|$)" }
     $targetMatch = [regex]::Match($normRaw, $targetRx)
+    $titleMatch = [regex]::Match($normTitle, "\b(WIN[A-Z][0-9]{2}|WDO[A-Z][0-9]{2}|IND[A-Z][0-9]{2}|DOL[A-Z][0-9]{2})\b")
     $anyMatch = [regex]::Match($normRaw, "(?:Ativo\s+)?\b(WIN[A-Z][0-9]{2}|WDO[A-Z][0-9]{2}|IND[A-Z][0-9]{2}|DOL[A-Z][0-9]{2})(?=\s|2|5|M|$)")
-    $asset = if ($titleMatch.Success) { $titleMatch.Groups[1].Value } elseif ($targetMatch.Success) { $targetMatch.Groups[1].Value } elseif ($anyMatch.Success) { $anyMatch.Groups[1].Value } elseif ($chartTitle -match "Ibovespa\s+Mini") { "WINZ26" } elseif ($chartTitle -match "D.lar\s+Mini") { "WDOF27" } else { "" }
+    $asset = if ($targetMatch.Success) { $targetMatch.Groups[1].Value } elseif ($titleMatch.Success) { $titleMatch.Groups[1].Value } elseif ($anyMatch.Success) { $anyMatch.Groups[1].Value } elseif ($chartTitle -match "Ibovespa\s+Mini") { "WINZ26" } elseif ($chartTitle -match "D.lar\s+Mini") { "WDOF27" } else { "" }
 
     $isReplay = [bool]($rawText -match "\bReplay\b")
     $isPaused = [bool]($rawText -match "\bPausado\b")
