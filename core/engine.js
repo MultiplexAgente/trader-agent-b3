@@ -466,13 +466,16 @@ class TradingEngine extends EventEmitter {
         this.flatPlatformCount = 0;
         if (platState.hasOpenPosition) {
           this.orphanPlatformCount = (this.orphanPlatformCount || 0) + 1;
-          if (this.orphanPlatformCount >= 3) {
-            if (process.env.CONNECT_CHAT_MODE !== 'true') {
-              safetyWatchdog.reconcilePosition(null, platState);
-            }
+          if (this.orphanPlatformCount === 3) {
+            this.throttledLog('POSICAO_PLATAFORMA_AGUARDANDO', `Posição aberta detectada na boleta do ProfitPro (${this.ativo}) — aguardando zerar para liberar novas entradas sem travar o agente.`, 'WARNING');
           }
         } else {
           this.orphanPlatformCount = 0;
+          // Auto-recuperação caso o circuit breaker tenha sido disparado apenas por divergência temporária de reconciliação
+          if (safetyWatchdog.circuitBreakerTripped && safetyWatchdog.tripReason === 'POSITION_RECONCILIATION_DIVERGENCE') {
+            safetyWatchdog.resetCircuitBreaker();
+            this.log('CIRCUIT_BREAKER_RECUPERADO', 'Posição reconciliada (zerada no ProfitPro e internamente) — agente liberado automaticamente.', 'SUCCESS');
+          }
         }
       }
 
