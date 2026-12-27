@@ -13,9 +13,11 @@
 
 const fs = require('fs');
 const path = require('path');
+const { INSTITUTIONAL_TRADING_PLAYBOOK } = require('./institutional-trading-playbook');
 
 const ENV_PATH = path.join(__dirname, '..', '.env');
 const CHART_SCREENSHOT_PATH = path.join(__dirname, '..', 'screenshots', 'current_toro.png');
+const AI_SELF_LESSONS_PATH = path.join(__dirname, '..', 'data', 'ai-self-lessons.json');
 
 function loadEnvFile() {
   try {
@@ -83,7 +85,28 @@ class OpenAITraderAdvisor {
   }
 
   getModel() {
-    return process.env.OPENAI_MODEL || 'gpt-4o-mini';
+    loadEnvFile();
+    return process.env.OPENAI_MODEL || 'gpt-4o';
+  }
+
+  loadSelfLessons() {
+    try {
+      if (fs.existsSync(AI_SELF_LESSONS_PATH)) {
+        const arr = JSON.parse(fs.readFileSync(AI_SELF_LESSONS_PATH, 'utf8'));
+        return Array.isArray(arr) ? arr : [];
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  saveSelfLesson(lessonObj) {
+    try {
+      const list = this.loadSelfLessons();
+      list.unshift(lessonObj);
+      const trimmed = list.slice(0, 30);
+      fs.mkdirSync(path.dirname(AI_SELF_LESSONS_PATH), { recursive: true });
+      fs.writeFileSync(AI_SELF_LESSONS_PATH, JSON.stringify(trimmed, null, 2), 'utf8');
+    } catch (_) {}
   }
 
   async _callOpenAI(systemPrompt, userText, includeChartImage = true, maxTokens = 900) {
@@ -204,6 +227,8 @@ class OpenAITraderAdvisor {
           priceVsVwapDaily: (px && vwapD) ? `${px >= vwapD ? 'ACIMA' : 'ABAIXO'} (${(px - vwapD).toFixed(2)} pts)` : 'N/A',
           priceVsEma9: (px && ema9) ? `${px >= ema9 ? 'ACIMA' : 'ABAIXO'} (${(px - ema9).toFixed(2)} pts)` : 'N/A',
           priceVsEma200: (px && ema200) ? `${px >= ema200 ? 'ACIMA' : 'ABAIXO'} (${(px - ema200).toFixed(2)} pts)` : 'N/A',
+          spaceToFrassonAtrUpper: (px && atrUp) ? `${(atrUp - px).toFixed(2)} pts livres até o teto ATR` : 'N/A',
+          spaceToFrassonAtrLower: (px && atrLo) ? `${(px - atrLo).toFixed(2)} pts livres até o fundo ATR` : 'N/A',
           flowSummary: `${realCumDelta > 0 ? 'DELTA_COMPRADOR' : (realCumDelta < 0 ? 'DELTA_VENDEDOR' : 'DELTA_ZERO')} (${realCumDelta}) | Agressor Compra ${realAggression}% vs Venda ${(100 - realAggression).toFixed(0)}%`
         },
         screenIndicators: {
@@ -226,31 +251,27 @@ class OpenAITraderAdvisor {
               note: 'Este é um Replay de data passada. NÃO use falta de notícias nem DXY de hoje para dar WAIT. Decida pela técnica, fluxo e gráfico HD.'
             }
           : buildMacroContext(macroReport),
-        recentLessons: (recentLessons || []).slice(0, 6)
+        recentLessons: (recentLessons || []).slice(0, 6),
+        aiSelfLearnedRules: this.loadSelfLessons().slice(0, 10)
       };
 
       const modeRule = isReplay
-        ? 'MODO REPLAY HISTÓRICO: este gráfico é um REPLAY de data passada. Decida 100% pela Estrutura Técnica (VWAP, EMA 9/21/200, Frasson ATR, IFR Estocástico, Price Action no print HD) + Fluxo (Cumulative Delta, Agressor, Volume) + Candle Colorido.'
-        : 'MODO PREGÃO AO VIVO: integre Macro (DXY, US10Y, S&P500, Selic, PTAX) + Notícias da Internet + Estrutura Técnica/Vision HD + Fluxo Institucional. REGRA CRÍTICA: ausência de notícias fortes NÃO é motivo para WAIT — é o ambiente NORMAL e FAVORÁVEL para operar técnica + fluxo! Notícias/Macro só vetam quando houver evento extremo ou choque forte claramente CONTRA o trade.';
+        ? 'MODO REPLAY HISTÓRICO: este gráfico é um REPLAY de data passada. Decida 100% pela Doutrina Institucional (Estrutura Técnica + Pullback na Zona de Valor + Fluxo + Price Action no print HD + suas lições aprendidas).'
+        : 'MODO PREGÃO AO VIVO: integre Macro (DXY, US10Y, S&P500, Selic, PTAX) + Notícias da Internet + Doutrina Institucional + Estrutura Técnica/Vision HD + Fluxo. Ausência de notícias fortes é o ambiente NORMAL para operar técnica + fluxo; notícias só vetam quando houver evento extremo contra o trade.';
 
       const systemPrompt = [
-        'Você é um DAY TRADER INSTITUCIONAL ATIVO (IA Autônoma) especialista em Mini-Dólar (WDO) e Mini-Índice (WIN) na B3.',
-        'Seu objetivo é IDENTIFICAR E EXECUTAR boas oportunidades de BUY ou SELL A FAVOR DA TENDÊNCIA com disciplina, e NÃO tentar adivinhar topo/fundo contra as médias.',
+        'Você é um TRADER INSTITUCIONAL DE ALTÍSSIMO NÍVEL (IA Autônoma especialista em Mini-Dólar WDO e Mini-Índice WIN na B3).',
+        INSTITUTIONAL_TRADING_PLAYBOOK,
         modeRule,
-        'REGRA DE OURO ANTI-LOSS (APRENDIDA COM ERROS REAIS):',
-        '- PROIBIDO vender (SELL) tentando adivinhar topo quando o preço estiver ACIMA da VWAP Diária E ACIMA da EMA 9 e EMA 21 (tendência de alta ativa) — só autorize SELL depois que o preço PERDER a EMA 9!',
-        '- PROIBIDO comprar (BUY) tentando adivinhar fundo quando o preço estiver ABAIXO da VWAP Diária E ABAIXO da EMA 9 e EMA 21 (tendência de baixa ativa) — só autorize BUY depois que o preço ROMPER acima da EMA 9!',
-        '- PROIBIDO perseguir topo/fundo esticado: NUNCA compre longe acima da EMA 9 (> 5 pts WDO / > 180 pts WIN), colado no Frasson ATR Upper ou com IFR Estocástico >= 0.80; NUNCA venda longe abaixo da EMA 9, colado no Frasson ATR Lower ou com IFR <= 0.20. Priorize entradas em PULLBACK na EMA 9/21 ou rompimento limpo com espaço livre!',
-        '- Leia atentamente recentLessons: se houver 2+ ERROS recentes no mesmo lado (ex.: SELL), exija confirmação muito mais forte (preço abaixo da EMA 9 E EMA 21 + fluxo vendedor) antes de repetir esse lado.',
-        'Critério objetivo de decisão (em QUALQUER timeframe: 1M, 2M, 5M, 15M, Renko):',
-        '1. COMPRA (BUY): autorize BUY (probabilityPct 60-85, confidence MEDIA ou ALTA) quando o preço estiver ACIMA da EMA 9 (e preferencialmente acima da EMA 21/VWAP) com fluxo comprador (Delta positivo ou Agressor >= 51%) ou candle VERDE de força e espaço até o topo do Frasson ATR (IFR < 0.90).',
-        '2. VENDA (SELL): autorize SELL (probabilityPct 60-85, confidence MEDIA ou ALTA) quando o preço estiver ABAIXO da EMA 9 (e preferencialmente abaixo da EMA 21/VWAP) com fluxo vendedor (Delta negativo ou Agressor <= 49%) ou candle VERMELHO de força e espaço até o fundo do Frasson ATR (IFR > 0.10).',
-        '3. WAIT: use WAIT quando o mercado estiver lateral/indefinido ou quando o fluxo divergir da tendência das médias (ex.: preço acima das médias mas Delta negativo -> NÃO venda contra as médias, dê WAIT!).',
-        '4. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
-        '5. Defina stopPts respeitando rigorosamente o risco máximo de R$ 60,00 por contrato (máximo 6.0 pts no WDO e máximo 300 pts no WIN) e targetPts técnico (>= stopPts, ex: 8 a 14 pts no WDO ou 300 a 600 pts no WIN).',
-        '6. NUNCA cite "falta de notícias" ou "falta de drivers macro" como motivo para dar WAIT.',
+        'REGRAS OPERACIONAIS OBRIGATÓRIAS:',
+        '1. NUNCA compre topo esticado longe da EMA 9 ou colado no Frasson ATR Upper / IFR >= 0.80. NUNCA venda fundo esticado longe da EMA 9 ou colado no Frasson ATR Lower / IFR <= 0.20.',
+        '2. PROIBIDO vender (SELL) acima da VWAP + EMA 9 + EMA 21 tentando adivinhar topo; PROIBIDO comprar (BUY) abaixo da VWAP + EMA 9 + EMA 21 tentando adivinhar fundo.',
+        '3. PRIORIZE ENTRADAS EM PULLBACK NA ZONA DE VALOR (preço recua até EMA 9 / EMA 21 / VWAP e retoma a favor da tendência com Fluxo/Delta confirmando) ou rompimento limpo com espaço livre.',
+        '4. Leia `aiSelfLearnedRules` e `recentLessons` (suas próprias reflexões pós-trade anteriores) e APLIQUE rigorosamente o que você já aprendeu para NÃO repetir erros passados.',
+        '5. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
+        '6. Quando o setup institucional estiver limpo (tendência + boa localização/pullback + fluxo alinhado + sem obstáculo imediato no gráfico HD), AUTORIZE BUY ou SELL (probabilityPct 62-90, confidence MEDIA ou ALTA). Caso contrário, dê WAIT.',
         '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
-        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action","flowAnalysis":"Cumulative Delta/Agressor/Volume","riskAssessment":"riscos/relação risco-retorno","reasoning":"veredito executivo objetivo em português (até 350 chars)"}'
+        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/Absorção","riskAssessment":"obstáculos no gráfico HD e relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
       ].join('\n');
 
       const res = await this._callOpenAI(
@@ -388,6 +409,45 @@ class OpenAITraderAdvisor {
     } finally {
       this.inFlight = false;
     }
+  }
+
+  /**
+   * Auto-Reflexão Pós-Trade da IA (Aprendizado Real):
+   * Após cada WIN ou LOSS, o próprio GPT-4o analisa o que funcionou ou falhou naquela entrada
+   * e grava uma regra prática em data/ai-self-lessons.json para melhorar as próximas decisões.
+   */
+  async reflectOnTrade({ ativo = 'WDO', side, entryPrice, exitPrice, pnlPoints, isWin, entryReason = '', entryIndicators = {} }) {
+    if (!this.isConfigured()) return null;
+    try {
+      const prompt = [
+        'Você é um Trader Institucional analisando o próprio trade que acabou de encerrar.',
+        'Escreva UMA lição prática, curta e acionável (até 180 chars) sobre o que repetir (se WIN) ou o que NÃO fazer de novo (se LOSS), citando localização em relação às médias/VWAP, pullback vs esticado e fluxo.',
+        'Responda EXCLUSIVAMENTE em JSON válido:',
+        '{"rule":"regra prática objetiva em português","mistakeOrEdge":"causa principal em 1 frase"}'
+      ].join('\n');
+      const res = await this._callOpenAI(
+        prompt,
+        `Trade encerrado: ${JSON.stringify({ ativo, side, entryPrice, exitPrice, pnlPoints, outcome: isWin ? 'WIN' : 'LOSS', entryReason, entryIndicators })}`,
+        false,
+        220
+      );
+      if (res && res.ok && res.parsed && res.parsed.rule) {
+        const lesson = {
+          at: new Date().toISOString(),
+          ativo,
+          side,
+          outcome: isWin ? 'WIN' : 'LOSS',
+          entryPrice,
+          exitPrice,
+          pnlPoints,
+          rule: String(res.parsed.rule).slice(0, 220),
+          mistakeOrEdge: String(res.parsed.mistakeOrEdge || '').slice(0, 180)
+        };
+        this.saveSelfLesson(lesson);
+        return lesson;
+      }
+    } catch (_) {}
+    return null;
   }
 }
 

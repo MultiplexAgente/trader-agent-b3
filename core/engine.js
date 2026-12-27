@@ -171,6 +171,24 @@ class TradingEngine extends EventEmitter {
       if (candleLesson) {
         this.log('APRENDIZADO_CANDLE', `[${candleLesson.outcome}] ${candleLesson.ativo} ${candleLesson.side} (${candleLesson.patternKey}) | WinRate padrão: ${candleLesson.patternWinRatePct}%`, candleLesson.outcome === 'ACERTO' ? 'SUCCESS' : 'WARNING');
       }
+      // Auto-reflexão real da IA (GPT-4o) pós-trade para aprender com erros e acertos
+      if (openaiTraderAdvisor.isConfigured()) {
+        const entryCtx = this.lastAiEntryContext || {};
+        openaiTraderAdvisor.reflectOnTrade({
+          ativo: trade.ativo || this.ativo,
+          side: trade.side,
+          entryPrice: trade.entryPrice,
+          exitPrice: trade.exitPrice,
+          pnlPoints: Number(trade.closedPoints || 0),
+          isWin: Boolean(trade.isWin),
+          entryReason: entryCtx.reasoning || '',
+          entryIndicators: entryCtx.indicators || {}
+        }).then(lesson => {
+          if (lesson && lesson.rule) {
+            this.log('IA_AUTOREFLEXAO', `[${lesson.outcome}] Lição aprendida pela IA (${lesson.ativo} ${lesson.side}): ${lesson.rule}`, lesson.outcome === 'WIN' ? 'SUCCESS' : 'INFO');
+          }
+        }).catch(() => {});
+      }
       safetyWatchdog.registerTradeOutcome(trade);
       if (this.lastExecution && this.lastExecution.clOrdId) {
         institutionalOmsEms.markClosed(this.lastExecution.clOrdId, trade.exitPrice, trade.closeReason);
@@ -834,6 +852,17 @@ class TradingEngine extends EventEmitter {
           }
           const sideText = finalSide === 'BUY' ? 'COMPRA' : 'VENDA';
           this.lastCandlePatternKey = `${this.ativo}_${tfLabel}_${finalSide}_GPT`;
+          this.lastAiEntryContext = {
+            reasoning: gptMeta ? gptMeta.reasoning : finalReason,
+            indicators: {
+              price: this.currentPrice,
+              vwap: (this.livePlatformIndicators && (this.livePlatformIndicators.vwapDaily || this.livePlatformIndicators.vwap)) || null,
+              ema9: (this.livePlatformIndicators && this.livePlatformIndicators.ema9) || null,
+              ema21: (this.livePlatformIndicators && this.livePlatformIndicators.ema21) || null,
+              delta: this.cumulativeDelta,
+              aggr: this.aggressionRatio
+            }
+          };
           this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo} ${tfLabel}] ${sideText} APROVADA PELA IA | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
