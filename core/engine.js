@@ -165,7 +165,8 @@ class TradingEngine extends EventEmitter {
         side: trade.side,
         patternKey: this.lastCandlePatternKey || null,
         isWin: Boolean(trade.isWin),
-        pnlPoints: Number(trade.closedPoints || 0)
+        pnlPoints: Number(trade.closedPoints || 0),
+        entryPrice: Number(trade.entryPrice || 0)
       });
       if (candleLesson) {
         this.log('APRENDIZADO_CANDLE', `[${candleLesson.outcome}] ${candleLesson.ativo} ${candleLesson.side} (${candleLesson.patternKey}) | WinRate padrão: ${candleLesson.patternWinRatePct}%`, candleLesson.outcome === 'ACERTO' ? 'SUCCESS' : 'WARNING');
@@ -811,6 +812,26 @@ class TradingEngine extends EventEmitter {
         }
 
         if (finalApproved && (finalSide === 'BUY' || finalSide === 'SELL')) {
+          const hardGuard = candleSignalValidator.checkHardLearningGuard({
+            ativo: this.ativo,
+            side: finalSide,
+            currentPrice: this.currentPrice,
+            platformIndicators: this.livePlatformIndicators || {}
+          });
+          if (hardGuard.blocked) {
+            this.log('TRAVA_APRENDIZADO_RIGIDA', `[${this.ativo} ${tfLabel}] ${hardGuard.code}: ${hardGuard.reason}`, 'WARNING');
+            candleSignalValidator.appendActionLog({
+              type: 'HARD_LEARNING_BLOCK',
+              code: hardGuard.code,
+              ativo: this.ativo,
+              timeframe: tfLabel,
+              side: finalSide,
+              price: this.currentPrice,
+              reason: hardGuard.reason
+            });
+            this.emit('tick_processed', this.getState());
+            return;
+          }
           const sideText = finalSide === 'BUY' ? 'COMPRA' : 'VENDA';
           this.lastCandlePatternKey = `${this.ativo}_${tfLabel}_${finalSide}_GPT`;
           this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo} ${tfLabel}] ${sideText} APROVADA PELA IA | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');

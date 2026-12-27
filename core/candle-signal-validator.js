@@ -66,11 +66,14 @@ class CandleSignalValidator {
   /**
    * Registra resultado de um trade encerrado para aprendizado contínuo (erros e acertos)
    */
-  recordOutcome({ ativo = 'WDO', side, patternKey, isWin, pnlPoints = 0 }) {
+  recordOutcome({ ativo = 'WDO', side, patternKey, isWin, pnlPoints = 0, entryPrice = null }) {
     if (side !== 'BUY' && side !== 'SELL') return;
     const pKey = patternKey || `${ativo}_${side}_DEFAULT`;
     if (!this.learning.statsByPattern[pKey]) {
       this.learning.statsByPattern[pKey] = { wins: 0, losses: 0, totalPnlPts: 0 };
+    }
+    if (!Array.isArray(this.learning.recentLossZones)) {
+      this.learning.recentLossZones = [];
     }
     const st = this.learning.statsByPattern[pKey];
     if (isWin) {
@@ -86,6 +89,17 @@ class CandleSignalValidator {
       // Cooldown adaptativo após erro na mesma direção: 4 min no 1º loss, 10 min a partir do 2º loss seguido
       const cooldownMs = streak >= 2 ? 10 * 60 * 1000 : 4 * 60 * 1000;
       this.learning.cooldownUntilBySide[side] = Date.now() + cooldownMs;
+      if (Number.isFinite(Number(entryPrice)) && Number(entryPrice) > 0) {
+        this.learning.recentLossZones.unshift({
+          ativo,
+          side,
+          price: Number(entryPrice),
+          at: Date.now()
+        });
+        if (this.learning.recentLossZones.length > 25) {
+          this.learning.recentLossZones.pop();
+        }
+      }
     }
     st.totalPnlPts = Number((st.totalPnlPts + Number(pnlPoints || 0)).toFixed(2));
 
@@ -104,6 +118,71 @@ class CandleSignalValidator {
     this.saveLearning();
     this.appendActionLog({ type: 'TRADE_OUTCOME_LEARNED', ...lesson });
     return lesson;
+  }
+
+  /**
+   * Travas rígidas em código baseadas no aprendizado real (impedem repetir loss no mesmo local ou operar contra-tendência):
+   * 1. Bloqueio de Zona de Loss (±12 pts WDO / ±400 pts WIN por 20 min na mesma direção)
+   * 2. Bloqueio de Cooldown Pós-Loss na mesma direção (4 min após 1º loss, 10 min após 2º loss)
+   * 3. Bloqueio Anti-Contra-Tendência (proibido SELL acima da VWAP+EMA9+EMA21 e BUY abaixo da VWAP+EMA9+EMA21)
+   */
+  checkHardLearningGuard({ ativo = 'WDO', side, currentPrice, platformIndicators = {}, nowMs = Date.now() }) {
+    if (side !== 'BUY' && side !== 'SELL') return { blocked: false };
+    const px = Number(currentPrice || 0);
+    const isWdo = ativo === 'WDO';
+
+    // 1. Trava de Cooldown pós-loss na mesma direção
+    const cooldownUntil = (this.learning.cooldownUntilBySide && this.learning.cooldownUntilBySide[side]) || 0;
+    if (cooldownUntil > nowMs) {
+      const remSec = Math.ceil((cooldownUntil - nowMs) / 1000);
+      return {
+        blocked: true,
+        code: 'TRAVA_COOLDOWN_POS_LOSS',
+        reason: `Aprendizado rígido: direção ${side} em pausa por mais ${remSec}s após loss recente (evita sequência de losses no mesmo lado).`
+      };
+    }
+
+    // 2. Trava de Zona de Loss (nunca repetir loss na mesma faixa de preço)
+    const zoneRadius = isWdo ? 12.0 : 400;
+    const zoneTtlMs = 20 * 60 * 1000;
+    const zones = Array.isArray(this.learning.recentLossZones) ? this.learning.recentLossZones : [];
+    const hitZone = zones.find(z =>
+      z && z.ativo === ativo && z.side === side &&
+      (nowMs - Number(z.at || 0)) <= zoneTtlMs &&
+      px > 0 && Math.abs(px - Number(z.price || 0)) <= zoneRadius
+    );
+    if (hitZone) {
+      const remMin = Math.ceil((zoneTtlMs - (nowMs - hitZone.at)) / 60000);
+      return {
+        blocked: true,
+        code: 'TRAVA_ZONA_LOSS',
+        reason: `Aprendizado rígido: ${side} bloqueado em ${px} — já houve LOSS nessa mesma região (${hitZone.price}, raio ±${zoneRadius} pts, bloqueio por mais ${remMin} min).`
+      };
+    }
+
+    // 3. Trava Anti-Contra-Tendência (proibido vender topo acima das médias / comprar fundo abaixo das médias)
+    const pi = platformIndicators || {};
+    const vwap = Number(pi.vwapDaily || pi.vwap || 0);
+    const ema9 = Number(pi.ema9 || 0);
+    const ema21 = Number(pi.ema21 || 0);
+    if (px > 0 && vwap > 0 && ema9 > 0 && ema21 > 0) {
+      if (side === 'SELL' && px > vwap && px > ema9 && px > ema21) {
+        return {
+          blocked: true,
+          code: 'TRAVA_ANTI_VENDA_CONTRA_TENDENCIA',
+          reason: `Aprendizado rígido: SELL bloqueado em ${px} — preço ACIMA da VWAP (${vwap}), EMA9 (${ema9}) e EMA21 (${ema21}). Proibido vender contra tendência tentando adivinhar topo.`
+        };
+      }
+      if (side === 'BUY' && px < vwap && px < ema9 && px < ema21) {
+        return {
+          blocked: true,
+          code: 'TRAVA_ANTI_COMPRA_CONTRA_TENDENCIA',
+          reason: `Aprendizado rígido: BUY bloqueado em ${px} — preço ABAIXO da VWAP (${vwap}), EMA9 (${ema9}) e EMA21 (${ema21}). Proibido comprar contra tendência tentando adivinhar fundo.`
+        };
+      }
+    }
+
+    return { blocked: false };
   }
 
   validate({
