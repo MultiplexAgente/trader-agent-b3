@@ -1,37 +1,165 @@
 /**
  * candle-signal-validator.js
- * Valida sinais da regra de coloração do usuário (Candle VERDE = Compra, Candle VERMELHO = Venda)
- * cruzando com os demais indicadores visíveis na tela do ProfitPro:
- * VWAP Diária, EMA 9, EMA 21, EMA 200, Frasson ATR, IFR (RSI) Estocástico, Cumulative Delta e Volume.
+ * Valida sinais da regra de coloração (Candle VERDE = Compra, Candle VERMELHO = Venda)
+ * para WDO e WIN, cruzando os demais indicadores na tela, calculando Probabilidade de Acerto
+ * e Nível de Confiança, gravando log estruturado de ações e aprendendo com erros e acertos.
  */
+
+const fs = require('fs');
+const path = require('path');
+
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const LEARNING_FILE = path.join(DATA_DIR, 'candle-signal-learning.json');
+const ACTIONS_LOG_FILE = path.join(DATA_DIR, 'wdo-agent-actions-log.jsonl');
 
 class CandleSignalValidator {
   constructor() {
-    this.minConfirmScore = 45;
+    this.minConfirmScore = 50;
+    this.minProbabilityPct = 55;
     this.executedBuckets = new Set();
+    this.learning = this.loadLearning();
   }
 
-  getCandleBucketKey(side, now = new Date()) {
+  loadLearning() {
+    try {
+      if (fs.existsSync(LEARNING_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(LEARNING_FILE, 'utf8'));
+        if (parsed && parsed.statsByPattern) return parsed;
+      }
+    } catch (_) {}
+    return {
+      totalWins: 0,
+      totalLosses: 0,
+      consecutiveLossesBySide: { BUY: 0, SELL: 0 },
+      cooldownUntilBySide: { BUY: 0, SELL: 0 },
+      statsByPattern: {},
+      recentLessons: []
+    };
+  }
+
+  saveLearning() {
+    try {
+      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(LEARNING_FILE, JSON.stringify(this.learning, null, 2), 'utf8');
+    } catch (_) {}
+  }
+
+  appendActionLog(entry) {
+    try {
+      if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+      const line = JSON.stringify({ timestamp: new Date().toISOString(), ...entry });
+      fs.appendFileSync(ACTIONS_LOG_FILE, line + '\n', 'utf8');
+    } catch (_) {}
+  }
+
+  getCandleBucketKey(ativo, side, now = new Date()) {
     const bucket2m = Math.floor(now.getMinutes() / 2) * 2;
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(bucket2m).padStart(2, '0');
-    return `${now.toISOString().slice(0, 10)}_${hh}:${mm}_${side}`;
+    return `${ativo}_${now.toISOString().slice(0, 10)}_${hh}:${mm}_${side}`;
   }
 
   markExecuted(bucketKey) {
     if (bucketKey) this.executedBuckets.add(bucketKey);
   }
 
-  validate({ candleColorSignal, currentPrice, platformIndicators = {}, cumulativeDelta = 0, aggressionRatio = 50, now = new Date() }) {
+  /**
+   * Registra resultado de um trade encerrado para aprendizado contínuo (erros e acertos)
+   */
+  recordOutcome({ ativo = 'WDO', side, patternKey, isWin, pnlPoints = 0 }) {
+    if (side !== 'BUY' && side !== 'SELL') return;
+    const pKey = patternKey || `${ativo}_${side}_DEFAULT`;
+    if (!this.learning.statsByPattern[pKey]) {
+      this.learning.statsByPattern[pKey] = { wins: 0, losses: 0, totalPnlPts: 0 };
+    }
+    const st = this.learning.statsByPattern[pKey];
+    if (isWin) {
+      this.learning.totalWins++;
+      st.wins++;
+      this.learning.consecutiveLossesBySide[side] = 0;
+      this.learning.cooldownUntilBySide[side] = 0;
+    } else {
+      this.learning.totalLosses++;
+      st.losses++;
+      const streak = (this.learning.consecutiveLossesBySide[side] || 0) + 1;
+      this.learning.consecutiveLossesBySide[side] = streak;
+      // Cooldown adaptativo após erro na mesma direção: 4 min no 1º loss, 10 min a partir do 2º loss seguido
+      const cooldownMs = streak >= 2 ? 10 * 60 * 1000 : 4 * 60 * 1000;
+      this.learning.cooldownUntilBySide[side] = Date.now() + cooldownMs;
+    }
+    st.totalPnlPts = Number((st.totalPnlPts + Number(pnlPoints || 0)).toFixed(2));
+
+    const lesson = {
+      at: new Date().toISOString(),
+      ativo,
+      side,
+      patternKey: pKey,
+      outcome: isWin ? 'ACERTO' : 'ERRO',
+      pnlPoints: Number(pnlPoints || 0),
+      patternWinRatePct: Number(((st.wins / Math.max(1, st.wins + st.losses)) * 100).toFixed(1))
+    };
+    this.learning.recentLessons.unshift(lesson);
+    if (this.learning.recentLessons.length > 50) this.learning.recentLessons.pop();
+
+    this.saveLearning();
+    this.appendActionLog({ type: 'TRADE_OUTCOME_LEARNED', ...lesson });
+    return lesson;
+  }
+
+  validate({
+    ativo = 'WDO',
+    candleColorSignal,
+    currentPrice,
+    platformIndicators = {},
+    cumulativeDelta = 0,
+    aggressionRatio = 50,
+    now = new Date()
+  }) {
     const color = candleColorSignal && candleColorSignal.color ? String(candleColorSignal.color).toUpperCase() : 'NEUTRAL';
     if (color !== 'GREEN' && color !== 'RED') {
-      return { approved: false, side: 'NONE', score: 0, status: 'AGUARDANDO_CANDLE_COLORIDO', reasons: ['Último candle sem coloração verde/vermelha.'] };
+      return {
+        approved: false,
+        side: 'NONE',
+        score: 0,
+        probabilityPct: 0,
+        confidenceLevel: 'BAIXA',
+        status: 'AGUARDANDO_CANDLE_COLORIDO',
+        reasons: ['Último candle sem coloração verde/vermelha.']
+      };
     }
 
     const side = color === 'GREEN' ? 'BUY' : 'SELL';
-    const bucketKey = this.getCandleBucketKey(side, now);
+    const bucketKey = this.getCandleBucketKey(ativo, side, now);
     if (this.executedBuckets.has(bucketKey)) {
-      return { approved: false, side, score: 0, status: 'CANDLE_JA_EXECUTADO', bucketKey, reasons: [`Sinal ${side} já executado neste candle (${bucketKey}).`] };
+      return {
+        approved: false,
+        side,
+        score: 0,
+        probabilityPct: 0,
+        confidenceLevel: 'BAIXA',
+        status: 'CANDLE_JA_EXECUTADO',
+        bucketKey,
+        reasons: [`Sinal ${side} já executado neste candle (${bucketKey}).`]
+      };
+    }
+
+    // Proteção de aprendizado pós-erro na mesma direção
+    const nowMs = now.getTime();
+    const cooldownUntil = (this.learning.cooldownUntilBySide && this.learning.cooldownUntilBySide[side]) || 0;
+    if (cooldownUntil > nowMs) {
+      const remSec = Math.ceil((cooldownUntil - nowMs) / 1000);
+      const res = {
+        approved: false,
+        side,
+        score: 0,
+        probabilityPct: 0,
+        confidenceLevel: 'BAIXA',
+        bucketKey,
+        status: 'VETO_APRENDIZADO_POS_ERRO',
+        reasons: [`Aprendizado pós-erro: direção ${side} em pausa por mais ${remSec}s após stop recente.`]
+      };
+      this.appendActionLog({ type: 'SIGNAL_BLOCKED', ativo, price: currentPrice, ...res });
+      return res;
     }
 
     const price = Number(currentPrice || 0);
@@ -49,13 +177,15 @@ class CandleSignalValidator {
     const delta = Number(cumulativeDelta || 0);
     const aggr = Number(aggressionRatio ?? 50);
 
+    // Tolerância de extensão ATR calibrada por ativo (WDO = 3.0 pts, WIN = 50 pts)
+    const atrBuffer = ativo === 'WDO' ? 3.0 : 50;
+
     let score = 0;
     const reasons = [];
     const vetoes = [];
     const breakdown = {};
 
     if (side === 'BUY') {
-      // 1. EMA 9 / EMA 21 (25 pts)
       if ((ema9 > 0 && ema21 > 0 && (ema9 >= ema21 || price > ema21)) || (ema9 > 0 && ema21 <= 0 && price >= ema9)) {
         score += 25;
         breakdown.ema = 'OK (+25)';
@@ -65,7 +195,6 @@ class CandleSignalValidator {
         reasons.push(`EMA9 (${ema9}) abaixo de EMA21 (${ema21}) e preço abaixo da EMA21.`);
       }
 
-      // 2. VWAP Diária (25 pts)
       if (vwap > 0 && price >= vwap) {
         score += 25;
         breakdown.vwap = 'OK (+25)';
@@ -75,7 +204,6 @@ class CandleSignalValidator {
         reasons.push(`Preço (${price}) abaixo da VWAP (${vwap}).`);
       }
 
-      // 3. Cumulative Delta / Agressão (25 pts)
       if (delta >= 0 || aggr >= 52) {
         score += 25;
         breakdown.delta = 'OK (+25)';
@@ -87,8 +215,7 @@ class CandleSignalValidator {
         }
       }
 
-      // 4. IFR Estocástico + Frasson ATR (15 pts)
-      if (atrUpper > 0 && price > atrUpper + 50) {
+      if (atrUpper > 0 && price > atrUpper + atrBuffer) {
         vetoes.push(`VETO_ESTICADO_COMPRA: Preço (${price}) já esticado acima do Frasson ATR superior (${atrUpper}).`);
         breakdown.atrStoch = 'ESTICADO (0)';
       } else if (stochNorm === null || stochNorm <= 0.88) {
@@ -99,7 +226,6 @@ class CandleSignalValidator {
         reasons.push(`IFR Estocástico em extremo superior (${stochNorm.toFixed(2)}).`);
       }
 
-      // 5. EMA 200 (10 pts)
       if (ema200 > 0 && price >= ema200) {
         score += 10;
         breakdown.ema200 = 'OK (+10)';
@@ -107,8 +233,6 @@ class CandleSignalValidator {
         breakdown.ema200 = 'NEUTRO (0)';
       }
     } else {
-      // SELL (Candle VERMELHO)
-      // 1. EMA 9 / EMA 21 (25 pts)
       if ((ema9 > 0 && ema21 > 0 && (ema9 <= ema21 || price < ema21)) || (ema9 > 0 && ema21 <= 0 && price <= ema9)) {
         score += 25;
         breakdown.ema = 'OK (+25)';
@@ -118,7 +242,6 @@ class CandleSignalValidator {
         reasons.push(`EMA9 (${ema9}) acima de EMA21 (${ema21}) e preço acima da EMA21.`);
       }
 
-      // 2. VWAP Diária (25 pts)
       if (vwap > 0 && price <= vwap) {
         score += 25;
         breakdown.vwap = 'OK (+25)';
@@ -128,7 +251,6 @@ class CandleSignalValidator {
         reasons.push(`Preço (${price}) acima da VWAP (${vwap}).`);
       }
 
-      // 3. Cumulative Delta / Agressão (25 pts)
       if (delta <= 0 || aggr <= 48) {
         score += 25;
         breakdown.delta = 'OK (+25)';
@@ -140,8 +262,7 @@ class CandleSignalValidator {
         }
       }
 
-      // 4. IFR Estocástico + Frasson ATR (15 pts)
-      if (atrLower > 0 && price < atrLower - 50) {
+      if (atrLower > 0 && price < atrLower - atrBuffer) {
         vetoes.push(`VETO_ESTICADO_VENDA: Preço (${price}) já esticado abaixo do Frasson ATR inferior (${atrLower}).`);
         breakdown.atrStoch = 'ESTICADO (0)';
       } else if (stochNorm === null || stochNorm >= 0.12) {
@@ -152,7 +273,6 @@ class CandleSignalValidator {
         reasons.push(`IFR Estocástico em extremo inferior (${stochNorm.toFixed(2)}).`);
       }
 
-      // 5. EMA 200 (10 pts)
       if (ema200 > 0 && price <= ema200) {
         score += 10;
         breakdown.ema200 = 'OK (+10)';
@@ -161,39 +281,76 @@ class CandleSignalValidator {
       }
     }
 
+    // Cálculo de Probabilidade de Acerto ajustada pelo aprendizado (erros e acertos do padrão)
+    const vwapTag = breakdown.vwap && breakdown.vwap.startsWith('OK') ? 'VWAP_OK' : 'VWAP_CONTRA';
+    const emaTag = breakdown.ema && breakdown.ema.startsWith('OK') ? 'EMA_OK' : 'EMA_CONTRA';
+    const patternKey = `${ativo}_${side}_${vwapTag}_${emaTag}`;
+    const hist = this.learning.statsByPattern[patternKey];
+    const baseProb = 38 + (score * 0.42); // score 50 -> 59%, score 75 -> 69.5%, score 100 -> 80%
+    let learnedAdj = 0;
+    if (hist && (hist.wins + hist.losses) >= 3) {
+      const empiricalWr = (hist.wins / (hist.wins + hist.losses)) * 100;
+      learnedAdj = Math.max(-15, Math.min(12, (empiricalWr - 55) * 0.4));
+    }
+    const probabilityPct = Number(Math.max(10, Math.min(90, baseProb + learnedAdj)).toFixed(1));
+    const confidenceLevel = probabilityPct >= 70 && score >= 75
+      ? 'ALTA'
+      : (probabilityPct >= this.minProbabilityPct && score >= this.minConfirmScore ? 'MEDIA' : 'BAIXA');
+
     if (vetoes.length > 0) {
-      return {
+      const res = {
         approved: false,
         side,
         score,
+        probabilityPct,
+        confidenceLevel: 'BAIXA',
+        patternKey,
         bucketKey,
         status: 'CANDLE_COLORIDO_VETADO',
         reasons: [...vetoes, ...reasons],
         breakdown
       };
+      this.appendActionLog({ type: 'SIGNAL_VETOED', ativo, price, ...res });
+      return res;
     }
 
-    if (score < this.minConfirmScore) {
-      return {
+    if (score < this.minConfirmScore || probabilityPct < this.minProbabilityPct) {
+      const res = {
         approved: false,
         side,
         score,
+        probabilityPct,
+        confidenceLevel,
+        patternKey,
         bucketKey,
-        status: 'CONFLUENCIA_INDICADORES_INSUFICIENTE',
-        reasons: [`Candle ${color} (${side}) bloqueado: confirmação dos indicadores (${score}/100) abaixo do mínimo (${this.minConfirmScore}).`, ...reasons],
+        status: 'PROBABILIDADE_OU_CONFIANCA_INSUFICIENTE',
+        reasons: [
+          `Candle ${color} (${side}) bloqueado: Prob=${probabilityPct}% (mín ${this.minProbabilityPct}%), Score=${score}/100, Confiança=${confidenceLevel}.`,
+          ...reasons
+        ],
         breakdown
       };
+      this.appendActionLog({ type: 'SIGNAL_REJECTED', ativo, price, ...res });
+      return res;
     }
 
-    return {
+    const res = {
       approved: true,
       side,
       score,
+      probabilityPct,
+      confidenceLevel,
+      patternKey,
       bucketKey,
       status: 'APROVADO_CANDLE_COLORIDO',
-      reasons: [`Candle ${color} (${side}) CONFIRMADO pelos indicadores (${score}/100).`, ...reasons],
+      reasons: [
+        `Candle ${color} (${side}) APROVADO: Prob=${probabilityPct}% | Confiança=${confidenceLevel} | Score=${score}/100 | Padrão=${patternKey}.`,
+        ...reasons
+      ],
       breakdown
     };
+    this.appendActionLog({ type: 'SIGNAL_APPROVED', ativo, price, ...res });
+    return res;
   }
 }
 

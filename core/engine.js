@@ -45,7 +45,7 @@ const marketPerceptionEngine = require('./market-perception-engine');
 class TradingEngine extends EventEmitter {
   constructor() {
     super();
-    this.ativo = 'WIN'; // 'WIN' ou 'WDO'
+    this.ativo = 'WDO'; // 'WDO' ou 'WIN'
     this.mode = environmentManager.getEngineMode() || 'SIMULATION'; // 'LIVE', 'REPLAY', 'SIMULATION'
     this.dataSource = this.mode === 'REPLAY' ? 'HISTORICAL_REPLAY' : 'LIVE_FEED';
     this.isRunning = false;
@@ -159,6 +159,16 @@ class TradingEngine extends EventEmitter {
       this.log('TRADE_FECHADO', `Saída em ${trade.exitPrice} (${pts} pts | R$ ${trade.closedPnl.toFixed(2)}). Motivo: ${trade.closeReason}`, type);
       
       strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
+      const candleLesson = candleSignalValidator.recordOutcome({
+        ativo: trade.ativo || this.ativo,
+        side: trade.side,
+        patternKey: this.lastCandlePatternKey || null,
+        isWin: Boolean(trade.isWin),
+        pnlPoints: Number(trade.closedPoints || 0)
+      });
+      if (candleLesson) {
+        this.log('APRENDIZADO_CANDLE', `[${candleLesson.outcome}] ${candleLesson.ativo} ${candleLesson.side} (${candleLesson.patternKey}) | WinRate padrão: ${candleLesson.patternWinRatePct}%`, candleLesson.outcome === 'ACERTO' ? 'SUCCESS' : 'WARNING');
+      }
       safetyWatchdog.registerTradeOutcome(trade);
       if (this.lastExecution && this.lastExecution.clOrdId) {
         institutionalOmsEms.markClosed(this.lastExecution.clOrdId, trade.exitPrice, trade.closeReason);
@@ -678,6 +688,7 @@ class TradingEngine extends EventEmitter {
       const cSig = liveSnap.candleColorSignal;
       if (cSig.color === 'GREEN' || cSig.color === 'RED') {
         const check = candleSignalValidator.validate({
+          ativo: this.ativo,
           candleColorSignal: cSig,
           currentPrice: this.currentPrice,
           platformIndicators: this.livePlatformIndicators || {},
@@ -686,18 +697,21 @@ class TradingEngine extends EventEmitter {
         });
         if (check.approved) {
           const sideText = check.side === 'BUY' ? 'COMPRA' : 'VENDA';
-          this.log('CANDLE_COLORIDO_APROVADO', `Candle ${cSig.color} (${sideText}) CONFIRMADO pelos indicadores (${check.score}/100): ${check.reasons.join(' | ')}`, 'SUCCESS');
+          this.lastCandlePatternKey = check.patternKey || null;
+          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] Candle ${cSig.color} (${sideText}) APROVADO | Prob=${check.probabilityPct}% | Confiança=${check.confidenceLevel} | Score=${check.score}/100 | ${check.reasons.join(' | ')}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
+            const stopDist = this.ativo === 'WDO' ? 8.0 : 200;
+            const gainDist = this.ativo === 'WDO' ? 8.0 : 200;
             const sig = {
               side: check.side,
               ativo: this.ativo,
               price: this.currentPrice,
               entryPrice: this.currentPrice,
-              stopLoss: check.side === 'BUY' ? this.currentPrice - 200 : this.currentPrice + 200,
-              takeProfit: check.side === 'BUY' ? this.currentPrice + 200 : this.currentPrice - 200,
+              stopLoss: check.side === 'BUY' ? this.currentPrice - stopDist : this.currentPrice + stopDist,
+              takeProfit: check.side === 'BUY' ? this.currentPrice + gainDist : this.currentPrice - gainDist,
               strategyId: 'CANDLE_COLOR_CONFLUENCE',
-              strategyName: `Regra de Coloração (${cSig.color}) + Indicadores`
+              strategyName: `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${check.probabilityPct}% | ${check.confidenceLevel}]`
             };
             const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
               dataSource: this.dataSource,
@@ -705,6 +719,16 @@ class TradingEngine extends EventEmitter {
             });
             if (result && ((result.execution && result.execution.dispatched) || /aguardando confirma/i.test(result.reason || ''))) {
               candleSignalValidator.markExecuted(check.bucketKey);
+              candleSignalValidator.appendActionLog({
+                type: 'ORDER_DISPATCHED',
+                ativo: this.ativo,
+                side: check.side,
+                price: this.currentPrice,
+                probabilityPct: check.probabilityPct,
+                confidenceLevel: check.confidenceLevel,
+                score: check.score,
+                patternKey: check.patternKey
+              });
               this.lastOrderDispatchAt = Date.now();
               if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
               this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
@@ -717,7 +741,7 @@ class TradingEngine extends EventEmitter {
             this.executionInFlight = false;
           }
         } else if (check.status !== 'CANDLE_JA_EXECUTADO') {
-          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `${check.status} (${check.score}/100): ${check.reasons[0]}`, 'WARNING');
+          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `[${this.ativo}] ${check.status} (Prob=${check.probabilityPct}% | Confiança=${check.confidenceLevel} | Score=${check.score}/100): ${check.reasons[0]}`, 'WARNING');
         }
       } else {
         this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo}: aguardando candle VERDE (compra) ou VERMELHO (venda) para validar nos indicadores da tela...`, 'INFO');
