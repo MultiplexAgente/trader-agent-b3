@@ -986,6 +986,13 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $priceOrigin = "TKoTMDIForm_OHLC_SEM_DOM_LASTPRICE"
     }
 
+    # Correção matemática infalível do ativo pela faixa de preço (WDO: 1.000-15.000 vs WIN: 50.000-300.000)
+    if ($closeVal -ge 1000 -and $closeVal -le 15000) {
+        $asset = "WDOF27"
+    } elseif ($closeVal -ge 50000 -and $closeVal -le 300000 -and $asset -notmatch "^WIN") {
+        $asset = "WING27"
+    }
+
     $replayClock = if ($domClock) { $domClock } elseif ($chartTitle -match "\b([0-2][0-9]:[0-5][0-9])\b") { $Matches[1] } else { "" }
 
     $candle = @{
