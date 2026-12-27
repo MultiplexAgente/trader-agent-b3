@@ -613,12 +613,67 @@ class TradingEngine extends EventEmitter {
         aggressionRatio: this.aggressionRatio
       });
       const pos = riskManager.currentPosition;
+      if (!pos) return;
+      const isWdoPos = pos.ativo === 'WDO';
+      const bestPrice = pos.side === 'BUY'
+        ? Math.max(Number(pos.highestPrice || pos.entryPrice), this.currentPrice)
+        : Math.min(Number(pos.lowestPrice || pos.entryPrice), this.currentPrice);
       const mfePts = pos.side === 'BUY'
-        ? Math.max(0, Number(pos.highestPrice || pos.entryPrice) - pos.entryPrice)
-        : Math.max(0, pos.entryPrice - Number(pos.lowestPrice || pos.entryPrice));
-      const curPts = pos.points || 0;
-      const protState = mfePts >= 125 ? 'Break Even/Trailing ativo no ProfitPro' : 'Aguardando +125 pts para Break Even';
-      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${Math.round(curPts)} pts) | MFE: +${Math.round(mfePts)} pts | ${protState}.`, 'INFO');
+        ? Math.max(0, bestPrice - pos.entryPrice)
+        : Math.max(0, pos.entryPrice - bestPrice);
+      const curPts = pos.side === 'BUY' ? (this.currentPrice - pos.entryPrice) : (pos.entryPrice - this.currentPrice);
+
+      // Gestão Ativa de Stop: Break-Even e Trailing Stop (WDO: BE +3.0 / Trail +4.5 | WIN: BE +150 / Trail +200)
+      const beTrigger = isWdoPos ? 3.0 : 150;
+      const beLock = isWdoPos ? 0.5 : 20;
+      const trailTrigger = isWdoPos ? 4.5 : 200;
+      const trailDist = isWdoPos ? 2.5 : 100;
+
+      if (mfePts >= trailTrigger) {
+        const desiredStop = pos.side === 'BUY'
+          ? Number((bestPrice - trailDist).toFixed(2))
+          : Number((bestPrice + trailDist).toFixed(2));
+        const improves = pos.side === 'BUY' ? (desiredStop > pos.stopLoss) : (desiredStop < pos.stopLoss);
+        if (improves) {
+          pos.stopLoss = desiredStop;
+          pos.trailingActive = true;
+          this.log('STOP_MOVIDO_TRAILING', `[${pos.ativo}] Trailing Stop movido para ${pos.stopLoss} (MFE: +${mfePts.toFixed(1)} pts | Alvo: ${pos.takeProfit}).`, 'SUCCESS');
+          candleSignalValidator.appendActionLog({ type: 'STOP_MOVIDO_TRAILING', ativo: pos.ativo, side: pos.side, newStop: pos.stopLoss, target: pos.takeProfit, mfePts });
+        }
+      } else if (mfePts >= beTrigger && !pos.breakEvenActive) {
+        const beStop = pos.side === 'BUY'
+          ? Number((pos.entryPrice + beLock).toFixed(2))
+          : Number((pos.entryPrice - beLock).toFixed(2));
+        const improves = pos.side === 'BUY' ? (beStop > pos.stopLoss) : (beStop < pos.stopLoss);
+        if (improves) {
+          pos.stopLoss = beStop;
+          pos.breakEvenActive = true;
+          this.log('STOP_MOVIDO_BREAKEVEN', `[${pos.ativo}] Break-Even ativado! Stop movido para ${pos.stopLoss} (+${beLock} pts protegidos | Alvo: ${pos.takeProfit}).`, 'SUCCESS');
+          candleSignalValidator.appendActionLog({ type: 'STOP_MOVIDO_BREAKEVEN', ativo: pos.ativo, side: pos.side, newStop: pos.stopLoss, target: pos.takeProfit, mfePts });
+        }
+      }
+
+      // Disparo de saída quando preço atinge o Stop movido (BE/Trailing) ou o Alvo (Gain)
+      const hitStop = pos.side === 'BUY' ? (this.currentPrice <= pos.stopLoss) : (this.currentPrice >= pos.stopLoss);
+      const hitTarget = pos.side === 'BUY' ? (this.currentPrice >= pos.takeProfit) : (this.currentPrice <= pos.takeProfit);
+      if (hitStop || hitTarget) {
+        const exitReason = hitTarget
+          ? 'ALVO_GAIN_ATINGIDO'
+          : (pos.trailingActive ? 'TRAILING_STOP_PROTECAO' : (pos.breakEvenActive ? 'BREAKEVEN_PROTECAO' : 'STOP_LOSS_MAX_60'));
+        try {
+          if (typeof win32Bridge.closeAllPositions === 'function') await win32Bridge.closeAllPositions(this.ativo);
+          else if (typeof win32Bridge.cancelAllAndFlatten === 'function') await win32Bridge.cancelAllAndFlatten(this.ativo);
+        } catch (_) {}
+        riskManager.closePosition(this.currentPrice, exitReason);
+        this.emit('tick_processed', this.getState());
+        return;
+      }
+
+      const protState = pos.trailingActive
+        ? `Trailing ativo @ ${pos.stopLoss}`
+        : (pos.breakEvenActive ? `Break-Even @ ${pos.stopLoss}` : `Stop @ ${pos.stopLoss} | Aguardando +${beTrigger} pts p/ BE`);
+      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Alvo: ${pos.takeProfit} | ${protState}.`, 'INFO');
+      this.emit('tick_processed', this.getState());
       return; // Já posicionado neste ativo: monitora sem abrir nova ordem no mesmo ativo
     }
     const curAssetLock = this.platformOpenByAsset && this.platformOpenByAsset[this.ativo];
@@ -759,19 +814,25 @@ class TradingEngine extends EventEmitter {
           this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] Candle ${cSig.color} (${sideText}) APROVADO | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
-            const stopDist = this.ativo === 'WDO' ? 8.0 : 200;
-            const gainDist = this.ativo === 'WDO' ? 8.0 : 200;
+            // Risco máximo rigoroso: R$ 60,00 por contrato (WDO máx 6.0 pts | WIN máx 300 pts)
+            const maxStop = this.ativo === 'WDO' ? 6.0 : 300;
+            const stopDist = (gptMeta && Number.isFinite(gptMeta.stopPts))
+              ? Math.min(maxStop, gptMeta.stopPts)
+              : maxStop;
+            const gainDist = (gptMeta && Number.isFinite(gptMeta.targetPts))
+              ? gptMeta.targetPts
+              : (this.ativo === 'WDO' ? 10.0 : 450);
             const sig = {
               side: finalSide,
               ativo: this.ativo,
               price: this.currentPrice,
               entryPrice: this.currentPrice,
-              stopLoss: finalSide === 'BUY' ? this.currentPrice - stopDist : this.currentPrice + stopDist,
-              takeProfit: finalSide === 'BUY' ? this.currentPrice + gainDist : this.currentPrice - gainDist,
+              stopLoss: finalSide === 'BUY' ? Number((this.currentPrice - stopDist).toFixed(2)) : Number((this.currentPrice + stopDist).toFixed(2)),
+              takeProfit: finalSide === 'BUY' ? Number((this.currentPrice + gainDist).toFixed(2)) : Number((this.currentPrice - gainDist).toFixed(2)),
               strategyId: gptMeta ? 'CHATGPT_CANDLE_COLOR' : 'CANDLE_COLOR_CONFLUENCE',
               strategyName: gptMeta
-                ? `ChatGPT (${gptMeta.model}) + Candle ${cSig.color} [Prob ${finalProb}% | ${finalConf}]`
-                : `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${finalProb}% | ${finalConf}]`
+                ? `ChatGPT (${gptMeta.model}) + Candle ${cSig.color} [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
+                : `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
             };
             const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
               dataSource: this.dataSource,

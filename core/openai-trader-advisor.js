@@ -106,8 +106,9 @@ class OpenAITraderAdvisor {
         '2. Rejeite (WAIT) entradas tardias/esticadas fora do Frasson ATR, em consolidação sem direção clara ou com fluxo/delta fortemente contra.',
         '3. Leve em conta as lições recentes de erros/acertos para não repetir padrões perdedores.',
         '4. Faça uma ANÁLISE DETALHADA cobrindo: (a) estrutura de preço vs VWAP e EMA 9/21/200, (b) fluxo/Cumulative Delta/Agressor, (c) extensão vs Frasson ATR e IFR Estocástico, (d) risco/armadilha de lateralidade.',
-        '5. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
-        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","structureAnalysis":"...","flowAnalysis":"...","riskAssessment":"...","reasoning":"resumo detalhado em português (até 350 chars)"}'
+        '5. Defina stopPts (RESPEITANDO o limite máximo de R$ 60: máx 6.0 pts no WDO e máx 300 pts no WIN) e targetPts (alvo técnico >= stopPts).',
+        '6. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
+        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"structureAnalysis":"...","flowAnalysis":"...","riskAssessment":"...","reasoning":"resumo detalhado em português (até 350 chars)"}'
       ].join('\n');
 
       const userContent = [
@@ -170,6 +171,20 @@ class OpenAITraderAdvisor {
       const confidence = String(parsed.confidence || 'BAIXA').toUpperCase();
       const approved = (decision === candidateSide) && (decision === 'BUY' || decision === 'SELL') && probabilityPct >= minProb && confidence !== 'BAIXA';
 
+      // Risco máximo estrito: R$ 60,00 por contrato (WDO máx 6.0 pts | WIN máx 300 pts)
+      const isWdo = ativo === 'WDO';
+      const maxStopPts = isWdo ? 6.0 : 300;
+      const minStopPts = isWdo ? 3.0 : 100;
+      const rawStop = Number(parsed.stopPts);
+      const stopPts = Number.isFinite(rawStop) && rawStop > 0
+        ? Math.max(minStopPts, Math.min(maxStopPts, rawStop))
+        : maxStopPts;
+      const rawTarget = Number(parsed.targetPts);
+      const defaultTarget = isWdo ? 10.0 : 450;
+      const targetPts = Number.isFinite(rawTarget) && rawTarget >= stopPts
+        ? Math.min(isWdo ? 25.0 : 1000, rawTarget)
+        : defaultTarget;
+
       return {
         ok: true,
         approved,
@@ -177,6 +192,9 @@ class OpenAITraderAdvisor {
         rawDecision: decision,
         probabilityPct,
         confidence,
+        stopPts,
+        targetPts,
+        maxRiskBRL: 60,
         reasoning: String(parsed.reasoning || 'Sem justificativa.'),
         structureAnalysis: String(parsed.structureAnalysis || ''),
         flowAnalysis: String(parsed.flowAnalysis || ''),
