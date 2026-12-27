@@ -612,119 +612,18 @@ class TradingEngine extends EventEmitter {
     }
 
     // 4. REGRA ESTRITA POR ATIVO: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA NO ATIVO ATUAL (WIN e WDO INDEPENDENTES)
+    // Gestão de Stop Loss e Gain 100% sob controle exclusivo do usuário no ProfitPro (OCO/manual).
+    // O agente NÃO move stop, NÃO faz Break-Even, NÃO faz Trailing e NÃO encerra a posição automaticamente.
     if (riskManager.currentPosition && riskManager.currentPosition.ativo === this.ativo) {
       riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
       });
       const pos = riskManager.currentPosition;
       if (!pos) return;
-      const isWdoPos = pos.ativo === 'WDO';
-      const bestPrice = pos.side === 'BUY'
-        ? Math.max(Number(pos.highestPrice || pos.entryPrice), this.currentPrice)
-        : Math.min(Number(pos.lowestPrice || pos.entryPrice), this.currentPrice);
-      const mfePts = pos.side === 'BUY'
-        ? Math.max(0, bestPrice - pos.entryPrice)
-        : Math.max(0, pos.entryPrice - bestPrice);
       const curPts = pos.side === 'BUY' ? (this.currentPrice - pos.entryPrice) : (pos.entryPrice - this.currentPrice);
-
-      // Gestão Ativa de Stop: Break-Even e Trailing Stop (WDO: BE +3.0 / Trail +4.5 | WIN: BE +150 / Trail +200)
-      const beTrigger = isWdoPos ? 3.0 : 150;
-      const beLock = isWdoPos ? 0.5 : 20;
-      const trailTrigger = isWdoPos ? 4.5 : 200;
-      const trailDist = isWdoPos ? 2.5 : 100;
-
-      if (mfePts >= trailTrigger) {
-        const desiredStop = pos.side === 'BUY'
-          ? Number((bestPrice - trailDist).toFixed(2))
-          : Number((bestPrice + trailDist).toFixed(2));
-        const improves = pos.side === 'BUY' ? (desiredStop > pos.stopLoss) : (desiredStop < pos.stopLoss);
-        if (improves) {
-          pos.stopLoss = desiredStop;
-          pos.trailingActive = true;
-          this.log('STOP_MOVIDO_TRAILING', `[${pos.ativo}] Trailing Stop movido para ${pos.stopLoss} (MFE: +${mfePts.toFixed(1)} pts | Alvo: ${pos.takeProfit}).`, 'SUCCESS');
-          candleSignalValidator.appendActionLog({ type: 'STOP_MOVIDO_TRAILING', ativo: pos.ativo, side: pos.side, newStop: pos.stopLoss, target: pos.takeProfit, mfePts });
-        }
-      } else if (mfePts >= beTrigger && !pos.breakEvenActive) {
-        const beStop = pos.side === 'BUY'
-          ? Number((pos.entryPrice + beLock).toFixed(2))
-          : Number((pos.entryPrice - beLock).toFixed(2));
-        const improves = pos.side === 'BUY' ? (beStop > pos.stopLoss) : (beStop < pos.stopLoss);
-        if (improves) {
-          pos.stopLoss = beStop;
-          pos.breakEvenActive = true;
-          this.log('STOP_MOVIDO_BREAKEVEN', `[${pos.ativo}] Break-Even ativado! Stop movido para ${pos.stopLoss} (+${beLock} pts protegidos | Alvo: ${pos.takeProfit}).`, 'SUCCESS');
-          candleSignalValidator.appendActionLog({ type: 'STOP_MOVIDO_BREAKEVEN', ativo: pos.ativo, side: pos.side, newStop: pos.stopLoss, target: pos.takeProfit, mfePts });
-        }
-      }
-
-      // Disparo de saída quando preço atinge o Stop movido (BE/Trailing) ou o Alvo (Gain)
-      const hitStop = pos.side === 'BUY' ? (this.currentPrice <= pos.stopLoss) : (this.currentPrice >= pos.stopLoss);
-      const hitTarget = pos.side === 'BUY' ? (this.currentPrice >= pos.takeProfit) : (this.currentPrice <= pos.takeProfit);
-      if (hitStop || hitTarget) {
-        const exitReason = hitTarget
-          ? 'ALVO_GAIN_ATINGIDO'
-          : (pos.trailingActive ? 'TRAILING_STOP_PROTECAO' : (pos.breakEvenActive ? 'BREAKEVEN_PROTECAO' : 'STOP_LOSS_MAX_60'));
-        try {
-          if (typeof win32Bridge.closeAllPositions === 'function') await win32Bridge.closeAllPositions(this.ativo);
-          else if (typeof win32Bridge.cancelAllAndFlatten === 'function') await win32Bridge.cancelAllAndFlatten(this.ativo);
-        } catch (_) {}
-        riskManager.closePosition(this.currentPrice, exitReason);
-        this.emit('tick_processed', this.getState());
-        return;
-      }
-
-      const protState = pos.trailingActive
-        ? `Trailing ativo @ ${pos.stopLoss}`
-        : (pos.breakEvenActive ? `Break-Even @ ${pos.stopLoss}` : `Stop @ ${pos.stopLoss} | Aguardando +${beTrigger} pts p/ BE`);
-
-      // Gestão Ativa da Posição Aberta pelo ChatGPT a cada fechamento de candle (qualquer timeframe)
-      const openSnap = liveMarketFeed.lastValidSnapshot;
-      const openClock = (this.isLiveData() && openSnap && openSnap.platformState && openSnap.platformState.replayClock) ? openSnap.platformState.replayClock : null;
-      const openCandleInfo = this.detectActiveTimeframeAndCandleClose(openSnap, openClock, 'openPos');
-      if (openCandleInfo.isNewCandleClose && openaiTraderAdvisor.isConfigured()) {
-        const aiMgmt = await openaiTraderAdvisor.analyzeOpenPosition({
-          ativo: pos.ativo,
-          timeframe: openCandleInfo.timeframeLabel,
-          position: pos,
-          currentPrice: this.currentPrice,
-          platformIndicators: this.livePlatformIndicators || {},
-          cumulativeDelta: this.cumulativeDelta,
-          aggressionRatio: this.aggressionRatio,
-          macroReport
-        });
-        if (aiMgmt && aiMgmt.ok) {
-          this.log('CHATGPT_GESTAO_POSICAO', `[${pos.ativo} ${openCandleInfo.timeframeLabel}] IA Gestão (${aiMgmt.usage.total_tokens} tokens): ${aiMgmt.action} | ${aiMgmt.reasoning}`, aiMgmt.action === 'CLOSE_NOW' ? 'WARNING' : 'INFO');
-          candleSignalValidator.appendActionLog({
-            type: 'CHATGPT_POSITION_MGMT',
-            ativo: pos.ativo,
-            timeframe: openCandleInfo.timeframeLabel,
-            action: aiMgmt.action,
-            newStopPrice: aiMgmt.newStopPrice,
-            reasoning: aiMgmt.reasoning,
-            tokens: aiMgmt.usage.total_tokens
-          });
-          if (aiMgmt.action === 'MOVE_STOP' && Number.isFinite(aiMgmt.newStopPrice)) {
-            const improves = pos.side === 'BUY' ? (aiMgmt.newStopPrice > pos.stopLoss && aiMgmt.newStopPrice < this.currentPrice) : (aiMgmt.newStopPrice < pos.stopLoss && aiMgmt.newStopPrice > this.currentPrice);
-            if (improves) {
-              pos.stopLoss = Number(aiMgmt.newStopPrice.toFixed(2));
-              pos.trailingActive = true;
-              this.log('STOP_MOVIDO_IA', `[${pos.ativo}] ChatGPT moveu Stop Loss para ${pos.stopLoss} | ${aiMgmt.reasoning}`, 'SUCCESS');
-            }
-          } else if (aiMgmt.action === 'CLOSE_NOW') {
-            try {
-              if (typeof win32Bridge.closeAllPositions === 'function') await win32Bridge.closeAllPositions(this.ativo);
-              else if (typeof win32Bridge.cancelAllAndFlatten === 'function') await win32Bridge.cancelAllAndFlatten(this.ativo);
-            } catch (_) {}
-            riskManager.closePosition(this.currentPrice, 'CHATGPT_ENCERRAMENTO_ANTECIPADO');
-            this.emit('tick_processed', this.getState());
-            return;
-          }
-        }
-      }
-
-      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Alvo: ${pos.takeProfit} | ${protState}.`, 'INFO');
+      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Stop/Gain sob controle exclusivo do operador no ProfitPro.`, 'INFO');
       this.emit('tick_processed', this.getState());
-      return; // Já posicionado neste ativo: monitora sem abrir nova ordem no mesmo ativo
+      return; // Já posicionado neste ativo: monitora sem abrir nova ordem e sem mexer no stop/gain
     }
     const curAssetLock = this.platformOpenByAsset && this.platformOpenByAsset[this.ativo];
     const isCurAssetLocked = Boolean(curAssetLock && curAssetLock.open);
