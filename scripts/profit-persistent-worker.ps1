@@ -412,16 +412,16 @@ public class ProfitPersistentReader {
                                         rRun = isRed ? rRun + 1 : 0;
                                         yRun = isYellow ? yRun + 1 : 0;
                                         bRun = isBlack ? bRun + 1 : 0;
-                                        if (gRun >= 4) greenPx++;
-                                        if (rRun >= 4) redPx++;
-                                        if (yRun >= 4) yellowPx++;
-                                        if (bRun >= 4) blackPx++;
+                                        if (gRun >= 3) greenPx++;
+                                        if (rRun >= 3) redPx++;
+                                        if (yRun >= 3) yellowPx++;
+                                        if (bRun >= 3) blackPx++;
                                     }
                                 }
                             }
                             string sigColor = "NEUTRAL";
-                            if (greenPx >= 20 && greenPx > redPx * 2 && greenPx > yellowPx) sigColor = "GREEN";
-                            else if (redPx >= 20 && redPx > greenPx * 2 && redPx > blackPx) sigColor = "RED";
+                            if (greenPx >= 8 && greenPx > redPx * 2) sigColor = "GREEN";
+                            else if (redPx >= 8 && redPx > greenPx * 2) sigColor = "RED";
                             info["candleColorSignal"] = new Dictionary<string, object> {
                                 { "color", sigColor },
                                 { "greenPx", greenPx },
