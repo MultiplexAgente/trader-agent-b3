@@ -847,6 +847,15 @@ class TradingEngine extends EventEmitter {
             ? `FECHAMENTO_CANDLE_${tfLabel}`
             : `CANDLE_COLORIDO_${cSig.color}_${tfLabel}`;
           const isReplayMode = this.mode === 'SIMULATION' || Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
+          const piLive = this.livePlatformIndicators || {};
+          const realCumDelta = (piLive.cumulativeDeltaNumeric != null && Number.isFinite(Number(piLive.cumulativeDeltaNumeric)) && Number(piLive.cumulativeDeltaNumeric) !== 0)
+            ? Number(piLive.cumulativeDeltaNumeric)
+            : (this.cumulativeDelta || 0);
+          const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
+            ? Number(piLive.powerMeterBuyPct)
+            : (Number(piLive.domSessionBuyPct) > 0 ? Number(piLive.domSessionBuyPct) : (this.aggressionRatio || 50));
+          this.cumulativeDelta = realCumDelta;
+          this.aggressionRatio = realAggression;
           const gptRes = await openaiTraderAdvisor.analyzeSignal({
             ativo: this.ativo,
             timeframe: tfLabel,
@@ -855,9 +864,9 @@ class TradingEngine extends EventEmitter {
             candleColorSignal: cSig,
             candleData: (liveSnap && liveSnap.candleData) || {},
             currentPrice: this.currentPrice,
-            platformIndicators: this.livePlatformIndicators || {},
-            cumulativeDelta: this.cumulativeDelta,
-            aggressionRatio: this.aggressionRatio,
+            platformIndicators: piLive,
+            cumulativeDelta: realCumDelta,
+            aggressionRatio: realAggression,
             macroReport,
             recentLessons: (candleSignalValidator.learning && candleSignalValidator.learning.recentLessons) || []
           });

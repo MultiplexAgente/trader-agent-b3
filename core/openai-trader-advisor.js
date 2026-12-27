@@ -168,6 +168,23 @@ class OpenAITraderAdvisor {
       const color = candleColorSignal && candleColorSignal.color ? candleColorSignal.color : 'NEUTRAL';
       const candidateSide = color === 'GREEN' ? 'BUY' : (color === 'RED' ? 'SELL' : 'AUTO_DECIDE');
 
+      const realCumDelta = (pi.cumulativeDeltaNumeric != null && Number.isFinite(Number(pi.cumulativeDeltaNumeric)) && Number(pi.cumulativeDeltaNumeric) !== 0)
+        ? Number(pi.cumulativeDeltaNumeric)
+        : (Number.isFinite(Number(cumulativeDelta)) ? Number(cumulativeDelta) : 0);
+      const realAggression = (Number(pi.powerMeterBuyPct) > 0)
+        ? Number(pi.powerMeterBuyPct)
+        : (Number(pi.domSessionBuyPct) > 0
+            ? Number(pi.domSessionBuyPct)
+            : (Number.isFinite(Number(aggressionRatio)) ? Number(aggressionRatio) : 50));
+
+      const px = Number(currentPrice || 0);
+      const vwapD = Number(pi.vwapDaily || pi.vwap || 0) || null;
+      const ema9 = Number(pi.ema9 || 0) || null;
+      const ema21 = Number(pi.ema21 || 0) || null;
+      const ema200 = Number(pi.ema200 || 0) || null;
+      const atrUp = Number(pi.atrUpper || 0) || null;
+      const atrLo = Number(pi.atrLower || 0) || null;
+
       const marketPayload = {
         ativo,
         timeframe,
@@ -175,26 +192,32 @@ class OpenAITraderAdvisor {
         triggerReason,
         candleColorRule: color === 'NEUTRAL' ? 'SEM_COR_DECISAO_LIVRE' : color,
         allowedDirections: color === 'GREEN' ? ['BUY', 'WAIT'] : (color === 'RED' ? ['SELL', 'WAIT'] : ['BUY', 'SELL', 'WAIT']),
-        currentPrice,
+        currentPrice: px,
         currentCandleOHLC: {
           open: candleData.open || null,
           high: candleData.high || null,
           low: candleData.low || null,
-          close: candleData.close || currentPrice
+          close: candleData.close || px
+        },
+        computedStructureSummary: {
+          trendEma9vs21: (ema9 && ema21) ? (ema9 > ema21 ? `ALTA (+${(ema9 - ema21).toFixed(2)} pts)` : `BAIXA (${(ema9 - ema21).toFixed(2)} pts)`) : 'INDEFINIDA',
+          priceVsVwapDaily: (px && vwapD) ? `${px >= vwapD ? 'ACIMA' : 'ABAIXO'} (${(px - vwapD).toFixed(2)} pts)` : 'N/A',
+          priceVsEma9: (px && ema9) ? `${px >= ema9 ? 'ACIMA' : 'ABAIXO'} (${(px - ema9).toFixed(2)} pts)` : 'N/A',
+          priceVsEma200: (px && ema200) ? `${px >= ema200 ? 'ACIMA' : 'ABAIXO'} (${(px - ema200).toFixed(2)} pts)` : 'N/A',
+          flowSummary: `${realCumDelta > 0 ? 'DELTA_COMPRADOR' : (realCumDelta < 0 ? 'DELTA_VENDEDOR' : 'DELTA_ZERO')} (${realCumDelta}) | Agressor Compra ${realAggression}% vs Venda ${(100 - realAggression).toFixed(0)}%`
         },
         screenIndicators: {
-          vwapDaily: pi.vwapDaily || pi.vwap || null,
+          vwapDaily: vwapD,
           vwapSession: pi.vwapSession || null,
-          ema9: pi.ema9 || null,
-          ema21: pi.ema21 || null,
-          ema200: pi.ema200 || null,
-          frassonAtrUpper: pi.atrUpper || null,
-          frassonAtrLower: pi.atrLower || null,
+          ema9,
+          ema21,
+          ema200,
+          frassonAtrUpper: atrUp,
+          frassonAtrLower: atrLo,
           stochRsi: (pi.stochRsi != null && Number(pi.stochRsi) >= 0) ? Number(pi.stochRsi) : null,
-          cumulativeDelta,
-          aggressionRatio,
-          powerMeterBuyPct: pi.powerMeterBuyPct || null,
-          powerMeterSellPct: pi.powerMeterSellPct || null,
+          cumulativeDelta: realCumDelta,
+          aggressionBuyPct: realAggression,
+          aggressionSellPct: Number((100 - realAggression).toFixed(1)),
           financialVolume: pi.financialVolume || null
         },
         macroAndInternetNews: isReplay
