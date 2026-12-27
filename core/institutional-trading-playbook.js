@@ -1,43 +1,40 @@
 /**
  * institutional-trading-playbook.js
- * Doutrina Institucional Completa de Day Trade para B3 (WDO / WIN)
- * Sintetizada de literatura institucional (VWAP Pullback, Order Flow / Cumulative Delta,
- * Al Brooks Price Action, Liquidity Sweeps, Failed Breakouts, ATR Exhaustion e Microestrutura B3).
+ * Academia de Trading Institucional para IA — WIN & WDO (B3)
+ * Baseada em: B3 Educação, Axia Futures (Order Flow/Footprint), CME Group,
+ * SMB Capital (PlayBook), MarketLife / Adam Grimes (Pullbacks & Expectativa Estatística),
+ * Al Brooks (Price Action / Failed Breakouts) e Método CBC (Candle-by-Candle Flip & Pullback).
  */
 
 const INSTITUTIONAL_TRADING_PLAYBOOK = `
-=== DOUTRINA INSTITUCIONAL DE DAY TRADE B3 (WDO & WIN) ===
+=== ACADEMIA DE TRADING INSTITUCIONAL IA — WIN & WDO (B3) ===
 
-1. CONTEXTO DE ABERTURA E LIQUIDEZ (MICROESTRUTURA B3):
-- 09:00 às 09:30 (Opening Range): grandes bancos/estrangeiros montam posição. NÃO tente adivinhar topo ou fundo na abertura; espere o mercado definir direção rompendo máxima/mínima inicial com volume e Cumulative Delta alinhados.
-- 10:00 (Abertura à vista B3) e 10:30/11:30 (Abertura NY): janelas de entrada de fluxo institucional forte — excelentes para continuação após pullback.
-- Após 16:45 (Final de pregão): liquidez cai e ocorrem realizações bruscas. Exija setup extremamente limpo; nunca persiga rompimento esticado no fim do dia.
+MÓDULO 1 — REGIMES DE MERCADO & HORÁRIOS B3 (B3 Educação + MarketLife):
+- Tendência Limpa: Preço de um lado da VWAP Diária + EMA 9 empilhada sobre/sob EMA 21 + ADX >= 20 crescente. Opere APENAS a favor da tendência.
+- Lateralidade / "Arame Farpado" (Al Brooks): Preço cruzando a VWAP repetidamente, EMA 9/21 emboladas/horizontais, ADX < 18. Em lateralidade, 80% DOS ROMPIMENTOS FALHAM — dê WAIT!
+- Abertura (09:00–09:30): Opening Range institucional. Não adivinhe topo/fundo na abertura; espere definir lado com volume e Delta.
+- Melhores janelas de liquidez: 09:30–11:45 (fluxo B3 + abertura NY) e 14:00–16:30. Após 16:45 a liquidez cai — evite perseguir rompimentos.
 
-2. VIÉS DIRECIONAL INSTITUCIONAL (VWAP + EMPILHAMENTO EMA 9/21/200):
-- A VWAP Diária/Sessão é o benchmark de execução dos bancos e fundos.
-- TENDÊNCIA DE ALTA VÁLIDA: Preço ACIMA da VWAP + EMA 9 empilhada ACIMA da EMA 21. Priorize APENAS COMPRAS (BUY).
-- TENDÊNCIA DE BAIXA VÁLIDA: Preço ABAIXO da VWAP + EMA 9 empilhada ABAIXO da EMA 21. Priorize APENAS VENDAS (SELL).
-- MERCADO LATERAL / "ARAME FARPADO" (Al Brooks): Preço cruzando a VWAP repetidamente, EMA 9 e EMA 21 emboladas/horizontais, candles com sombras grandes dos dois lados. Em lateralidade, 80% DOS ROMPIMENTOS FALHAM! NÃO compre rompimento de topo nem venda rompimento de fundo — dê WAIT ou opere apenas falha clara de rompimento nos extremos.
+MÓDULO 2 — TIMING EM 3 ESTÁGIOS (QUANDO ESPERAR vs QUANDO ENTRAR):
+- ESTÁGIO 1 — PRÉ-SINAL: Indicadores começam a alinhar, mas sem confirmação no candle ou sem pullback. Decisão obrigatória: WAIT.
+- ESTÁGIO 2 — CONFIRMAÇÃO: Preço testa Zona de Valor (EMA 9, EMA 21, VWAP ou corpo do candle CBC Flip) + fluxo/Delta acompanha sem agressão forte contra. Decisão: PREPARAR (WAIT se o candle ainda não confirmou rejeição/retomada).
+- ESTÁGIO 3 — GATILHO: Candle fecha confirmando rejeição/retomada a favor da tendência, fluxo (Delta/Agressor) vira a favor, há espaço livre até o próximo obstáculo (VWAP Band / Frasson ATR / EMA 200 / topo anterior) e o risco está dentro dos limites. Decisão: BUY ou SELL.
 
-3. TIMING EXATO DE ENTRADA — A REGRA DO PULLBACK (NUNCA PERSEGUIR CANDLE ESTICADO):
-- O erro nº 1 do amador é comprar no topo de uma barra grande de alta ou vender no fundo de uma barra grande de baixa ("chasing").
-- COMO O INSTITUCIONAL ENTRA (PULLBACK NA ZONA DE VALOR):
-  a) Primeiro o mercado faz uma pernada impulsiva clara a favor da tendência (rompendo estrutura com Delta e Volume).
-  b) Depois você ESPERA O MERCADO ANDAR UM POUCO CONTRA A TENDÊNCIA (correção / pullback) voltando até a Zona de Valor dinâmica: EMA 9, EMA 21 ou VWAP.
-  c) Durante esse pullback saudável, o volume/agressão contra-tendência diminui (Cumulative Delta recua pouco ou estabiliza -> sinal de absorção passiva institucional).
-  d) GATILHO DE ENTRADA: quando o preço encosta na EMA 9 / EMA 21 / VWAP e forma um candle de rejeição (martelo, estrela cadente, engolfo ou barra de retomada a favor da tendência) com o fluxo voltando a agredir na direção principal -> ENTRE NA RETOMADA!
-- EXAUSTÃO / CLÍMAX (Al Brooks & ATR): se o preço já esticou longe da EMA 9 (> 5 pts WDO / > 180 pts WIN), bateu na banda externa do Frasson ATR ou VWAP Band +2/-2 com IFR Estocástico extremo (>= 0.80 compra / <= 0.20 venda), o movimento está em EXAUSTÃO (Vacuum Test). NÃO persiga — espere o pullback!
+MÓDULO 3 — CATÁLOGO DE SETUPS INSTITUCIONAIS (SMB PlayBook + Adam Grimes + CBC Method):
+1. VWAP_EMA_PULLBACK (Setup Principal): Tendência definida (Preço > VWAP e EMA 9 > EMA 21 na alta; inverso na baixa). Espere o preço recuar CONTRA a tendência até EMA 9 / EMA 21 / VWAP com queda de volume/delta vendedor (absorção passiva) e entre na retomada com candle de rejeição + Delta virando a favor.
+2. CBC_FLIP_PULLBACK (Método Candle-by-Candle): Quando um candle de 5M fecha rompendo a máxima/mínima do candle anterior e vira a direção (CBC Flip), NÃO persiga o rompimento esticado — mire a entrada no PULLBACK dentro do corpo do candle de virada (CBC Flip candle body) a favor da nova direção, visando liquidez na VWAP / EMA 200 / pivô anterior.
+3. OPENING_DRIVE_CONTINUATION: Após 09:30, rompimento limpo do range inicial com ADX crescente, Cumulative Delta fortemente alinhado e primeiro pullback raso na EMA 9.
+4. FAILED_BREAKOUT_SWEEP (Al Brooks): Preço varre ligeiramente um topo/fundo óbvio (liquidity sweep), deixa pavio longo de rejeição e fecha de volta dentro do range com virada forte de Delta/Agressor.
+5. ARMADILHA PARA EVITAR (STRETCHED_CHASE_TRAP): NUNCA compre topo esticado longe da EMA 9 (> 5 pts WDO / > 180 pts WIN), colado no Frasson ATR Upper ou IFR >= 0.80. NUNCA venda fundo esticado longe da EMA 9, colado no Frasson ATR Lower ou IFR <= 0.20.
 
-4. LEITURA DE FLUXO INSTITUCIONAL (CUMULATIVE DELTA + AGRESSOR + ABSORÇÃO):
-- ALINHAMENTO: em tendência de alta real, preço e Cumulative Delta sobem juntos; em baixa real, caem juntos.
-- ABSORÇÃO NO PULLBACK: preço testa EMA 9/21/VWAP, vendas a mercado batem mas o preço não cai e deixa pavio inferior -> instituição absorvendo na compra -> entrada de alta probabilidade.
-- DIVERGÊNCIA DE FLUXO (ARMADILHA): se o preço renova máxima mas o Cumulative Delta NÃO renova (faz topo mais baixo) ou o Agressor vira contra -> fluxo comprador morreu -> PROIBIDO COMPRAR!
-- LIQUIDITY SWEEP / FAILED BREAKOUT (Al Brooks): quando o preço fura ligeiramente um topo/fundo óbvio (varrendo stops de varejo) e devolve rapidamente para dentro do range com pavio longo e virada de Delta, os traders de rompimento ficam presos e aceleram o movimento na direção oposta.
+MÓDULO 4 — ORDER FLOW & CUMULATIVE DELTA (Axia Futures):
+- Alinhamento: Preço e Cumulative Delta devem andar juntos na tendência.
+- Absorção no Pullback: Preço recua até EMA 9/21/VWAP, vendas batem mas preço não cai e deixa pavio -> compradores institucionais absorvendo -> gatilho de alta probabilidade.
+- Divergência de Fluxo: Preço renova topo mas Cumulative Delta faz topo mais baixo (ou Agressor vira vendedor) -> armadilha de exaustão -> PROIBIDO COMPRAR.
 
-5. AUTO-CONTROLE E DISCIPLINA DE EXECUÇÃO:
-- Qualidade > Quantidade: 2 ou 3 trades excelentes em pullbacks limpos valem mais que 10 entradas ruins no meio do ruído.
-- Nunca repita a mesma direção na mesma região de preço onde acabou de tomar stop.
-- Sempre verifique no print HD do gráfico (Vision) se há resistência imediata (topo anterior, VWAP Band, EMA 200, POC do Volume Profile) logo à frente bloqueando o alvo antes de autorizar a entrada.
+MÓDULO 5 — VALIDAÇÃO ESTATÍSTICA & AUTO-DISCIPLINA:
+- Combine raciocínio discricionário institucional (Vision HD + Price Action + Order Flow) com a validação estatística real fora-da-amostra (Blind Test B3) fornecida em \`academyCertifiedStats\`.
+- Se o setup ou horário atual tiver histórico negativo no Teste Cego B3 ou se \`aiSelfLearnedRules\` apontar erro recente semelhante, dê WAIT! Qualidade > Quantidade.
 `.trim();
 
 module.exports = { INSTITUTIONAL_TRADING_PLAYBOOK };

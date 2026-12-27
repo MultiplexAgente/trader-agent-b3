@@ -18,6 +18,7 @@ const { INSTITUTIONAL_TRADING_PLAYBOOK } = require('./institutional-trading-play
 const ENV_PATH = path.join(__dirname, '..', '.env');
 const CHART_SCREENSHOT_PATH = path.join(__dirname, '..', 'screenshots', 'current_toro.png');
 const AI_SELF_LESSONS_PATH = path.join(__dirname, '..', 'data', 'ai-self-lessons.json');
+const ACADEMY_KNOWLEDGE_PATH = path.join(__dirname, '..', 'data', 'trading-academy-knowledge.json');
 
 function loadEnvFile() {
   try {
@@ -97,6 +98,33 @@ class OpenAITraderAdvisor {
       }
     } catch (_) {}
     return [];
+  }
+
+  loadAcademyStats(ativo = 'WDO') {
+    try {
+      if (!fs.existsSync(ACADEMY_KNOWLEDGE_PATH)) return null;
+      const raw = JSON.parse(fs.readFileSync(ACADEMY_KNOWLEDGE_PATH, 'utf8'));
+      const a = raw && raw.assets && raw.assets[ativo];
+      if (!a) return null;
+      const setupsSummary = {};
+      for (const [k, v] of Object.entries(a.setups || {})) {
+        setupsSummary[k] = {
+          status: v.status,
+          blindN: v.blindTest30pct?.count || 0,
+          blindWinRatePct: v.blindTest30pct?.winRatePct || 0,
+          blindPF: v.blindTest30pct?.profitFactor || 0,
+          blindExpPts: v.blindTest30pct?.expectancyPts || 0
+        };
+      }
+      return {
+        blindTestPeriod: a.blindTestPeriod,
+        setupsCertifiedOutOfSample: setupsSummary,
+        regimesBlindTest: a.regimesBlindTest || {},
+        hoursBlindTest: a.hoursBlindTest || {}
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   saveSelfLesson(lessonObj) {
@@ -252,7 +280,8 @@ class OpenAITraderAdvisor {
             }
           : buildMacroContext(macroReport),
         recentLessons: (recentLessons || []).slice(0, 6),
-        aiSelfLearnedRules: this.loadSelfLessons().slice(0, 10)
+        aiSelfLearnedRules: this.loadSelfLessons().slice(0, 10),
+        academyCertifiedStats: this.loadAcademyStats(ativo)
       };
 
       const modeRule = isReplay

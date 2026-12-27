@@ -1,0 +1,432 @@
+{
+  "generatedAt": "2026-12-27T23:49:35.031Z",
+  "methodology": "Trading Academy AI — Split Cronológico Estrito 70% Treino / 30% Teste Cego (Zero Data Leakage) com Custos e Slippage B3",
+  "assets": {
+    "WDO": {
+      "ativo": "WDO",
+      "sourceFile": "candles-1m-wdo-real.json",
+      "total1mCandles": 19682,
+      "total5mBars": 4213,
+      "trainPeriod": "2026-09-21 -> 2026-11-05",
+      "blindTestPeriod": "2026-11-05 -> 2026-11-23",
+      "setups": {
+        "CBC_FLIP_PULLBACK": {
+          "status": "CAUTELA_EXIGIR_CONFLUENCIA_EXTRA",
+          "train70pct": {
+            "count": 99,
+            "winRatePct": 31.3,
+            "expectancyPts": -1.82,
+            "profitFactor": 0.58,
+            "netPts": -180.5,
+            "maxDrawdownPts": 235.5
+          },
+          "blindTest30pct": {
+            "count": 103,
+            "winRatePct": 45.6,
+            "expectancyPts": 0.07,
+            "profitFactor": 1.02,
+            "netPts": 7.5,
+            "maxDrawdownPts": 75.5
+          }
+        },
+        "STRETCHED_CHASE_TRAP": {
+          "status": "ARMADILHA_PROIBIDA",
+          "train70pct": {
+            "count": 104,
+            "winRatePct": 27.9,
+            "expectancyPts": -2.21,
+            "profitFactor": 0.52,
+            "netPts": -229.5,
+            "maxDrawdownPts": 258
+          },
+          "blindTest30pct": {
+            "count": 72,
+            "winRatePct": 50,
+            "expectancyPts": 1.51,
+            "profitFactor": 1.51,
+            "netPts": 108.5,
+            "maxDrawdownPts": 42.5
+          }
+        },
+        "VWAP_EMA_PULLBACK": {
+          "status": "CERTIFICADO_APROVADO",
+          "train70pct": {
+            "count": 105,
+            "winRatePct": 35.2,
+            "expectancyPts": -0.79,
+            "profitFactor": 0.8,
+            "netPts": -82.5,
+            "maxDrawdownPts": 140.5
+          },
+          "blindTest30pct": {
+            "count": 98,
+            "winRatePct": 45.9,
+            "expectancyPts": 0.62,
+            "profitFactor": 1.2,
+            "netPts": 61,
+            "maxDrawdownPts": 64
+          }
+        },
+        "OPENING_DRIVE_CONTINUATION": {
+          "status": "CAUTELA_EXIGIR_CONFLUENCIA_EXTRA",
+          "train70pct": {
+            "count": 15,
+            "winRatePct": 40,
+            "expectancyPts": -0.1,
+            "profitFactor": 0.97,
+            "netPts": -1.5,
+            "maxDrawdownPts": 19.5
+          },
+          "blindTest30pct": {
+            "count": 19,
+            "winRatePct": 31.6,
+            "expectancyPts": -1.45,
+            "profitFactor": 0.67,
+            "netPts": -27.5,
+            "maxDrawdownPts": 39
+          }
+        },
+        "FAILED_BREAKOUT_SWEEP": {
+          "status": "CAUTELA_EXIGIR_CONFLUENCIA_EXTRA",
+          "train70pct": {
+            "count": 143,
+            "winRatePct": 32.2,
+            "expectancyPts": -1.42,
+            "profitFactor": 0.67,
+            "netPts": -203.5,
+            "maxDrawdownPts": 323
+          },
+          "blindTest30pct": {
+            "count": 55,
+            "winRatePct": 32.7,
+            "expectancyPts": -1.69,
+            "profitFactor": 0.59,
+            "netPts": -93,
+            "maxDrawdownPts": 121
+          }
+        }
+      },
+      "hoursBlindTest": {
+        "09h": {
+          "count": 22,
+          "winRatePct": 36.4,
+          "expectancyPts": -0.68,
+          "profitFactor": 0.84,
+          "netPts": -15,
+          "maxDrawdownPts": 26.5
+        },
+        "10h": {
+          "count": 43,
+          "winRatePct": 37.2,
+          "expectancyPts": -0.55,
+          "profitFactor": 0.87,
+          "netPts": -23.5,
+          "maxDrawdownPts": 76.5
+        },
+        "11h": {
+          "count": 41,
+          "winRatePct": 34.1,
+          "expectancyPts": -1.04,
+          "profitFactor": 0.76,
+          "netPts": -42.5,
+          "maxDrawdownPts": 72
+        },
+        "12h": {
+          "count": 20,
+          "winRatePct": 35,
+          "expectancyPts": -1.48,
+          "profitFactor": 0.64,
+          "netPts": -29.5,
+          "maxDrawdownPts": 42
+        },
+        "13h": {
+          "count": 29,
+          "winRatePct": 48.3,
+          "expectancyPts": 1.43,
+          "profitFactor": 1.51,
+          "netPts": 41.5,
+          "maxDrawdownPts": 21
+        },
+        "14h": {
+          "count": 26,
+          "winRatePct": 46.2,
+          "expectancyPts": -0.13,
+          "profitFactor": 0.95,
+          "netPts": -3.5,
+          "maxDrawdownPts": 38
+        },
+        "15h": {
+          "count": 29,
+          "winRatePct": 48.3,
+          "expectancyPts": 0.67,
+          "profitFactor": 1.23,
+          "netPts": 19.5,
+          "maxDrawdownPts": 29
+        },
+        "16h": {
+          "count": 25,
+          "winRatePct": 44,
+          "expectancyPts": -1.46,
+          "profitFactor": 0.57,
+          "netPts": -36.5,
+          "maxDrawdownPts": 44.5
+        },
+        "17h": {
+          "count": 29,
+          "winRatePct": 51.7,
+          "expectancyPts": 1.47,
+          "profitFactor": 1.56,
+          "netPts": 42.5,
+          "maxDrawdownPts": 27
+        },
+        "18h": {
+          "count": 11,
+          "winRatePct": 45.5,
+          "expectancyPts": -0.45,
+          "profitFactor": 0.72,
+          "netPts": -5,
+          "maxDrawdownPts": 13.5
+        }
+      },
+      "regimesBlindTest": {
+        "LATERAL": {
+          "count": 123,
+          "winRatePct": 36.6,
+          "expectancyPts": -0.52,
+          "profitFactor": 0.85,
+          "netPts": -64,
+          "maxDrawdownPts": 163.5
+        },
+        "TENDENCIA_BAIXA": {
+          "count": 28,
+          "winRatePct": 28.6,
+          "expectancyPts": -3.21,
+          "profitFactor": 0.28,
+          "netPts": -90,
+          "maxDrawdownPts": 96
+        },
+        "TENDENCIA_ALTA": {
+          "count": 124,
+          "winRatePct": 50.8,
+          "expectancyPts": 0.82,
+          "profitFactor": 1.26,
+          "netPts": 102,
+          "maxDrawdownPts": 49
+        }
+      }
+    },
+    "WIN": {
+      "ativo": "WIN",
+      "sourceFile": "candles-1m-win-real.json",
+      "total1mCandles": 21105,
+      "total5mBars": 4248,
+      "trainPeriod": "2026-10-02 -> 2026-11-11",
+      "blindTestPeriod": "2026-11-11 -> 2026-11-27",
+      "setups": {
+        "STRETCHED_CHASE_TRAP": {
+          "status": "ARMADILHA_PROIBIDA",
+          "train70pct": {
+            "count": 193,
+            "winRatePct": 38.3,
+            "expectancyPts": -21.09,
+            "profitFactor": 0.87,
+            "netPts": -4070,
+            "maxDrawdownPts": 5425
+          },
+          "blindTest30pct": {
+            "count": 85,
+            "winRatePct": 44.7,
+            "expectancyPts": 23.47,
+            "profitFactor": 1.17,
+            "netPts": 1995,
+            "maxDrawdownPts": 2725
+          }
+        },
+        "FAILED_BREAKOUT_SWEEP": {
+          "status": "CAUTELA_EXIGIR_CONFLUENCIA_EXTRA",
+          "train70pct": {
+            "count": 194,
+            "winRatePct": 33.5,
+            "expectancyPts": -50.88,
+            "profitFactor": 0.7,
+            "netPts": -9870,
+            "maxDrawdownPts": 10765
+          },
+          "blindTest30pct": {
+            "count": 87,
+            "winRatePct": 41.4,
+            "expectancyPts": -11.32,
+            "profitFactor": 0.92,
+            "netPts": -985,
+            "maxDrawdownPts": 2960
+          }
+        },
+        "CBC_FLIP_PULLBACK": {
+          "status": "CAUTELA_EXIGIR_CONFLUENCIA_EXTRA",
+          "train70pct": {
+            "count": 217,
+            "winRatePct": 38.7,
+            "expectancyPts": -22.83,
+            "profitFactor": 0.85,
+            "netPts": -4955,
+            "maxDrawdownPts": 7000
+          },
+          "blindTest30pct": {
+            "count": 116,
+            "winRatePct": 40.5,
+            "expectancyPts": -9.01,
+            "profitFactor": 0.94,
+            "netPts": -1045,
+            "maxDrawdownPts": 5510
+          }
+        },
+        "VWAP_EMA_PULLBACK": {
+          "status": "CERTIFICADO_APROVADO",
+          "train70pct": {
+            "count": 194,
+            "winRatePct": 41.2,
+            "expectancyPts": -8.99,
+            "profitFactor": 0.94,
+            "netPts": -1745,
+            "maxDrawdownPts": 7580
+          },
+          "blindTest30pct": {
+            "count": 101,
+            "winRatePct": 47.5,
+            "expectancyPts": 22.18,
+            "profitFactor": 1.17,
+            "netPts": 2240,
+            "maxDrawdownPts": 1620
+          }
+        },
+        "OPENING_DRIVE_CONTINUATION": {
+          "status": "CAUTELA_EXIGIR_CONFLUENCIA_EXTRA",
+          "train70pct": {
+            "count": 10,
+            "winRatePct": 30,
+            "expectancyPts": -48.5,
+            "profitFactor": 0.7,
+            "netPts": -485,
+            "maxDrawdownPts": 1110
+          },
+          "blindTest30pct": {
+            "count": 9,
+            "winRatePct": 22.2,
+            "expectancyPts": -120.56,
+            "profitFactor": 0.42,
+            "netPts": -1085,
+            "maxDrawdownPts": 1205
+          }
+        }
+      },
+      "hoursBlindTest": {
+        "09h": {
+          "count": 22,
+          "winRatePct": 63.6,
+          "expectancyPts": 148.64,
+          "profitFactor": 2.54,
+          "netPts": 3270,
+          "maxDrawdownPts": 795
+        },
+        "10h": {
+          "count": 35,
+          "winRatePct": 37.1,
+          "expectancyPts": -23.57,
+          "profitFactor": 0.86,
+          "netPts": -825,
+          "maxDrawdownPts": 2605
+        },
+        "11h": {
+          "count": 40,
+          "winRatePct": 40,
+          "expectancyPts": -5,
+          "profitFactor": 0.97,
+          "netPts": -200,
+          "maxDrawdownPts": 2410
+        },
+        "12h": {
+          "count": 28,
+          "winRatePct": 42.9,
+          "expectancyPts": 6.07,
+          "profitFactor": 1.04,
+          "netPts": 170,
+          "maxDrawdownPts": 1640
+        },
+        "13h": {
+          "count": 37,
+          "winRatePct": 35.1,
+          "expectancyPts": -36.62,
+          "profitFactor": 0.79,
+          "netPts": -1355,
+          "maxDrawdownPts": 3230
+        },
+        "14h": {
+          "count": 35,
+          "winRatePct": 42.9,
+          "expectancyPts": -20.57,
+          "profitFactor": 0.86,
+          "netPts": -720,
+          "maxDrawdownPts": 2090
+        },
+        "15h": {
+          "count": 33,
+          "winRatePct": 42.4,
+          "expectancyPts": 0.3,
+          "profitFactor": 1,
+          "netPts": 10,
+          "maxDrawdownPts": 1400
+        },
+        "16h": {
+          "count": 38,
+          "winRatePct": 39.5,
+          "expectancyPts": -30.66,
+          "profitFactor": 0.78,
+          "netPts": -1165,
+          "maxDrawdownPts": 3040
+        },
+        "17h": {
+          "count": 35,
+          "winRatePct": 45.7,
+          "expectancyPts": -6.29,
+          "profitFactor": 0.95,
+          "netPts": -220,
+          "maxDrawdownPts": 2120
+        },
+        "18h": {
+          "count": 10,
+          "winRatePct": 50,
+          "expectancyPts": 16,
+          "profitFactor": 1.22,
+          "netPts": 160,
+          "maxDrawdownPts": 720
+        }
+      },
+      "regimesBlindTest": {
+        "LATERAL": {
+          "count": 117,
+          "winRatePct": 41.9,
+          "expectancyPts": -1.32,
+          "profitFactor": 0.99,
+          "netPts": -155,
+          "maxDrawdownPts": 4725
+        },
+        "TENDENCIA_BAIXA": {
+          "count": 120,
+          "winRatePct": 44.2,
+          "expectancyPts": 4.08,
+          "profitFactor": 1.03,
+          "netPts": 490,
+          "maxDrawdownPts": 5755
+        },
+        "TENDENCIA_ALTA": {
+          "count": 76,
+          "winRatePct": 40.8,
+          "expectancyPts": -15.92,
+          "profitFactor": 0.9,
+          "netPts": -1210,
+          "maxDrawdownPts": 3110
+        }
+      }
+    }
+  }
+}
