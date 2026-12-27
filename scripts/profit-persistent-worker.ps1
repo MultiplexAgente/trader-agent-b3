@@ -374,22 +374,23 @@ public class ProfitPersistentReader {
 
                         // Deteccao da regra de coloracao do ultimo candle (VERDE = COMPRA, VERMELHO = VENDA, AMARELO/PRETO = NEUTRO)
                         try {
-                            int yTop = (int)(contentH * 0.16);
-                            int yBot = (int)(contentH * 0.54);
+                            int yTop = (int)(contentH * 0.14);
+                            int yBot = (int)(contentH * 0.47);
                             int xMin = (int)(contentW * 0.28);
-                            int xMax = (int)(contentW * 0.78);
+                            int xMax = (int)(contentW * 0.75);
                             int rightmostCandleX = -1;
                             for (int sx = xMax; sx >= xMin; sx -= 2) {
                                 int run = 0;
                                 for (int sy = yTop; sy < yBot; sy++) {
                                     Color p = chartBmp.GetPixel(sx, sy);
-                                    bool isGreen = (p.G >= 110 && p.G > p.R + 35 && p.G > p.B + 35);
-                                    bool isRed = (p.R >= 95 && p.R > p.G + 35 && p.R > p.B + 35);
-                                    bool isYellow = (p.R >= 175 && p.G >= 150 && p.B <= 115);
-                                    bool isBlack = (p.R <= 40 && p.G <= 40 && p.B <= 40);
+                                    // Cores exatas dos candles do usuario (exclui linhas/etiquetas/faixa inferior)
+                                    bool isGreen = (p.G >= 160 && p.R <= 95 && p.B <= 55);
+                                    bool isRed = (p.R >= 115 && p.G <= 35 && p.B <= 35);
+                                    bool isYellow = (p.R >= 195 && p.G >= 165 && p.B <= 95);
+                                    bool isBlack = (p.R <= 32 && p.G <= 32 && p.B <= 32);
                                     if (isGreen || isRed || isYellow || isBlack) {
                                         run++;
-                                        if (run >= 4) { rightmostCandleX = sx; break; }
+                                        if (run >= 5) { rightmostCandleX = sx; break; }
                                     } else {
                                         run = 0;
                                     }
@@ -398,29 +399,29 @@ public class ProfitPersistentReader {
                             }
                             int greenPx = 0, redPx = 0, yellowPx = 0, blackPx = 0;
                             if (rightmostCandleX >= 0) {
-                                int wxStart = Math.Max(xMin, rightmostCandleX - 70);
+                                int wxStart = Math.Max(xMin, rightmostCandleX - 24);
                                 for (int sx = wxStart; sx <= rightmostCandleX; sx++) {
                                     int gRun = 0, rRun = 0, yRun = 0, bRun = 0;
                                     for (int sy = yTop; sy < yBot; sy++) {
                                         Color p = chartBmp.GetPixel(sx, sy);
-                                        bool isGreen = (p.G >= 110 && p.G > p.R + 35 && p.G > p.B + 35);
-                                        bool isRed = (p.R >= 95 && p.R > p.G + 35 && p.R > p.B + 35);
-                                        bool isYellow = (p.R >= 175 && p.G >= 150 && p.B <= 115);
-                                        bool isBlack = (p.R <= 40 && p.G <= 40 && p.B <= 40);
+                                        bool isGreen = (p.G >= 160 && p.R <= 95 && p.B <= 55);
+                                        bool isRed = (p.R >= 115 && p.G <= 35 && p.B <= 35);
+                                        bool isYellow = (p.R >= 195 && p.G >= 165 && p.B <= 95);
+                                        bool isBlack = (p.R <= 32 && p.G <= 32 && p.B <= 32);
                                         gRun = isGreen ? gRun + 1 : 0;
                                         rRun = isRed ? rRun + 1 : 0;
                                         yRun = isYellow ? yRun + 1 : 0;
                                         bRun = isBlack ? bRun + 1 : 0;
-                                        if (gRun >= 3) greenPx++;
-                                        if (rRun >= 3) redPx++;
-                                        if (yRun >= 3) yellowPx++;
-                                        if (bRun >= 3) blackPx++;
+                                        if (gRun >= 4) greenPx++;
+                                        if (rRun >= 4) redPx++;
+                                        if (yRun >= 4) yellowPx++;
+                                        if (bRun >= 4) blackPx++;
                                     }
                                 }
                             }
                             string sigColor = "NEUTRAL";
-                            if (greenPx >= 12 && greenPx > redPx * 1.5) sigColor = "GREEN";
-                            else if (redPx >= 12 && redPx > greenPx * 1.5) sigColor = "RED";
+                            if (greenPx >= 20 && greenPx > redPx * 2 && greenPx > yellowPx) sigColor = "GREEN";
+                            else if (redPx >= 20 && redPx > greenPx * 2 && redPx > blackPx) sigColor = "RED";
                             info["candleColorSignal"] = new Dictionary<string, object> {
                                 { "color", sigColor },
                                 { "greenPx", greenPx },
