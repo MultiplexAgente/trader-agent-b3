@@ -44,6 +44,16 @@ class MacroRadar {
       fedComunicadoRecente: null,
       lastUpdated: null
     };
+    this.globalQuotes = {
+      dxy: null,
+      us10y: null,
+      sp500: null,
+      nasdaq: null,
+      brent: null,
+      usdBrl: null,
+      ibov: null,
+      lastUpdated: null
+    };
 
     this.winBias = 0; // -100 a +100
     this.wdoBias = 0; // -100 a +100
@@ -768,6 +778,58 @@ class MacroRadar {
   }
 
   /**
+   * Coleta cotações globais ao vivo da internet (DXY, US10Y, S&P500, Nasdaq, Brent, USD/BRL, IBOV)
+   */
+  async fetchGlobalQuotes() {
+    const symbols = [
+      { key: 'dxy', ticker: 'DX-Y.NYB', label: 'DXY (Índice Dólar Global)' },
+      { key: 'us10y', ticker: '^TNX', label: 'US 10Y Treasury Yield' },
+      { key: 'sp500', ticker: 'ES=F', label: 'S&P 500 Futuro' },
+      { key: 'nasdaq', ticker: 'NQ=F', label: 'Nasdaq 100 Futuro' },
+      { key: 'brent', ticker: 'BZ=F', label: 'Petróleo Brent' },
+      { key: 'usdBrl', ticker: 'BRL=X', label: 'Dólar Spot USD/BRL' },
+      { key: 'ibov', ticker: '^BVSP', label: 'Ibovespa' }
+    ];
+
+    await Promise.allSettled(symbols.map(async s => {
+      try {
+        const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s.ticker)}?interval=1d&range=2d`;
+        const res = await this.httpGet(url, 4500);
+        if (res.statusCode === 200) {
+          const parsed = JSON.parse(res.body);
+          const meta = parsed?.chart?.result?.[0]?.meta;
+          if (meta && Number.isFinite(Number(meta.regularMarketPrice))) {
+            const price = Number(meta.regularMarketPrice);
+            const prev = Number(meta.chartPreviousClose || meta.previousClose || price);
+            const changePct = prev > 0 ? Number((((price - prev) / prev) * 100).toFixed(2)) : 0;
+            this.globalQuotes[s.key] = {
+              label: s.label,
+              ticker: s.ticker,
+              price: Number(price.toFixed(4)),
+              changePct
+            };
+          }
+        }
+      } catch (_) {}
+    }));
+    this.globalQuotes.lastUpdated = new Date().toISOString();
+  }
+
+  /**
+   * Coleta manchetes em tempo real do Google News Brasil (Dólar, Ibovespa, Copom, Fed, Macro)
+   */
+  async fetchGoogleNewsRss() {
+    const url = 'https://news.google.com/rss/search?q=dolar+OR+ibovespa+OR+copom+OR+fed+OR+selic+mercado+financeiro&hl=pt-BR&gl=BR&ceid=BR:pt-419';
+    try {
+      const res = await this.httpGet(url, 4500);
+      if (res.statusCode === 200 && res.body) {
+        const parsed = this.parseRss(res.body, 'Google News Economia', 'BOTH').slice(0, 15);
+        if (parsed.length > 0) this.mergeNews(parsed);
+      }
+    } catch (_) {}
+  }
+
+  /**
    * Coleta integral de todas as fontes externas autorizadas
    */
   async fetchLiveExternalFeeds() {
@@ -779,7 +841,9 @@ class MacroRadar {
       this.fetchInfoMoneyRss(),
       this.fetchMoneyTimesRss(),
       this.fetchValorRss(),
-      this.fetchInvestingRss()
+      this.fetchInvestingRss(),
+      this.fetchGoogleNewsRss(),
+      this.fetchGlobalQuotes()
     ]);
 
     this.officialData.lastUpdated = new Date().toISOString();
@@ -922,6 +986,7 @@ class MacroRadar {
       status: 'ACTIVE',
       lastUpdate: this.officialData.lastUpdated || new Date().toISOString(),
       officialData: this.officialData,
+      globalQuotes: this.globalQuotes,
       winBias: this.winBias,
       wdoBias: this.wdoBias,
       confidenceScore: this.confidenceScore,

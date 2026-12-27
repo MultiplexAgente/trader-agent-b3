@@ -260,7 +260,8 @@ class TradingEngine extends EventEmitter {
       }
       await macroRadar.fetchLiveExternalFeeds();
       await intermarketIntelligence.refreshExternalIntermarketFeeds();
-      this.log('MACRO_RADAR', 'Radar Macroeconômico e Inteligência Intermercados (IBOV, DXY, S&P500, Nasdaq, Curva DI/US) integrados.', 'INFO');
+      this.lastMacroRefreshAt = Date.now();
+      this.log('MACRO_RADAR', 'Radar Macroeconômico, Notícias da Internet, Cotações Globais (DXY, US10Y, S&P500, Nasdaq, Brent, USD/BRL, IBOV) e Inteligência Intermercados integrados.', 'INFO');
       return true;
     } catch (e) {
       this.log('ERRO_INICIALIZACAO', e.message, 'ERROR');
@@ -672,6 +673,52 @@ class TradingEngine extends EventEmitter {
       const protState = pos.trailingActive
         ? `Trailing ativo @ ${pos.stopLoss}`
         : (pos.breakEvenActive ? `Break-Even @ ${pos.stopLoss}` : `Stop @ ${pos.stopLoss} | Aguardando +${beTrigger} pts p/ BE`);
+
+      // Gestão Ativa da Posição Aberta pelo ChatGPT a cada fechamento de candle (qualquer timeframe)
+      const openSnap = liveMarketFeed.lastValidSnapshot;
+      const openClock = (this.isLiveData() && openSnap && openSnap.platformState && openSnap.platformState.replayClock) ? openSnap.platformState.replayClock : null;
+      const openCandleInfo = this.detectActiveTimeframeAndCandleClose(openSnap, openClock, 'openPos');
+      if (openCandleInfo.isNewCandleClose && openaiTraderAdvisor.isConfigured()) {
+        const aiMgmt = await openaiTraderAdvisor.analyzeOpenPosition({
+          ativo: pos.ativo,
+          timeframe: openCandleInfo.timeframeLabel,
+          position: pos,
+          currentPrice: this.currentPrice,
+          platformIndicators: this.livePlatformIndicators || {},
+          cumulativeDelta: this.cumulativeDelta,
+          aggressionRatio: this.aggressionRatio,
+          macroReport
+        });
+        if (aiMgmt && aiMgmt.ok) {
+          this.log('CHATGPT_GESTAO_POSICAO', `[${pos.ativo} ${openCandleInfo.timeframeLabel}] IA Gestão (${aiMgmt.usage.total_tokens} tokens): ${aiMgmt.action} | ${aiMgmt.reasoning}`, aiMgmt.action === 'CLOSE_NOW' ? 'WARNING' : 'INFO');
+          candleSignalValidator.appendActionLog({
+            type: 'CHATGPT_POSITION_MGMT',
+            ativo: pos.ativo,
+            timeframe: openCandleInfo.timeframeLabel,
+            action: aiMgmt.action,
+            newStopPrice: aiMgmt.newStopPrice,
+            reasoning: aiMgmt.reasoning,
+            tokens: aiMgmt.usage.total_tokens
+          });
+          if (aiMgmt.action === 'MOVE_STOP' && Number.isFinite(aiMgmt.newStopPrice)) {
+            const improves = pos.side === 'BUY' ? (aiMgmt.newStopPrice > pos.stopLoss && aiMgmt.newStopPrice < this.currentPrice) : (aiMgmt.newStopPrice < pos.stopLoss && aiMgmt.newStopPrice > this.currentPrice);
+            if (improves) {
+              pos.stopLoss = Number(aiMgmt.newStopPrice.toFixed(2));
+              pos.trailingActive = true;
+              this.log('STOP_MOVIDO_IA', `[${pos.ativo}] ChatGPT moveu Stop Loss para ${pos.stopLoss} | ${aiMgmt.reasoning}`, 'SUCCESS');
+            }
+          } else if (aiMgmt.action === 'CLOSE_NOW') {
+            try {
+              if (typeof win32Bridge.closeAllPositions === 'function') await win32Bridge.closeAllPositions(this.ativo);
+              else if (typeof win32Bridge.cancelAllAndFlatten === 'function') await win32Bridge.cancelAllAndFlatten(this.ativo);
+            } catch (_) {}
+            riskManager.closePosition(this.currentPrice, 'CHATGPT_ENCERRAMENTO_ANTECIPADO');
+            this.emit('tick_processed', this.getState());
+            return;
+          }
+        }
+      }
+
       this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Alvo: ${pos.takeProfit} | ${protState}.`, 'INFO');
       this.emit('tick_processed', this.getState());
       return; // Já posicionado neste ativo: monitora sem abrir nova ordem no mesmo ativo
@@ -739,26 +786,23 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // MODO ANÁLISE CHATGPT A CADA FECHAMENTO DE CANDLE (2M) + GATILHO DE CANDLE COLORIDO (VERDE/VERMELHO)
+    // Atualização automática em background do Macro, Cotações Globais e Notícias da Internet (a cada 3 min)
+    if (!this.lastMacroRefreshAt || (Date.now() - this.lastMacroRefreshAt) >= 180000) {
+      this.lastMacroRefreshAt = Date.now();
+      macroRadar.fetchLiveExternalFeeds().catch(() => {});
+    }
+
+    // MODO AGENTE TRADER DE IA COMPLETO (CHATGPT): ANALISA MACRO + NOTÍCIAS DA INTERNET + COTAÇÕES GLOBAIS + TODOS OS INDICADORES
+    // A CADA FECHAMENTO DE CANDLE DE QUALQUER TIMEFRAME (1M, 2M, 5M, 10M, 15M, 30M, 60M, RENKO) + CANDLE COLORIDO
     if (this.isLiveData() && liveSnap && liveSnap.candleColorSignal && process.env.CANDLE_COLOR_SIGNAL_MODE !== 'false') {
       const cSig = liveSnap.candleColorSignal;
       const isColored = (cSig.color === 'GREEN' || cSig.color === 'RED');
-
-      // Identifica o candle de 2 minutos atual pelo relógio da plataforma (ou local)
-      let clockH = new Date().getHours();
-      let clockM = new Date().getMinutes();
-      if (platformClock && /^\d{1,2}:\d{2}/.test(platformClock)) {
-        const [ph, pm] = platformClock.split(':').map(Number);
-        if (Number.isFinite(ph) && Number.isFinite(pm)) { clockH = ph; clockM = pm; }
-      }
-      const bucket2m = Math.floor(clockM / 2) * 2;
-      const candle2mKey = `${this.ativo}_${String(clockH).padStart(2, '0')}:${String(bucket2m).padStart(2, '0')}`;
-      const isNewCandleClose = Boolean(this.lastAnalyzedCandleKey && this.lastAnalyzedCandleKey !== candle2mKey);
-      if (!this.lastAnalyzedCandleKey) this.lastAnalyzedCandleKey = candle2mKey;
+      const candleInfo = this.detectActiveTimeframeAndCandleClose(liveSnap, platformClock, 'entry');
+      const isNewCandleClose = candleInfo.isNewCandleClose;
+      const tfLabel = candleInfo.timeframeLabel;
+      const candleKey = candleInfo.candleKey;
 
       if (isColored || isNewCandleClose) {
-        if (isNewCandleClose) this.lastAnalyzedCandleKey = candle2mKey;
-
         const check = isColored
           ? candleSignalValidator.validate({
               ativo: this.ativo,
@@ -773,23 +817,24 @@ class TradingEngine extends EventEmitter {
               side: 'NONE',
               probabilityPct: 0,
               confidenceLevel: 'BAIXA',
-              status: 'FECHAMENTO_CANDLE_2M',
-              bucketKey: `${candle2mKey}_CLOSE`,
-              patternKey: `${this.ativo}_CANDLE_CLOSE`,
-              reasons: [`Fechamento de candle 2M (${candle2mKey}) — enviando todos os indicadores ao ChatGPT.`]
+              status: `FECHAMENTO_CANDLE_${tfLabel}`,
+              bucketKey: `${candleKey}_CLOSE`,
+              patternKey: `${this.ativo}_${tfLabel}_CANDLE_CLOSE`,
+              reasons: [`Fechamento de candle ${tfLabel} (${candleKey}) — enviando Macro + Notícias da Internet + Todos os Indicadores ao ChatGPT.`]
             };
 
         if (check.status === 'CANDLE_JA_EXECUTADO') {
           this.emit('tick_processed', this.getState());
           return;
         }
-        if (check.status === 'VETO_APRENDIZADO_POS_ERRO') {
+        // Só aplica veto local se a OpenAI não estiver configurada; com OpenAI ativa, a IA decide usando as lições
+        if (!openaiTraderAdvisor.isConfigured() && check.status === 'VETO_APRENDIZADO_POS_ERRO') {
           this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `[${this.ativo}] ${check.status}: ${check.reasons[0]}`, 'WARNING');
           this.emit('tick_processed', this.getState());
           return;
         }
 
-        // Consulta real ao ChatGPT (OpenAI API) analisando TODOS os indicadores na tela
+        // Consulta real ao ChatGPT (OpenAI API + Vision High-Detail) integrando MACRO + NOTÍCIAS DA INTERNET + INDICADORES
         let finalApproved = check.approved;
         let finalSide = check.side;
         let finalProb = check.probabilityPct;
@@ -798,13 +843,20 @@ class TradingEngine extends EventEmitter {
         let gptMeta = null;
 
         if (openaiTraderAdvisor.isConfigured()) {
+          const triggerReason = isNewCandleClose
+            ? `FECHAMENTO_CANDLE_${tfLabel}`
+            : `CANDLE_COLORIDO_${cSig.color}_${tfLabel}`;
           const gptRes = await openaiTraderAdvisor.analyzeSignal({
             ativo: this.ativo,
+            timeframe: tfLabel,
+            triggerReason,
             candleColorSignal: cSig,
+            candleData: (liveSnap && liveSnap.candleData) || {},
             currentPrice: this.currentPrice,
             platformIndicators: this.livePlatformIndicators || {},
             cumulativeDelta: this.cumulativeDelta,
             aggressionRatio: this.aggressionRatio,
+            macroReport,
             recentLessons: (candleSignalValidator.learning && candleSignalValidator.learning.recentLessons) || []
           });
           if (gptRes.ok) {
@@ -813,11 +865,12 @@ class TradingEngine extends EventEmitter {
             finalSide = gptRes.approved ? gptRes.decision : (check.side || 'WAIT');
             finalProb = gptRes.probabilityPct;
             finalConf = gptRes.confidence;
-            finalReason = `[ChatGPT ${gptRes.model} | ${gptRes.usage.total_tokens} tokens | ${isNewCandleClose ? 'FECHAMENTO 2M' : `CANDLE ${cSig.color}`}] ${gptRes.reasoning}`;
+            finalReason = `[IA ${gptRes.model} | ${tfLabel} | ${gptRes.usage.total_tokens} tokens] ${gptRes.reasoning} | Macro: ${gptRes.macroAnalysis} | Notícias: ${gptRes.newsAnalysis}`;
             candleSignalValidator.appendActionLog({
               type: gptRes.approved ? 'CHATGPT_APPROVED' : 'CHATGPT_WAIT',
-              trigger: isNewCandleClose ? 'CANDLE_2M_CLOSE' : `CANDLE_${cSig.color}`,
-              candle2mKey,
+              trigger: triggerReason,
+              timeframe: tfLabel,
+              candleKey,
               ativo: this.ativo,
               price: this.currentPrice,
               candleColor: cSig.color,
@@ -826,6 +879,8 @@ class TradingEngine extends EventEmitter {
               confidence: gptRes.confidence,
               stopPts: gptRes.stopPts,
               targetPts: gptRes.targetPts,
+              macroAnalysis: gptRes.macroAnalysis,
+              newsAnalysis: gptRes.newsAnalysis,
               structureAnalysis: gptRes.structureAnalysis,
               flowAnalysis: gptRes.flowAnalysis,
               riskAssessment: gptRes.riskAssessment,
@@ -844,8 +899,8 @@ class TradingEngine extends EventEmitter {
 
         if (finalApproved && (finalSide === 'BUY' || finalSide === 'SELL')) {
           const sideText = finalSide === 'BUY' ? 'COMPRA' : 'VENDA';
-          this.lastCandlePatternKey = `${this.ativo}_${finalSide}_GPT`;
-          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] ${sideText} APROVADA | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
+          this.lastCandlePatternKey = `${this.ativo}_${tfLabel}_${finalSide}_GPT`;
+          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo} ${tfLabel}] ${sideText} APROVADA PELA IA | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
             // Risco máximo rigoroso: R$ 60,00 por contrato (WDO máx 6.0 pts | WIN máx 300 pts)
@@ -863,9 +918,9 @@ class TradingEngine extends EventEmitter {
               entryPrice: this.currentPrice,
               stopLoss: finalSide === 'BUY' ? Number((this.currentPrice - stopDist).toFixed(2)) : Number((this.currentPrice + stopDist).toFixed(2)),
               takeProfit: finalSide === 'BUY' ? Number((this.currentPrice + gainDist).toFixed(2)) : Number((this.currentPrice - gainDist).toFixed(2)),
-              strategyId: gptMeta ? 'CHATGPT_CANDLE_CLOSE' : 'CANDLE_COLOR_CONFLUENCE',
+              strategyId: gptMeta ? `CHATGPT_AI_${tfLabel}` : 'CANDLE_COLOR_CONFLUENCE',
               strategyName: gptMeta
-                ? `ChatGPT (${gptMeta.model}) [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
+                ? `IA Trader (${gptMeta.model} | ${tfLabel}) [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
                 : `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
             };
             const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
@@ -877,6 +932,7 @@ class TradingEngine extends EventEmitter {
               candleSignalValidator.appendActionLog({
                 type: 'ORDER_DISPATCHED',
                 ativo: this.ativo,
+                timeframe: tfLabel,
                 side: finalSide,
                 price: this.currentPrice,
                 stopLoss: sig.stopLoss,
@@ -898,10 +954,10 @@ class TradingEngine extends EventEmitter {
             this.executionInFlight = false;
           }
         } else {
-          this.log('CHATGPT_ANALISE_CANDLE', `[${this.ativo}] WAIT (Prob=${finalProb}% | Confiança=${finalConf}): ${finalReason}`, 'INFO');
+          this.log('CHATGPT_ANALISE_CANDLE', `[${this.ativo} ${tfLabel}] IA DECIDIU WAIT (Prob=${finalProb}% | Confiança=${finalConf}): ${finalReason}`, 'INFO');
         }
       } else {
-        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo} (ChatGPT ${openaiTraderAdvisor.isConfigured() ? openaiTraderAdvisor.getModel() : 'offline'}): analisando a cada fechamento de candle 2M (${candle2mKey}) ou candle colorido...`, 'INFO');
+        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo} [${tfLabel}] (IA ${openaiTraderAdvisor.isConfigured() ? openaiTraderAdvisor.getModel() : 'offline'}): analisando Macro + Notícias da Internet + Todos os Indicadores a cada fechamento de candle (${candleKey})...`, 'INFO');
       }
       this.emit('tick_processed', this.getState());
       return;
@@ -1187,6 +1243,74 @@ class TradingEngine extends EventEmitter {
       },
       auditLogs: this.auditLogs.slice(0, 50),
       timestamp: new Date().toISOString()
+    };
+  }
+
+  /**
+   * Detecta automaticamente o timeframe aberto no gráfico (1M, 2M, 5M, 10M, 15M, 30M, 60M, Renko, etc.)
+   * e identifica o fechamento de CADA candle (seja por virada de tempo OU por mudança do preço de abertura Abr).
+   */
+  detectActiveTimeframeAndCandleClose(liveSnap, platformClock, scope = 'entry') {
+    if (!this.lastCandleStateByScope) this.lastCandleStateByScope = {};
+    const prev = this.lastCandleStateByScope[scope] || { key: null, open: null, tfLabel: null };
+
+    // 1. Detecta timeframe no cabeçalho OCR do ProfitChart (ex.: "WDOF27 5Min", "WING27 2Min", "WDOF27 10R")
+    const headerSources = [
+      liveSnap && liveSnap.timeframe,
+      liveSnap && liveSnap.rawHeader,
+      liveSnap && liveSnap.headerText,
+      liveSnap && liveSnap.rawText,
+      liveSnap && liveSnap.platformState && liveSnap.platformState.rawText
+    ].filter(Boolean).join(' ');
+
+    let tfMinutes = null;
+    let timeframeLabel = prev.tfLabel || 'AUTO';
+    const minMatch = headerSources.match(/\b(1|2|3|4|5|10|15|20|30|60|120)\s*(?:Min|min|M)\b/);
+    const renkoMatch = headerSources.match(/\b(\d{1,2})\s*R\b/i);
+    if (minMatch) {
+      tfMinutes = Number(minMatch[1]);
+      timeframeLabel = `${tfMinutes}M`;
+    } else if (renkoMatch) {
+      tfMinutes = null;
+      timeframeLabel = `${renkoMatch[1]}R`;
+    }
+
+    // 2. Relógio atual (da plataforma Replay/Ao Vivo ou local)
+    let clockH = new Date().getHours();
+    let clockM = new Date().getMinutes();
+    if (platformClock && /^\d{1,2}:\d{2}/.test(platformClock)) {
+      const [ph, pm] = platformClock.split(':').map(Number);
+      if (Number.isFinite(ph) && Number.isFinite(pm)) { clockH = ph; clockM = pm; }
+    }
+
+    // 3. Calcula chave do bucket de tempo (para qualquer timeframe em minutos; se Renko/AUTO usa bucket 1M + abertura Abr)
+    const stepMin = tfMinutes || 1;
+    const totalMin = clockH * 60 + clockM;
+    const bucketTotal = Math.floor(totalMin / stepMin) * stepMin;
+    const bH = Math.floor(bucketTotal / 60) % 24;
+    const bM = bucketTotal % 60;
+    const curOpen = (liveSnap && liveSnap.candleData && Number(liveSnap.candleData.open) > 0)
+      ? Number(liveSnap.candleData.open)
+      : null;
+
+    const timeKey = `${this.ativo}_${timeframeLabel}_${String(bH).padStart(2, '0')}:${String(bM).padStart(2, '0')}`;
+    const openChanged = Boolean(prev.open != null && curOpen != null && Math.abs(curOpen - prev.open) >= (this.ativo === 'WDO' ? 0.5 : 5));
+    const timeChanged = Boolean(prev.key && prev.key !== timeKey && (tfMinutes != null || openChanged));
+
+    // Em qualquer timeframe: fechamento ocorre se mudou o bucket do timeframe OU se mudou o preço de abertura (Abr) do candle
+    const isNewCandleClose = Boolean(prev.key && (timeChanged || openChanged));
+
+    this.lastCandleStateByScope[scope] = {
+      key: timeKey,
+      open: curOpen != null ? curOpen : prev.open,
+      tfLabel: timeframeLabel
+    };
+
+    return {
+      timeframeLabel,
+      tfMinutes,
+      candleKey: curOpen != null ? `${timeKey}_O${curOpen}` : timeKey,
+      isNewCandleClose
     };
   }
 
