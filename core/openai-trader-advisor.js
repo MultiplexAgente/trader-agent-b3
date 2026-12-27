@@ -99,10 +99,10 @@ class OpenAITraderAdvisor {
 
       const systemPrompt = [
         'Você é um trader quantitativo institucional especialista em Mini-Dólar (WDO) e Mini-Índice (WIN) na B3.',
-        'O usuário usa uma regra de coloração onde candle VERDE = candidato a COMPRA (BUY) e candle VERMELHO = candidato a VENDA (SELL).',
-        'Sua função é filtrar sinais falsos analisando TODOS os indicadores enviados (VWAP, EMA 9/21/200, Frasson ATR, IFR Estocástico, Cumulative Delta, Agressor e histórico recente de erros/acertos).',
+        'Você analisa TODOS os indicadores na tela a CADA fechamento de candle de 2 minutos (VWAP, EMA 9/21/200, Frasson ATR, IFR Estocástico, Cumulative Delta, Agressor, Volume Financeiro e histórico recente de erros/acertos).',
+        'O usuário também usa uma regra de coloração: candle VERDE = sinal comprador (BUY), candle VERMELHO = sinal vendedor (SELL), candle NEUTRAL = fechamento normal de candle 2M onde você decide livremente BUY, SELL ou WAIT com base na confluência de todos os indicadores.',
         'Regras rígidas:',
-        '1. Nunca autorize BUY em candle VERMELHO nem SELL em candle VERDE — ou você confirma a direção do candle colorido, ou decide WAIT.',
+        '1. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL (fechamento de candle 2M), você pode decidir BUY, SELL ou WAIT conforme a confluência técnica completa.',
         '2. Rejeite (WAIT) entradas tardias/esticadas fora do Frasson ATR, em consolidação sem direção clara ou com fluxo/delta fortemente contra.',
         '3. Leve em conta as lições recentes de erros/acertos para não repetir padrões perdedores.',
         '4. Faça uma ANÁLISE DETALHADA cobrindo: (a) estrutura de preço vs VWAP e EMA 9/21/200, (b) fluxo/Cumulative Delta/Agressor, (c) extensão vs Frasson ATR e IFR Estocástico, (d) risco/armadilha de lateralidade.',
@@ -169,7 +169,10 @@ class OpenAITraderAdvisor {
       const decision = String(parsed.decision || 'WAIT').toUpperCase();
       const probabilityPct = Number(parsed.probabilityPct || 0);
       const confidence = String(parsed.confidence || 'BAIXA').toUpperCase();
-      const approved = (decision === candidateSide) && (decision === 'BUY' || decision === 'SELL') && probabilityPct >= minProb && confidence !== 'BAIXA';
+      const directionAllowed = candidateSide === 'WAIT'
+        ? (decision === 'BUY' || decision === 'SELL')
+        : (decision === candidateSide);
+      const approved = directionAllowed && (decision === 'BUY' || decision === 'SELL') && probabilityPct >= minProb && confidence !== 'BAIXA';
 
       // Risco máximo estrito: R$ 60,00 por contrato (WDO máx 6.0 pts | WIN máx 300 pts)
       const isWdo = ativo === 'WDO';

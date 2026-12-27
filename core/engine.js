@@ -739,18 +739,45 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // MODO REGRA DE COLORAÇÃO DO CANDLE (VERDE = COMPRA, VERMELHO = VENDA) + ANÁLISE CHATGPT (OPENAI) & INDICADORES
+    // MODO ANÁLISE CHATGPT A CADA FECHAMENTO DE CANDLE (2M) + GATILHO DE CANDLE COLORIDO (VERDE/VERMELHO)
     if (this.isLiveData() && liveSnap && liveSnap.candleColorSignal && process.env.CANDLE_COLOR_SIGNAL_MODE !== 'false') {
       const cSig = liveSnap.candleColorSignal;
-      if (cSig.color === 'GREEN' || cSig.color === 'RED') {
-        const check = candleSignalValidator.validate({
-          ativo: this.ativo,
-          candleColorSignal: cSig,
-          currentPrice: this.currentPrice,
-          platformIndicators: this.livePlatformIndicators || {},
-          cumulativeDelta: this.cumulativeDelta,
-          aggressionRatio: this.aggressionRatio
-        });
+      const isColored = (cSig.color === 'GREEN' || cSig.color === 'RED');
+
+      // Identifica o candle de 2 minutos atual pelo relógio da plataforma (ou local)
+      let clockH = new Date().getHours();
+      let clockM = new Date().getMinutes();
+      if (platformClock && /^\d{1,2}:\d{2}/.test(platformClock)) {
+        const [ph, pm] = platformClock.split(':').map(Number);
+        if (Number.isFinite(ph) && Number.isFinite(pm)) { clockH = ph; clockM = pm; }
+      }
+      const bucket2m = Math.floor(clockM / 2) * 2;
+      const candle2mKey = `${this.ativo}_${String(clockH).padStart(2, '0')}:${String(bucket2m).padStart(2, '0')}`;
+      const isNewCandleClose = Boolean(this.lastAnalyzedCandleKey && this.lastAnalyzedCandleKey !== candle2mKey);
+      if (!this.lastAnalyzedCandleKey) this.lastAnalyzedCandleKey = candle2mKey;
+
+      if (isColored || isNewCandleClose) {
+        if (isNewCandleClose) this.lastAnalyzedCandleKey = candle2mKey;
+
+        const check = isColored
+          ? candleSignalValidator.validate({
+              ativo: this.ativo,
+              candleColorSignal: cSig,
+              currentPrice: this.currentPrice,
+              platformIndicators: this.livePlatformIndicators || {},
+              cumulativeDelta: this.cumulativeDelta,
+              aggressionRatio: this.aggressionRatio
+            })
+          : {
+              approved: false,
+              side: 'NONE',
+              probabilityPct: 0,
+              confidenceLevel: 'BAIXA',
+              status: 'FECHAMENTO_CANDLE_2M',
+              bucketKey: `${candle2mKey}_CLOSE`,
+              patternKey: `${this.ativo}_CANDLE_CLOSE`,
+              reasons: [`Fechamento de candle 2M (${candle2mKey}) — enviando todos os indicadores ao ChatGPT.`]
+            };
 
         if (check.status === 'CANDLE_JA_EXECUTADO') {
           this.emit('tick_processed', this.getState());
@@ -762,7 +789,7 @@ class TradingEngine extends EventEmitter {
           return;
         }
 
-        // Consulta real ao ChatGPT (OpenAI API) consumindo tokens para decisão inteligente
+        // Consulta real ao ChatGPT (OpenAI API) analisando TODOS os indicadores na tela
         let finalApproved = check.approved;
         let finalSide = check.side;
         let finalProb = check.probabilityPct;
@@ -783,18 +810,25 @@ class TradingEngine extends EventEmitter {
           if (gptRes.ok) {
             gptMeta = gptRes;
             finalApproved = gptRes.approved;
-            finalSide = gptRes.approved ? gptRes.decision : check.side;
+            finalSide = gptRes.approved ? gptRes.decision : (check.side || 'WAIT');
             finalProb = gptRes.probabilityPct;
             finalConf = gptRes.confidence;
-            finalReason = `[ChatGPT ${gptRes.model} | ${gptRes.usage.total_tokens} tokens] ${gptRes.reasoning}`;
+            finalReason = `[ChatGPT ${gptRes.model} | ${gptRes.usage.total_tokens} tokens | ${isNewCandleClose ? 'FECHAMENTO 2M' : `CANDLE ${cSig.color}`}] ${gptRes.reasoning}`;
             candleSignalValidator.appendActionLog({
               type: gptRes.approved ? 'CHATGPT_APPROVED' : 'CHATGPT_WAIT',
+              trigger: isNewCandleClose ? 'CANDLE_2M_CLOSE' : `CANDLE_${cSig.color}`,
+              candle2mKey,
               ativo: this.ativo,
               price: this.currentPrice,
               candleColor: cSig.color,
               decision: gptRes.decision,
               probabilityPct: gptRes.probabilityPct,
               confidence: gptRes.confidence,
+              stopPts: gptRes.stopPts,
+              targetPts: gptRes.targetPts,
+              structureAnalysis: gptRes.structureAnalysis,
+              flowAnalysis: gptRes.flowAnalysis,
+              riskAssessment: gptRes.riskAssessment,
               reasoning: gptRes.reasoning,
               model: gptRes.model,
               tokens: gptRes.usage.total_tokens,
@@ -808,10 +842,10 @@ class TradingEngine extends EventEmitter {
           }
         }
 
-        if (finalApproved) {
+        if (finalApproved && (finalSide === 'BUY' || finalSide === 'SELL')) {
           const sideText = finalSide === 'BUY' ? 'COMPRA' : 'VENDA';
-          this.lastCandlePatternKey = check.patternKey || null;
-          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] Candle ${cSig.color} (${sideText}) APROVADO | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
+          this.lastCandlePatternKey = `${this.ativo}_${finalSide}_GPT`;
+          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo}] ${sideText} APROVADA | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
             // Risco máximo rigoroso: R$ 60,00 por contrato (WDO máx 6.0 pts | WIN máx 300 pts)
@@ -829,9 +863,9 @@ class TradingEngine extends EventEmitter {
               entryPrice: this.currentPrice,
               stopLoss: finalSide === 'BUY' ? Number((this.currentPrice - stopDist).toFixed(2)) : Number((this.currentPrice + stopDist).toFixed(2)),
               takeProfit: finalSide === 'BUY' ? Number((this.currentPrice + gainDist).toFixed(2)) : Number((this.currentPrice - gainDist).toFixed(2)),
-              strategyId: gptMeta ? 'CHATGPT_CANDLE_COLOR' : 'CANDLE_COLOR_CONFLUENCE',
+              strategyId: gptMeta ? 'CHATGPT_CANDLE_CLOSE' : 'CANDLE_COLOR_CONFLUENCE',
               strategyName: gptMeta
-                ? `ChatGPT (${gptMeta.model}) + Candle ${cSig.color} [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
+                ? `ChatGPT (${gptMeta.model}) [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
                 : `Regra de Coloração (${cSig.color}) + Indicadores [Prob ${finalProb}% | Stop ${stopDist} | Alvo ${gainDist}]`
             };
             const result = await strategyManager.executeSignal(sig, environmentManager.getApprovedContracts(), {
@@ -845,10 +879,12 @@ class TradingEngine extends EventEmitter {
                 ativo: this.ativo,
                 side: finalSide,
                 price: this.currentPrice,
+                stopLoss: sig.stopLoss,
+                takeProfit: sig.takeProfit,
                 probabilityPct: finalProb,
                 confidenceLevel: finalConf,
                 source: gptMeta ? `ChatGPT (${gptMeta.model})` : 'LOCAL_VALIDATOR',
-                patternKey: check.patternKey
+                patternKey: this.lastCandlePatternKey
               });
               this.lastOrderDispatchAt = Date.now();
               if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
@@ -862,10 +898,10 @@ class TradingEngine extends EventEmitter {
             this.executionInFlight = false;
           }
         } else {
-          this.throttledLog('CANDLE_COLORIDO_BLOQUEADO', `[${this.ativo}] WAIT (Prob=${finalProb}% | Confiança=${finalConf}): ${finalReason}`, 'WARNING');
+          this.log('CHATGPT_ANALISE_CANDLE', `[${this.ativo}] WAIT (Prob=${finalProb}% | Confiança=${finalConf}): ${finalReason}`, 'INFO');
         }
       } else {
-        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo} (ChatGPT ${openaiTraderAdvisor.isConfigured() ? openaiTraderAdvisor.getModel() : 'offline'}): aguardando candle VERDE ou VERMELHO...`, 'INFO');
+        this.throttledLog('CANDLE_COLORIDO_AGUARDANDO', `Monitorando ${this.ativo} (ChatGPT ${openaiTraderAdvisor.isConfigured() ? openaiTraderAdvisor.getModel() : 'offline'}): analisando a cada fechamento de candle 2M (${candle2mKey}) ou candle colorido...`, 'INFO');
       }
       this.emit('tick_processed', this.getState());
       return;
