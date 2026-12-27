@@ -813,6 +813,12 @@ class MacroRadar {
       } catch (_) {}
     }));
     this.globalQuotes.lastUpdated = new Date().toISOString();
+    if (this.globalQuotes.dxy) {
+      this.officialData.dxyIndex = `${this.globalQuotes.dxy.price.toFixed(2)} (${this.globalQuotes.dxy.changePct >= 0 ? '+' : ''}${this.globalQuotes.dxy.changePct}%)`;
+    }
+    if (this.globalQuotes.us10y) {
+      this.officialData.us10yYield = `${this.globalQuotes.us10y.price.toFixed(2)}%`;
+    }
   }
 
   /**

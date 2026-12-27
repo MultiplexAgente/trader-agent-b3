@@ -846,10 +846,12 @@ class TradingEngine extends EventEmitter {
           const triggerReason = isNewCandleClose
             ? `FECHAMENTO_CANDLE_${tfLabel}`
             : `CANDLE_COLORIDO_${cSig.color}_${tfLabel}`;
+          const isReplayMode = this.mode === 'SIMULATION' || Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
           const gptRes = await openaiTraderAdvisor.analyzeSignal({
             ativo: this.ativo,
             timeframe: tfLabel,
             triggerReason,
+            isReplay: isReplayMode,
             candleColorSignal: cSig,
             candleData: (liveSnap && liveSnap.candleData) || {},
             currentPrice: this.currentPrice,

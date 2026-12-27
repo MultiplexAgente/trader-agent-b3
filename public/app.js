@@ -410,18 +410,6 @@ function renderState(state) {
       }
       if (transReasonEl) transReasonEl.textContent = transDetails.reason;
     }
-      decisionDetailEl.textContent = `Confluência forte de ${pct}% (> 65%). Sinais alinhados com o fluxo.`;
-    } else if (evalData.decision === 'SELL_MARKET') {
-      decisionEl.className = 'status-decision sell';
-      decisionEl.textContent = 'VENDA A MERCADO';
-      bar.style.background = 'linear-gradient(90deg, #ef4444, #b91c1c)';
-      decisionDetailEl.textContent = `Confluência vendedora de ${pct}% (> 65%). Exaustão/fluxo confirmados.`;
-    } else {
-      decisionEl.className = 'status-decision';
-      decisionEl.textContent = 'AGUARDAR (OBSERVAÇÃO)';
-      bar.style.background = 'linear-gradient(90deg, #3b82f6, #64748b)';
-      decisionDetailEl.textContent = `Confluência insuficiente (${pct}% <= 65%). Regra estrita de segurança mantida.`;
-    }
 
     if (evalData.indicators) {
       const ind = evalData.indicators;
