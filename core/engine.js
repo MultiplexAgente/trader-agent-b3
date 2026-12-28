@@ -1233,12 +1233,14 @@ class TradingEngine extends EventEmitter {
     if (!this.lastCandleStateByScope) this.lastCandleStateByScope = {};
     const prev = this.lastCandleStateByScope[scope] || { key: null, open: null, tfLabel: null };
 
-    // 1. Detecta timeframe no cabeçalho OCR do ProfitChart (ex.: "WDOF27 5Min", "WING27 2Min", "WDOF27 10R")
+    // 1. Detecta timeframe no cabeçalho OCR do ProfitChart (ex.: "WDOF27 2Min", "WDOF27 5Min", "WDOF27 10R")
     // Remove "TPO Profile 30 minutos" para NUNCA confundir com gráfico 30M!
     const rawHeaderOnly = [
       liveSnap && liveSnap.timeframe,
       liveSnap && liveSnap.rawHeader,
-      liveSnap && liveSnap.headerText
+      liveSnap && liveSnap.headerText,
+      liveSnap && liveSnap.rawText,
+      liveSnap && liveSnap.platformState && liveSnap.platformState.rawText
     ].filter(Boolean).join(' ').replace(/TPO\s*Profile\s*30\s*min\w*/gi, '');
 
     let tfMinutes = null;
