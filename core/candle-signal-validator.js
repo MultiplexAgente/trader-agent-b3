@@ -167,6 +167,23 @@ class CandleSignalValidator {
     const ema9 = Number(pi.ema9 || 0);
     const ema21 = Number(pi.ema21 || 0);
 
+    if (px > 0 && ema9 > 0 && ema21 > 0) {
+      if (side === 'BUY' && ema9 < ema21) {
+        return {
+          blocked: true,
+          code: 'TRAVA_EMA9_ABAIXO_EMA21',
+          reason: `Aprendizado rígido: BUY bloqueado em ${px} — EMA9 (${ema9}) está ABAIXO da EMA21 (${ema21}). Só comprar com médias empilhadas para alta (EMA9 >= EMA21).`
+        };
+      }
+      if (side === 'SELL' && ema9 > ema21) {
+        return {
+          blocked: true,
+          code: 'TRAVA_EMA9_ACIMA_EMA21',
+          reason: `Aprendizado rígido: SELL bloqueado em ${px} — EMA9 (${ema9}) está ACIMA da EMA21 (${ema21}). Só vender com médias empilhadas para baixa (EMA9 <= EMA21).`
+        };
+      }
+    }
+
     if (px > 0 && vwap > 0 && ema9 > 0 && ema21 > 0) {
       if (side === 'SELL' && px > vwap && px > ema9 && px > ema21) {
         return {
