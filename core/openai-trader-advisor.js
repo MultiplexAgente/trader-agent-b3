@@ -258,7 +258,7 @@ class OpenAITraderAdvisor {
             ? `CAINDO (${dChange} — FLUXO RECENTE VENDEDOR!)`
             : `ESTÁVEL (${dChange >= 0 ? '+' : ''}${dChange})`);
       const aggrContradictsDelta = (dChange <= -500 && realAggression > 55) || (dChange >= 500 && realAggression < 45);
-      const safeFlowSummary = `Inclinação Recente do Delta (últimos candles): ${deltaSlopeLabel} | Saldo Acumulado do Dia (desde 09:00): ${realCumDelta} (ATENÇÃO: saldo acumulado negativo SUBINDO significa COMPRADORES no controle agora!)${aggrContradictsDelta ? ' | Leia também a barra Agressor no rodapé do print HD.' : (realAggression > 0 && realAggression !== 50 ? ` | Agressor: ${realAggression}% Compra vs ${(100 - realAggression).toFixed(0)}% Venda` : '')}`;
+      const safeFlowSummary = `Inclinação Recente do Delta (últimos candles): ${deltaSlopeLabel} | Saldo Acumulado do Dia (desde 09:00): ${realCumDelta}${realCumDelta < 0 && dChange > 200 ? ' (saldo negativo subindo = fluxo recente comprador)' : (realCumDelta > 0 && dChange < -200 ? ' (saldo positivo caindo = fluxo recente vendedor)' : '')}${aggrContradictsDelta ? ' | Leia também a barra Agressor no rodapé do print HD.' : (realAggression > 0 && realAggression !== 50 ? ` | Agressor: ${realAggression}% Compra vs ${(100 - realAggression).toFixed(0)}% Venda` : '')}`;
 
       const marketPayload = {
         ativo,
