@@ -43,11 +43,13 @@ const intermarketIntelligence = require('./intermarket-intelligence');
 const infrastructureResilience = require('./infrastructure-resilience');
 const marketPerceptionEngine = require('./market-perception-engine');
 const { MultiAgentDecisionOrchestrator } = require('./multi-agent-decision-orchestrator');
+const mlInferenceBridge = require('./ml-inference-bridge');
 
 class TradingEngine extends EventEmitter {
   constructor() {
     super();
     this.multiAgentOrchestrator = new MultiAgentDecisionOrchestrator();
+    mlInferenceBridge.start();
     this.ativo = 'WDO'; // 'WDO' ou 'WIN'
     this.mode = environmentManager.getEngineMode() || 'SIMULATION'; // 'LIVE', 'REPLAY', 'SIMULATION'
     this.dataSource = this.mode === 'REPLAY' ? 'HISTORICAL_REPLAY' : 'LIVE_FEED';
@@ -904,7 +906,45 @@ class TradingEngine extends EventEmitter {
           const macroBiasVal = (!isReplayChart && macroReport)
             ? Number(this.ativo === 'WDO' ? (macroReport.wdoBias || 0) : (macroReport.winBias || 0))
             : 0;
-          // SEM SUPER DOM: opera 100% pelos indicadores do gráfico + Padrões Price Action + Mapa de Fluxo + Aprendizado Contínuo
+          // Inferência REAL de Machine Learning (Ensemble LightGBM + XGBoost + CatBoost treinado em 40 mil candles B3)
+          const preZones = this.multiAgentOrchestrator.zoneEngine.analyzeZones({
+            ativo: this.ativo,
+            candles: liveCandles,
+            currentPrice: this.currentPrice,
+            atr: atrEst
+          });
+          const prePattern = this.multiAgentOrchestrator.patternAI.detect({
+            ativo: this.ativo,
+            candles: liveCandles,
+            currentPrice: this.currentPrice,
+            vwap: effVwap,
+            ema9: effEma9,
+            ema21: effEma21,
+            atr: atrEst
+          });
+          const mlFeats = mlInferenceBridge.buildFeatureVector({
+            ativo: this.ativo,
+            price: this.currentPrice,
+            indicators: {
+              vwap: effVwap,
+              ema9: effEma9,
+              ema21: effEma21,
+              ema200: effEma200,
+              atr: atrEst,
+              adx: effAdx,
+              diPlus: Number(piLive.diPlus || 0),
+              diMinus: Number(piLive.diMinus || 0),
+              rsi: effRsi
+            },
+            orderflow: { aggressionBuyPct: realAggression, recentDeltaChange },
+            candles: liveCandles,
+            zoneReport: preZones,
+            patternRes: prePattern,
+            hourBrt: Number.isFinite(brtHour) ? brtHour : 10
+          });
+          const mlPrediction = await mlInferenceBridge.predict({ ativo: this.ativo, features: mlFeats }, 1200);
+
+          // SEM SUPER DOM: opera 100% pelos indicadores do gráfico + Padrões Price Action + Regiões Críticas + Mapa de Fluxo + ML Ensemble
           const quantEval = this.multiAgentOrchestrator.evaluate({
             ativo: this.ativo,
             contract: (liveSnap && liveSnap.platformState && liveSnap.platformState.activeContract) || this.ativo,
@@ -944,6 +984,7 @@ class TradingEngine extends EventEmitter {
             macroBias: macroBiasVal,
             bookMapFlow: piLive.bookMapFlow || null,
             candles: liveCandles,
+            mlPrediction,
             persist: true
           });
 
@@ -972,6 +1013,12 @@ class TradingEngine extends EventEmitter {
           const patTag = patName !== 'NONE'
             ? ` | Padrão=${patName}${patEdge.sampleSize > 0 ? `(WR=${patEdge.winRatePct}%,N=${patEdge.sampleSize})` : ''}`
             : '';
+          const mlTag = (mlPrediction && mlPrediction.available)
+            ? ` | ML=${mlPrediction.recommendedSide}(B:${mlPrediction.buyProb}%/S:${mlPrediction.sellProb}%)`
+            : '';
+          const zoneTag = (quantEval.zones && quantEval.zones.available)
+            ? ` | Zona(Sup=${quantEval.zones.nearestSupport ? quantEval.zones.nearestSupport.level : '--'}|Res=${quantEval.zones.nearestResistance ? quantEval.zones.nearestResistance.level : '--'}${quantEval.zones.zoneSignal !== 'NONE' ? '|' + quantEval.zones.zoneSignal : ''})`
+            : '';
           const blockExtra = outsidePrimeHours
             ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
             : (samePriceTrap
@@ -979,7 +1026,7 @@ class TradingEngine extends EventEmitter {
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
                     ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag}${patTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag}${patTag}${mlTag}${zoneTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};

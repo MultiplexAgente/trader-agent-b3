@@ -1,0 +1,365 @@
+{
+  "trainedAt": "2026-12-28T21:35:37.427676+00:00",
+  "methodology": "Ensemble LightGBM + XGBoost + CatBoost | Triple-Barrier 1.5R/1.0R com custos | Split Cronológico 70/15/15 (Zero Leakage)",
+  "assets": {
+    "WDO": {
+      "bars5mTotal": 4171,
+      "models": {
+        "BUY": {
+          "trainSamples": 2919,
+          "valSamples": 626,
+          "oosSamples": 626,
+          "baseRateOosPct": 45.5,
+          "aucOos": 0.5516,
+          "brierOos": 0.2801,
+          "recommendedThreshold": 0.42,
+          "bestExpectancyR": 0.276,
+          "thresholdTableOos": [
+            {
+              "threshold": 0.42,
+              "trades": 143,
+              "winRatePct": 51.0,
+              "expectancyR": 0.276,
+              "profitFactor": 1.56
+            },
+            {
+              "threshold": 0.46,
+              "trades": 108,
+              "winRatePct": 47.2,
+              "expectancyR": 0.181,
+              "profitFactor": 1.34
+            },
+            {
+              "threshold": 0.5,
+              "trades": 75,
+              "winRatePct": 42.7,
+              "expectancyR": 0.067,
+              "profitFactor": 1.12
+            },
+            {
+              "threshold": 0.54,
+              "trades": 48,
+              "winRatePct": 37.5,
+              "expectancyR": -0.062,
+              "profitFactor": 0.9
+            },
+            {
+              "threshold": 0.58,
+              "trades": 36,
+              "winRatePct": 41.7,
+              "expectancyR": 0.042,
+              "profitFactor": 1.07
+            },
+            {
+              "threshold": 0.62,
+              "trades": 24,
+              "winRatePct": 41.7,
+              "expectancyR": 0.042,
+              "profitFactor": 1.07
+            }
+          ],
+          "topFeatures": [
+            {
+              "feature": "dist_support_atr",
+              "importancePct": 11.95
+            },
+            {
+              "feature": "rsi9",
+              "importancePct": 10.79
+            },
+            {
+              "feature": "dist_resistance_atr",
+              "importancePct": 7.6
+            },
+            {
+              "feature": "hour_brt",
+              "importancePct": 5.7
+            },
+            {
+              "feature": "dist_ema200_atr",
+              "importancePct": 5.57
+            },
+            {
+              "feature": "stoch_rsi",
+              "importancePct": 5.2
+            },
+            {
+              "feature": "vol_ratio",
+              "importancePct": 5.16
+            },
+            {
+              "feature": "lower_wick_ratio",
+              "importancePct": 4.39
+            },
+            {
+              "feature": "dist_ema9_atr",
+              "importancePct": 4.02
+            },
+            {
+              "feature": "dist_ema21_atr",
+              "importancePct": 4.0
+            }
+          ]
+        },
+        "SELL": {
+          "trainSamples": 2919,
+          "valSamples": 626,
+          "oosSamples": 626,
+          "baseRateOosPct": 20.9,
+          "aucOos": 0.5627,
+          "brierOos": 0.2175,
+          "recommendedThreshold": 0.62,
+          "bestExpectancyR": -0.375,
+          "thresholdTableOos": [
+            {
+              "threshold": 0.42,
+              "trades": 307,
+              "winRatePct": 23.8,
+              "expectancyR": -0.406,
+              "profitFactor": 0.47
+            },
+            {
+              "threshold": 0.46,
+              "trades": 239,
+              "winRatePct": 23.8,
+              "expectancyR": -0.404,
+              "profitFactor": 0.47
+            },
+            {
+              "threshold": 0.5,
+              "trades": 166,
+              "winRatePct": 24.1,
+              "expectancyR": -0.398,
+              "profitFactor": 0.48
+            },
+            {
+              "threshold": 0.54,
+              "trades": 122,
+              "winRatePct": 21.3,
+              "expectancyR": -0.467,
+              "profitFactor": 0.41
+            },
+            {
+              "threshold": 0.58,
+              "trades": 80,
+              "winRatePct": 21.2,
+              "expectancyR": -0.469,
+              "profitFactor": 0.4
+            },
+            {
+              "threshold": 0.62,
+              "trades": 48,
+              "winRatePct": 25.0,
+              "expectancyR": -0.375,
+              "profitFactor": 0.5
+            }
+          ],
+          "topFeatures": [
+            {
+              "feature": "dist_ema21_atr",
+              "importancePct": 8.43
+            },
+            {
+              "feature": "dist_resistance_atr",
+              "importancePct": 8.15
+            },
+            {
+              "feature": "stoch_rsi",
+              "importancePct": 7.8
+            },
+            {
+              "feature": "hour_brt",
+              "importancePct": 6.8
+            },
+            {
+              "feature": "dist_support_atr",
+              "importancePct": 6.79
+            },
+            {
+              "feature": "dist_ema200_atr",
+              "importancePct": 4.91
+            },
+            {
+              "feature": "vol_ratio",
+              "importancePct": 4.61
+            },
+            {
+              "feature": "dist_ema9_atr",
+              "importancePct": 4.4
+            },
+            {
+              "feature": "support_rej_rate",
+              "importancePct": 4.12
+            },
+            {
+              "feature": "rsi9",
+              "importancePct": 3.99
+            }
+          ]
+        }
+      }
+    },
+    "WIN": {
+      "bars5mTotal": 4206,
+      "models": {
+        "BUY": {
+          "trainSamples": 2944,
+          "valSamples": 631,
+          "oosSamples": 631,
+          "baseRateOosPct": 37.9,
+          "aucOos": 0.5243,
+          "brierOos": 0.2429,
+          "recommendedThreshold": 0.58,
+          "bestExpectancyR": 0.5,
+          "thresholdTableOos": [
+            {
+              "threshold": 0.42,
+              "trades": 144,
+              "winRatePct": 36.1,
+              "expectancyR": -0.097,
+              "profitFactor": 0.85
+            },
+            {
+              "threshold": 0.46,
+              "trades": 87,
+              "winRatePct": 36.8,
+              "expectancyR": -0.08,
+              "profitFactor": 0.87
+            },
+            {
+              "threshold": 0.5,
+              "trades": 44,
+              "winRatePct": 40.9,
+              "expectancyR": 0.023,
+              "profitFactor": 1.04
+            },
+            {
+              "threshold": 0.54,
+              "trades": 21,
+              "winRatePct": 52.4,
+              "expectancyR": 0.31,
+              "profitFactor": 1.65
+            },
+            {
+              "threshold": 0.58,
+              "trades": 10,
+              "winRatePct": 60.0,
+              "expectancyR": 0.5,
+              "profitFactor": 2.25
+            }
+          ],
+          "topFeatures": [
+            {
+              "feature": "hour_brt",
+              "importancePct": 8.02
+            },
+            {
+              "feature": "dist_vwap_atr",
+              "importancePct": 5.96
+            },
+            {
+              "feature": "dist_ema200_atr",
+              "importancePct": 5.95
+            },
+            {
+              "feature": "ema9_ema21_spread_atr",
+              "importancePct": 5.13
+            },
+            {
+              "feature": "vol_ratio",
+              "importancePct": 5.05
+            },
+            {
+              "feature": "stoch_rsi",
+              "importancePct": 4.82
+            },
+            {
+              "feature": "resistance_rej_rate",
+              "importancePct": 4.81
+            },
+            {
+              "feature": "dist_resistance_atr",
+              "importancePct": 4.77
+            },
+            {
+              "feature": "support_rej_rate",
+              "importancePct": 4.4
+            },
+            {
+              "feature": "atr_ratio",
+              "importancePct": 4.18
+            }
+          ]
+        },
+        "SELL": {
+          "trainSamples": 2944,
+          "valSamples": 631,
+          "oosSamples": 631,
+          "baseRateOosPct": 34.9,
+          "aucOos": 0.4821,
+          "brierOos": 0.2375,
+          "recommendedThreshold": 0.46,
+          "bestExpectancyR": 0.184,
+          "thresholdTableOos": [
+            {
+              "threshold": 0.42,
+              "trades": 85,
+              "winRatePct": 35.3,
+              "expectancyR": -0.118,
+              "profitFactor": 0.82
+            },
+            {
+              "threshold": 0.46,
+              "trades": 38,
+              "winRatePct": 47.4,
+              "expectancyR": 0.184,
+              "profitFactor": 1.35
+            }
+          ],
+          "topFeatures": [
+            {
+              "feature": "hour_brt",
+              "importancePct": 7.89
+            },
+            {
+              "feature": "dist_ema200_atr",
+              "importancePct": 7.38
+            },
+            {
+              "feature": "atr_ratio",
+              "importancePct": 5.62
+            },
+            {
+              "feature": "dist_resistance_atr",
+              "importancePct": 5.06
+            },
+            {
+              "feature": "ema21_slope_atr",
+              "importancePct": 4.77
+            },
+            {
+              "feature": "dist_vwap_atr",
+              "importancePct": 4.44
+            },
+            {
+              "feature": "di_diff",
+              "importancePct": 4.39
+            },
+            {
+              "feature": "resistance_rej_rate",
+              "importancePct": 4.25
+            },
+            {
+              "feature": "support_rej_rate",
+              "importancePct": 4.24
+            },
+            {
+              "feature": "stoch_rsi",
+              "importancePct": 4.15
+            }
+          ]
+        }
+      }
+    }
+  }
+}

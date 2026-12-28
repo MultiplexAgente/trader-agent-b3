@@ -18,6 +18,7 @@ const { InstitutionalFlowAI, EntryTimingAI } = require('./order-flow-ai');
 const { AdaptiveRiskExitEngine } = require('./adaptive-risk-exit-engine');
 const { ExperienceDatabase } = require('./experience-database');
 const { PatternLearningAI } = require('./pattern-learning-ai');
+const { PriceZonePatternEngine } = require('./price-zone-pattern-engine');
 
 class MultiAgentDecisionOrchestrator {
   constructor(experienceDb = null) {
@@ -27,13 +28,40 @@ class MultiAgentDecisionOrchestrator {
     this.riskExit = new AdaptiveRiskExitEngine();
     this.db = experienceDb || new ExperienceDatabase();
     this.patternAI = new PatternLearningAI();
+    this.zoneEngine = new PriceZonePatternEngine();
   }
 
-  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null }) {
+  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null }) {
     const bullArgs = [];
     const bearArgs = [];
     let bullScore = 0;
     let bearScore = 0;
+
+    if (mlPrediction && mlPrediction.available) {
+      if (mlPrediction.recommendedSide === 'BUY') {
+        bullScore += 28;
+        bullArgs.push(`ML Ensemble (LGB+XGB+CAT) aprovou BUY (${mlPrediction.buyProb}% vs ${mlPrediction.sellProb}%).`);
+      } else if (mlPrediction.recommendedSide === 'SELL') {
+        bearScore += 28;
+        bearArgs.push(`ML Ensemble (LGB+XGB+CAT) aprovou SELL (${mlPrediction.sellProb}% vs ${mlPrediction.buyProb}%).`);
+      } else if (mlPrediction.edge >= 8) {
+        bullScore += 12;
+        bullArgs.push(`ML Ensemble viés BUY (edge +${mlPrediction.edge}%).`);
+      } else if (mlPrediction.edge <= -8) {
+        bearScore += 12;
+        bearArgs.push(`ML Ensemble viés SELL (edge ${mlPrediction.edge}%).`);
+      }
+    }
+    if (zoneReport && zoneReport.available) {
+      if (zoneReport.zoneScoreBull > 0) {
+        bullScore += zoneReport.zoneScoreBull;
+        bullArgs.push(`Região Crítica (+${zoneReport.zoneScoreBull}): ${zoneReport.reason}`);
+      }
+      if (zoneReport.zoneScoreBear > 0) {
+        bearScore += zoneReport.zoneScoreBear;
+        bearArgs.push(`Região Crítica (+${zoneReport.zoneScoreBear}): ${zoneReport.reason}`);
+      }
+    }
 
     if (patternRes && patternRes.pattern !== 'NONE') {
       const adjStrength = Math.max(0, Number(patternRes.strength || 0) + Number((patternEdge && patternEdge.weightDelta) || 0));
@@ -111,6 +139,7 @@ class MultiAgentDecisionOrchestrator {
     macroBias = 0,
     bookMapFlow = null,
     candles = [],
+    mlPrediction = null,
     persist = true
   }) {
     const oppId = `opp-${ativo}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -156,7 +185,7 @@ class MultiAgentDecisionOrchestrator {
       bookImbalancePct: flowRes.liquidity.imbalancePct
     }, 8);
 
-    // 3.5 Reconhecimento de Padrões Price Action + Aprendizado por Padrão/Regime
+    // 3.5 Reconhecimento de Padrões Price Action + Regiões Críticas Históricas + Aprendizado por Padrão/Regime
     const patternRes = this.patternAI.detect({
       ativo,
       candles,
@@ -167,9 +196,28 @@ class MultiAgentDecisionOrchestrator {
       atr: indicators.atr || (ativo === 'WDO' ? 4 : 120)
     });
     const patternEdge = this.patternAI.getLearnedEdge(ativo, patternRes.pattern, regimeRes.regime);
+    const zoneReport = this.zoneEngine.analyzeZones({
+      ativo,
+      candles,
+      currentPrice: price,
+      atr: indicators.atr || (ativo === 'WDO' ? 4 : 120)
+    });
 
-    // 4. Debate Bull vs Bear
-    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge });
+    // Combina barreiras de ATR com regiões críticas históricas de alta rejeição
+    const mergedBarriers = { ...(barriers || {}) };
+    if (zoneReport.nearestResistance && zoneReport.nearestResistance.rejectionRatePct >= 55) {
+      if (!mergedBarriers.nearestResistance || zoneReport.nearestResistance.level < mergedBarriers.nearestResistance) {
+        mergedBarriers.nearestResistance = zoneReport.nearestResistance.level;
+      }
+    }
+    if (zoneReport.nearestSupport && zoneReport.nearestSupport.rejectionRatePct >= 55) {
+      if (!mergedBarriers.nearestSupport || zoneReport.nearestSupport.level > mergedBarriers.nearestSupport) {
+        mergedBarriers.nearestSupport = zoneReport.nearestSupport.level;
+      }
+    }
+
+    // 4. Debate Bull vs Bear (Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + ML Ensemble)
+    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction });
 
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
     let timingRes = this.timingAI.evaluate({
@@ -185,7 +233,7 @@ class MultiAgentDecisionOrchestrator {
       volume: indicators.volume || 0,
       candleColor,
       bookMapFlow,
-      barriers
+      barriers: mergedBarriers
     });
 
     if (patternEdge && patternEdge.paused && patternRes.side === timingRes.action) {
@@ -230,6 +278,8 @@ class MultiAgentDecisionOrchestrator {
       orderFlow: flowRes,
       pattern: patternRes,
       patternEdge,
+      zones: zoneReport,
+      mlPrediction,
       memory: memoryRes,
       debate,
       timing: timingRes,
