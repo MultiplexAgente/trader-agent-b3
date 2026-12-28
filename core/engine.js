@@ -722,8 +722,11 @@ class TradingEngine extends EventEmitter {
       const isNewCandleClose = candleInfo.isNewCandleClose;
       const tfLabel = candleInfo.timeframeLabel;
       const candleKey = candleInfo.candleKey;
+      const coloredKey = isColored ? `${candleKey}_${cSig.color}` : null;
+      const isNewColoredSignal = Boolean(coloredKey && this.lastAnalyzedColoredKey !== coloredKey);
 
-      if (isColored || isNewCandleClose) {
+      if (isNewColoredSignal || isNewCandleClose) {
+        if (isNewColoredSignal) this.lastAnalyzedColoredKey = coloredKey;
         const check = isColored
           ? candleSignalValidator.validate({
               ativo: this.ativo,
