@@ -17,6 +17,7 @@ const { INSTITUTIONAL_TRADING_PLAYBOOK } = require('./institutional-trading-play
 
 const ENV_PATH = path.join(__dirname, '..', '.env');
 const CHART_SCREENSHOT_PATH = path.join(__dirname, '..', 'screenshots', 'current_toro.png');
+const SUPERDOM_SCREENSHOT_PATH = path.join(__dirname, '..', 'screenshots', 'pw_dom_2x.png');
 const AI_SELF_LESSONS_PATH = path.join(__dirname, '..', 'data', 'ai-self-lessons.json');
 const ACADEMY_KNOWLEDGE_PATH = path.join(__dirname, '..', 'data', 'trading-academy-knowledge.json');
 
@@ -151,6 +152,20 @@ class OpenAITraderAdvisor {
             image_url: { url: `data:image/png;base64,${b64}`, detail: 'high' }
           });
           visionAttached = true;
+        }
+      } catch (_) {}
+    }
+
+    // Anexa também o print HD do SuperDOM (Book de Ofertas / Price Ladder) se atualizado (< 90s)
+    if (includeChartImage && process.env.OPENAI_USE_VISION !== 'false' && fs.existsSync(SUPERDOM_SCREENSHOT_PATH)) {
+      try {
+        const domStat = fs.statSync(SUPERDOM_SCREENSHOT_PATH);
+        if (Date.now() - domStat.mtimeMs < 90000) {
+          const domB64 = fs.readFileSync(SUPERDOM_SCREENSHOT_PATH).toString('base64');
+          userContent.push({
+            type: 'image_url',
+            image_url: { url: `data:image/png;base64,${domB64}`, detail: 'high' }
+          });
         }
       } catch (_) {}
     }
@@ -299,6 +314,20 @@ class OpenAITraderAdvisor {
           aggressionSellPct: aggrContradictsDelta ? null : Number((100 - realAggression).toFixed(1)),
           financialVolume: pi.financialVolume || null
         },
+        superDomBook: (pi.domStructure || (pi.superDomSummary && pi.superDomSummary.available)) ? {
+          available: true,
+          bidDepthTotal: pi.domBidDepth || (pi.domStructure && pi.domStructure.bidL1L10Total) || 0,
+          askDepthTotal: pi.domAskDepth || (pi.domStructure && pi.domStructure.askL1L10Total) || 0,
+          bookImbalancePct: pi.domBookImbalancePct ?? (pi.superDomSummary && pi.superDomSummary.bookImbalancePct) ?? null,
+          weightedImbalancePct: (pi.domStructure && pi.domStructure.weightedImbalancePct) ?? null,
+          spreadPts: pi.domSpreadPts ?? null,
+          bidL1L3Total: (pi.domStructure && pi.domStructure.bidL1L3Total) ?? null,
+          askL1L3Total: (pi.domStructure && pi.domStructure.askL1L3Total) ?? null,
+          nearestBidWall: (pi.domStructure && pi.domStructure.nearestBidWall) || null,
+          nearestAskWall: (pi.domStructure && pi.domStructure.nearestAskWall) || null,
+          strongestBidLevel: (pi.domStructure && pi.domStructure.strongestBidLevel) || null,
+          strongestAskLevel: (pi.domStructure && pi.domStructure.strongestAskLevel) || null
+        } : { available: false },
         macroAndInternetNews: isReplay
           ? {
               mode: 'REPLAY_HISTORICO',
@@ -326,7 +355,7 @@ class OpenAITraderAdvisor {
         '5. Leia `aiSelfLearnedRules` e `recentLessons` e APLIQUE o que já aprendeu para NÃO repetir erros passados.',
         '6. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
         '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
-        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/Absorção","riskAssessment":"obstáculos no gráfico HD e relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
+        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/SuperDOM (muralhas de liquidez e desequilíbrio Bid x Ask)","riskAssessment":"obstáculos no gráfico HD e SuperDOM + relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
       ].join('\n');
 
       const res = await this._callOpenAI(

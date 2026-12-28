@@ -27,9 +27,12 @@ MÓDULO 3 — CATÁLOGO DE SETUPS INSTITUCIONAIS (SMB PlayBook + Adam Grimes + C
 4. FAILED_BREAKOUT_SWEEP (Al Brooks): Preço varre ligeiramente um topo/fundo óbvio (liquidity sweep), deixa pavio longo de rejeição e fecha de volta dentro do range com virada forte de Delta/Agressor.
 5. ARMADILHA PARA EVITAR (STRETCHED_CHASE_TRAP): NUNCA compre topo esticado longe da EMA 9 (> 5 pts WDO / > 180 pts WIN), colado no Frasson ATR Upper ou IFR >= 0.80. NUNCA venda fundo esticado longe da EMA 9, colado no Frasson ATR Lower ou IFR <= 0.20.
 
-MÓDULO 4 — ORDER FLOW & CUMULATIVE DELTA (Axia Futures):
+MÓDULO 4 — ORDER FLOW, SUPERDOM (PRICE LADDER) & CUMULATIVE DELTA (Axia Futures):
 - Alinhamento: Preço e Cumulative Delta devem andar juntos na tendência.
-- Absorção no Pullback: Preço recua até EMA 9/21/VWAP, vendas batem mas preço não cai e deixa pavio -> compradores institucionais absorvendo -> gatilho de alta probabilidade.
+- Leitura do SuperDOM (Book de Ofertas): analise o desequilíbrio entre Bid (compra) e Ask (venda) nos níveis L1–L3 e L1–L10 (\`weightedImbalancePct\`) e a imagem HD do SuperDOM.
+  * Muralha de Compra (\`strongestBidLevel\` / \`nearestBidWall\`): grandes lotes passivos logo abaixo do preço servem de suporte institucional e proteção para compras em pullback.
+  * Muralha de Venda (\`strongestAskLevel\` / \`nearestAskWall\`): grandes lotes passivos 1–2 pts acima do preço podem barrar a alta (evite comprar direto contra muralha sem absorção/consumo forte de Delta; se for consumida, gera aceleração!).
+- Absorção no Pullback: Preço recua até EMA 9/21/VWAP, vendas batem contra lotes passivos no SuperDOM mas preço não cai e deixa pavio -> compradores institucionais absorvendo -> gatilho de alta probabilidade.
 - Divergência de Fluxo: Preço renova topo mas Cumulative Delta faz topo mais baixo (ou Agressor vira vendedor) -> armadilha de exaustão -> PROIBIDO COMPRAR.
 
 MÓDULO 5 — VALIDAÇÃO ESTATÍSTICA & AUTO-DISCIPLINA:
