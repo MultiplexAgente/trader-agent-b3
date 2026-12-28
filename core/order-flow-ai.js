@@ -125,13 +125,15 @@ class EntryTimingAI {
     if (volume > 0 && volume < 100000) {
       return { action: 'WAIT', timingClass: 'BAIXA_LIQUIDEZ', reason: 'Volume financeiro abaixo do mínimo de liquidez.' };
     }
-    // 4. Proibido comprar colado no teto do Frasson ATR ou vender colado no chão do Frasson ATR
+    // 4. Proibido comprar colado abaixo da resistência/ATR ou vender colado acima do suporte/ATR (rompimento já superado não bloqueia)
     const minRoomPts = isWdo ? 2.0 : 80;
-    if (barriers && candidateSide === 'BUY' && Number(barriers.nearestResistance) > 0 && (Number(barriers.nearestResistance) - price) < minRoomPts) {
-      return { action: 'WAIT', timingClass: 'COLADO_NA_RESISTENCIA', reason: `Compra bloqueada a ${(Number(barriers.nearestResistance) - price).toFixed(1)} pts da resistência/ATR (${barriers.nearestResistance}).` };
+    const distToRes = (barriers && Number(barriers.nearestResistance) > 0) ? (Number(barriers.nearestResistance) - price) : null;
+    const distToSup = (barriers && Number(barriers.nearestSupport) > 0) ? (price - Number(barriers.nearestSupport)) : null;
+    if (candidateSide === 'BUY' && distToRes !== null && distToRes >= 0 && distToRes < minRoomPts) {
+      return { action: 'WAIT', timingClass: 'COLADO_NA_RESISTENCIA', reason: `Compra bloqueada a ${distToRes.toFixed(1)} pts abaixo da resistência/ATR (${barriers.nearestResistance}).` };
     }
-    if (barriers && candidateSide === 'SELL' && Number(barriers.nearestSupport) > 0 && (price - Number(barriers.nearestSupport)) < minRoomPts) {
-      return { action: 'WAIT', timingClass: 'COLADO_NO_SUPORTE', reason: `Venda bloqueada a ${(price - Number(barriers.nearestSupport)).toFixed(1)} pts do suporte/ATR (${barriers.nearestSupport}).` };
+    if (candidateSide === 'SELL' && distToSup !== null && distToSup >= 0 && distToSup < minRoomPts) {
+      return { action: 'WAIT', timingClass: 'COLADO_NO_SUPORTE', reason: `Venda bloqueada a ${distToSup.toFixed(1)} pts acima do suporte/ATR (${barriers.nearestSupport}).` };
     }
     if (distEma9 > safeAtr * 1.2) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${distEma9.toFixed(1)} pts da EMA9) — aguardar pullback.` };
