@@ -27,7 +27,7 @@ class MultiAgentDecisionOrchestrator {
     this.db = experienceDb || new ExperienceDatabase();
   }
 
-  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0 }) {
+  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null }) {
     const bullArgs = [];
     const bearArgs = [];
     let bullScore = 0;
@@ -35,6 +35,17 @@ class MultiAgentDecisionOrchestrator {
 
     if (candleColor === 'GREEN') { bullScore += 25; bullArgs.push('Sinal de candle VERDE (gatilho comprador).'); }
     if (candleColor === 'RED') { bearScore += 25; bearArgs.push('Sinal de candle VERMELHO (gatilho vendedor).'); }
+    if (bookMapFlow && bookMapFlow.available) {
+      if (bookMapFlow.direction === 'BULLISH') {
+        const pts = Math.abs(bookMapFlow.directionalScore || 0) >= 22 ? 30 : 22;
+        bullScore += pts;
+        bullArgs.push(`Mapa de Fluxo BULLISH (score=${bookMapFlow.directionalScore}, Bolas=${bookMapFlow.bubbleBuyPct}%, Ofertas=${bookMapFlow.liquidityImbalancePct}%).`);
+      } else if (bookMapFlow.direction === 'BEARISH') {
+        const pts = Math.abs(bookMapFlow.directionalScore || 0) >= 22 ? 30 : 22;
+        bearScore += pts;
+        bearArgs.push(`Mapa de Fluxo BEARISH (score=${bookMapFlow.directionalScore}, Bolas=${bookMapFlow.bubbleBuyPct}%, Ofertas=${bookMapFlow.liquidityImbalancePct}%).`);
+      }
+    }
     if (regimeRes.regime === 'TENDENCIA_ALTA') { bullScore += 25; bullArgs.push('Regime em TENDENCIA_ALTA confirmada.'); }
     if (regimeRes.regime === 'TENDENCIA_BAIXA') { bearScore += 25; bearArgs.push('Regime em TENDENCIA_BAIXA confirmada.'); }
     if (indicators.price > indicators.vwap && indicators.ema9 >= indicators.ema21) { bullScore += 20; bullArgs.push('Preço acima da VWAP com EMA9 >= EMA21.'); }
@@ -81,6 +92,7 @@ class MultiAgentDecisionOrchestrator {
     hourBrt = 10,
     candleColor = 'NEUTRAL',
     macroBias = 0,
+    bookMapFlow = null,
     persist = true
   }) {
     const oppId = `opp-${ativo}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -125,7 +137,7 @@ class MultiAgentDecisionOrchestrator {
     }, 8);
 
     // 4. Debate Bull vs Bear
-    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias });
+    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow });
 
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
     const timingRes = this.timingAI.evaluate({
@@ -139,7 +151,8 @@ class MultiAgentDecisionOrchestrator {
       regime: regimeRes.regime,
       flowReport: flowRes,
       volume: indicators.volume || 0,
-      candleColor
+      candleColor,
+      bookMapFlow
     });
 
     // 6. Risk Manager / Adaptive Risk & Exit Engine (AUTORIDADE FINAL DE VETO)

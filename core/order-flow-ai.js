@@ -85,7 +85,7 @@ class InstitutionalFlowAI {
  * Entry Timing AI — distingue entrada antecipada, atrasada, baixa liquidez, confirmada ou sem vantagem (WAIT)
  */
 class EntryTimingAI {
-  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL' }) {
+  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null }) {
     if (candidateSide !== 'BUY' && candidateSide !== 'SELL') {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: 'Sem direção candidata — WAIT de primeira classe.' };
     }
@@ -93,8 +93,19 @@ class EntryTimingAI {
     const safeAtr = Math.max(isWdo ? 2 : 60, Number(atr || (isWdo ? 4 : 120)));
     const distEma9 = ema9 > 0 ? Math.abs(price - ema9) : 0;
     const colorMatches = (candidateSide === 'BUY' && candleColor === 'GREEN') || (candidateSide === 'SELL' && candleColor === 'RED');
+    const bookMapMatches = Boolean(bookMapFlow && bookMapFlow.available && (
+      (candidateSide === 'BUY' && bookMapFlow.direction === 'BULLISH') ||
+      (candidateSide === 'SELL' && bookMapFlow.direction === 'BEARISH')
+    ));
+    const bookMapOpposes = Boolean(bookMapFlow && bookMapFlow.available && (
+      (candidateSide === 'BUY' && bookMapFlow.direction === 'BEARISH' && Math.abs(bookMapFlow.directionalScore || 0) >= 18) ||
+      (candidateSide === 'SELL' && bookMapFlow.direction === 'BULLISH' && Math.abs(bookMapFlow.directionalScore || 0) >= 18)
+    ));
 
-    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR') && !colorMatches) {
+    if (bookMapOpposes && !colorMatches) {
+      return { action: 'WAIT', timingClass: 'FLUXO_BOOKMAP_CONTRARIO', reason: `Mapa de Fluxo contrário (${bookMapFlow.direction}, score ${bookMapFlow.directionalScore}) — entrada evitada.` };
+    }
+    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR') && !colorMatches && !bookMapMatches) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} sem vantagem direcional.` };
     }
     // Em candles recém-abertos (segundo :01), o volume financeiro reseta; só bloqueia mercado morto (< 100k)
@@ -104,7 +115,7 @@ class EntryTimingAI {
     if (distEma9 > safeAtr * 1.4) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${distEma9.toFixed(1)} pts da EMA9) — aguardar pullback.` };
     }
-    if (flowReport && flowReport.exhaustion) {
+    if (flowReport && flowReport.exhaustion && !bookMapMatches) {
       return { action: 'WAIT', timingClass: 'EXAUSTAO_DETECTADA', reason: `Exaustão/absorção contrária detectada (${flowReport.flowVerdict}).` };
     }
 
@@ -116,13 +127,15 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
     );
-    if (!alignedFlow && !(colorMatches && !opposingFlow)) {
+    if (!alignedFlow && !bookMapMatches && !(colorMatches && !opposingFlow)) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ANTECIPADA', reason: 'Direção possível, mas fluxo ainda não confirmou — aguardar confirmação.' };
     }
 
-    const setupType = colorMatches
-      ? 'CANDLE_COLORIDO_CONFIRMADO'
-      : (distEma9 <= safeAtr * 0.6 ? 'PULLBACK_CONFIRMADO' : 'ROMPIMENTO_CONFIRMADO');
+    const setupType = bookMapMatches
+      ? (colorMatches ? 'MAPA_FLUXO_CANDLE_CONFIRMADO' : 'MAPA_FLUXO_DIRECIONAL')
+      : (colorMatches
+        ? 'CANDLE_COLORIDO_CONFIRMADO'
+        : (distEma9 <= safeAtr * 0.6 ? 'PULLBACK_CONFIRMADO' : 'ROMPIMENTO_CONFIRMADO'));
     return { action: candidateSide, timingClass: 'ENTRADA_CONFIRMADA', setupType, reason: `${setupType} com fluxo institucional alinhado.` };
   }
 }

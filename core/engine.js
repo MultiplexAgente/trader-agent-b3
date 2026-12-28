@@ -913,13 +913,17 @@ class TradingEngine extends EventEmitter {
             hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
             candleColor: cSig.color || 'NEUTRAL',
             macroBias: macroBiasVal,
+            bookMapFlow: piLive.bookMapFlow || null,
             persist: true
           });
 
           const qApproved = (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL');
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qConf = qProb >= 72 ? 'ALTA' : (qProb >= 60 ? 'MEDIA' : 'BAIXA');
-          const qReason = `[QUANT+ML LOCAL | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${quantEval.riskVetoReason || quantEval.timing.reason}`;
+          const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
+            ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
+            : '';
+          const qReason = `[QUANT+ML LOCAL | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${quantEval.riskVetoReason || quantEval.timing.reason}`;
 
           // Se o validador de candle colorido também aprovou e o quant local não vetou por risco, prioriza o sinal confirmado
           if (qApproved) {

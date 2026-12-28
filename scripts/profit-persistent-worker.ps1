@@ -511,6 +511,80 @@ public class ProfitPersistentReader {
                 }
             }
 
+            // 2.5 TBookMapForm (Mapa de Fluxo: Bolas de Agressao + Histograma de Ofertas Bid/Ask + Volume/Renovacao)
+            if (bookMapHwnd != IntPtr.Zero) {
+                try {
+                    using (Bitmap bmSrc = CaptureWindowBitmap(bookMapHwnd)) {
+                        if (bmSrc != null && bmSrc.Width >= 120 && bmSrc.Height >= 120) {
+                            int bw = bmSrc.Width;
+                            int bh = bmSrc.Height;
+                            int yStart = (int)(bh * 0.10);
+                            int yEnd = (int)(bh * 0.88);
+                            int heatXEnd = (int)(bw * 0.58);
+                            int histXStart = (int)(bw * 0.72);
+                            int histXEnd = (int)(bw * 0.98);
+                            int greenBubblePx = 0, redBubblePx = 0;
+                            int bidBarPx = 0, askBarPx = 0;
+                            int greenVolPx = 0, redVolPx = 0;
+
+                            // A. Heatmap & Bolas de Agressao (metade esquerda + zona recente)
+                            for (int y = yStart; y < yEnd; y += 2) {
+                                for (int x = (int)(bw * 0.05); x < heatXEnd; x += 2) {
+                                    Color p = bmSrc.GetPixel(x, y);
+                                    if (p.G >= 145 && p.R <= 95 && p.B <= 115 && (p.G - p.R) >= 55) greenBubblePx++;
+                                    else if (p.R >= 165 && p.G <= 80 && p.B <= 80 && (p.R - p.G) >= 85) redBubblePx++;
+                                }
+                            }
+                            // B. Histogramas de Ofertas (azul=Bid, rosa/vermelho=Ask) e Volume/Renovacao (verde/vermelho)
+                            int volSplitX = (int)(bw * 0.86);
+                            for (int y = yStart; y < yEnd; y += 2) {
+                                for (int x = histXStart; x < histXEnd; x += 2) {
+                                    Color p = bmSrc.GetPixel(x, y);
+                                    if (x < volSplitX) {
+                                        if (p.B >= 130 && p.B > p.R + 25) bidBarPx++;
+                                        else if (p.R >= 145 && p.R > p.B + 15 && p.G <= 130) askBarPx++;
+                                    } else {
+                                        if (p.G >= 135 && p.G > p.R + 25 && p.G > p.B + 25) greenVolPx++;
+                                        else if (p.R >= 150 && p.G <= 80 && p.B <= 80) redVolPx++;
+                                    }
+                                }
+                            }
+
+                            double bubbleBuyPct = (greenBubblePx + redBubblePx) > 0
+                                ? Math.Round((double)greenBubblePx / (greenBubblePx + redBubblePx) * 100.0, 1) : 50.0;
+                            double liqImbPct = (bidBarPx + askBarPx) > 0
+                                ? Math.Round((double)bidBarPx / (bidBarPx + askBarPx) * 100.0, 1) : 50.0;
+                            double volBuyPct = (greenVolPx + redVolPx) > 0
+                                ? Math.Round((double)greenVolPx / (greenVolPx + redVolPx) * 100.0, 1) : 50.0;
+
+                            // Score direcional (-100 a +100): 45% Bolas de Agressao + 35% Ofertas Bid/Ask + 20% Volume/Renovacao
+                            double dirScore = Math.Round(
+                                (bubbleBuyPct - 50.0) * 0.90 +
+                                (liqImbPct - 50.0) * 0.70 +
+                                (volBuyPct - 50.0) * 0.40,
+                                1
+                            );
+                            string bmDir = dirScore >= 10.0 ? "BULLISH" : (dirScore <= -10.0 ? "BEARISH" : "NEUTRAL");
+
+                            info["bookMapFlow"] = new Dictionary<string, object> {
+                                { "available", true },
+                                { "direction", bmDir },
+                                { "directionalScore", dirScore },
+                                { "bubbleBuyPct", bubbleBuyPct },
+                                { "greenBubblePx", greenBubblePx },
+                                { "redBubblePx", redBubblePx },
+                                { "liquidityImbalancePct", liqImbPct },
+                                { "bidBarPx", bidBarPx },
+                                { "askBarPx", askBarPx },
+                                { "volumeBuyPct", volBuyPct },
+                                { "greenVolPx", greenVolPx },
+                                { "redVolPx", redVolPx }
+                            };
+                        }
+                    }
+                } catch {}
+            }
+
             // 3. TVolumeAtPriceForm (largura total para incluir preco + coluna de volume)
             string vapPath = System.IO.Path.Combine(outDir, "pw_vap_2x.png");
             if (vapHwnd != IntPtr.Zero) {
@@ -1506,6 +1580,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             powerMeterValues = $pmVals
             powerMeters = $powerMetersObj
             peerPowerMeters = $peerPowerMetersObj
+            bookMapFlow = if ($mdiInfo.ContainsKey("bookMapFlow")) { $mdiInfo["bookMapFlow"] } else { @{ available = $false; direction = "NEUTRAL"; directionalScore = 0 } }
             superDomSummary = $superDomSummaryObj
             orderFlow = @{
                 domAvailable = ($domBids.Count -gt 0 -and $domAsks.Count -gt 0)
