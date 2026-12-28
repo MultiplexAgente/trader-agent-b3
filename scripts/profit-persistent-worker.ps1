@@ -432,6 +432,14 @@ public class ProfitPersistentReader {
                             };
                         } catch {}
 
+                        // Salva o print HD completo e atualizado do gráfico para o Vision do GPT-4o e prévia do painel
+                        try {
+                            string livePngTmp = System.IO.Path.Combine(outDir, "current_toro.tmp.png");
+                            string livePngDst = System.IO.Path.Combine(outDir, "current_toro.png");
+                            chartBmp.Save(livePngTmp, ImageFormat.Png);
+                            System.IO.File.Copy(livePngTmp, livePngDst, true);
+                        } catch {}
+
                         int hy = Math.Max(0, (int)(contentH * 0.04));
                         int hw = contentW;
                         int hh = Math.Min(contentH - hy, (int)(contentH * 0.14));
@@ -1190,16 +1198,18 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             $sv = if ($rNums.Count -ge 2) { $rNums[$rNums.Count - 1] } else { 0.0 }
             $bp = if ($rmPct.Success) { [double]$rmPct.Groups[1].Value } else { [double]$rmSingle.Groups[1].Value }
             $sp = if ($rmPct.Success) { [double]$rmPct.Groups[2].Value } else { [Math]::Round(100.0 - $bp, 1) }
-            $mObj = @{
-                line = $pLine
-                buyVol = $bv
-                buyPct = $bp
-                sellPct = $sp
-                sellVol = $sv
+            if ($bp -ge 1 -and $bp -le 99 -and [Math]::Abs(($bp + $sp) - 100.0) -le 3.0) {
+                $mObj = @{
+                    line = $pLine
+                    buyVol = $bv
+                    buyPct = $bp
+                    sellPct = $sp
+                    sellVol = $sv
+                }
+                $rightMeters += $mObj
+                if ($pLine -match "(?i)Agress") { $aggRow = $mObj }
+                elseif ($pLine -match "(?i)Quant|Ofert" -and $null -eq $pressRow) { $pressRow = $mObj }
             }
-            $rightMeters += $mObj
-            if ($pLine -match "(?i)Agress") { $aggRow = $mObj }
-            elseif ($pLine -match "(?i)Quant|Ofert" -and $null -eq $pressRow) { $pressRow = $mObj }
         } elseif ($pLine -match "(?i)Ac.mulo|Saldo|Di.rio") {
             $lNums = & $extractPowerNums $pLine
             if ($lNums.Count -ge 1) {
@@ -1223,15 +1233,11 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $domSellPct = $aggRow.sellPct
         if ($aggRow.buyVol -gt 0) { $domSessionBuyContracts = $aggRow.buyVol }
         if ($aggRow.sellVol -gt 0) { $domSessionSellContracts = $aggRow.sellVol }
-    } elseif ($domBuyPct -eq 0 -and $rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) {
-        $domBuyPct = $rightMeters[0].buyPct
-        $domSellPct = $rightMeters[0].sellPct
-        if ($rightMeters[0].buyVol -gt 0) { $domSessionBuyContracts = $rightMeters[0].buyVol }
-        if ($rightMeters[0].sellVol -gt 0) { $domSessionSellContracts = $rightMeters[0].sellVol }
     }
 
-    $aggBuyPct = if ($null -ne $aggRow -and $aggRow.buyPct -gt 0) { $aggRow.buyPct } elseif ($rightMeters.Count -ge 1 -and $rightMeters[0].buyPct -gt 0) { $rightMeters[0].buyPct } elseif ($leftBuyPct -gt 0) { $leftBuyPct } else { 0.0 }
-    $aggSellPct = if ($null -ne $aggRow -and $aggRow.sellPct -gt 0) { $aggRow.sellPct } elseif ($rightMeters.Count -ge 1 -and $rightMeters[0].sellPct -gt 0) { $rightMeters[0].sellPct } elseif ($leftBuyPct -gt 0) { $leftSellPct } else { 0.0 }
+    # Só usa a linha real "Agressor" para aggressionBuyPct (nunca mistura Quantidade/Ofertas!)
+    $aggBuyPct = if ($null -ne $aggRow -and $aggRow.buyPct -gt 0) { $aggRow.buyPct } else { 0.0 }
+    $aggSellPct = if ($null -ne $aggRow -and $aggRow.sellPct -gt 0) { $aggRow.sellPct } else { 0.0 }
     $pressBuyPct = if ($null -ne $pressRow -and $pressRow.buyPct -gt 0) { $pressRow.buyPct } elseif ($rightMeters.Count -ge 2) { $rightMeters[0].buyPct } elseif ($rightMeters.Count -ge 1) { $rightMeters[0].buyPct } else { $aggBuyPct }
     $pressSellPct = if ($pressBuyPct -gt 0) { [Math]::Round(100.0 - $pressBuyPct, 1) } else { $aggSellPct }
 

@@ -139,6 +139,7 @@ class OpenAITraderAdvisor {
 
   async _callOpenAI(systemPrompt, userText, includeChartImage = true, maxTokens = 900) {
     const userContent = [{ type: 'text', text: userText }];
+    let visionAttached = false;
 
     if (includeChartImage && process.env.OPENAI_USE_VISION !== 'false' && fs.existsSync(CHART_SCREENSHOT_PATH)) {
       try {
@@ -149,6 +150,7 @@ class OpenAITraderAdvisor {
             type: 'image_url',
             image_url: { url: `data:image/png;base64,${b64}`, detail: 'high' }
           });
+          visionAttached = true;
         }
       } catch (_) {}
     }
@@ -186,7 +188,7 @@ class OpenAITraderAdvisor {
     this.totalCalls++;
     this.totalTokensUsed += Number(usage.total_tokens || 0);
 
-    return { ok: true, parsed, usage, model: data.model || this.getModel() };
+    return { ok: true, parsed, usage, model: data.model || this.getModel(), visionAttached };
   }
 
   /**
