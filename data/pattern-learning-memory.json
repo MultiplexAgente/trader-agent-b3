@@ -1,0 +1,64 @@
+{
+  "updatedAt": "2026-12-28T22:20:55.395Z",
+  "totalLearnedTrades": 2,
+  "stats": {
+    "WDO::SUPORTE_TOCA_E_VOLTA_BUY::TENDENCIA_ALTA": {
+      "trades": 1,
+      "wins": 1,
+      "losses": 0,
+      "netPts": 5,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::SUPORTE_TOCA_E_VOLTA_BUY::ALL": {
+      "trades": 1,
+      "wins": 1,
+      "losses": 0,
+      "netPts": 5,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::HIGHER_LOW_PULLBACK::TENDENCIA_ALTA": {
+      "trades": 1,
+      "wins": 1,
+      "losses": 0,
+      "netPts": 5,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::HIGHER_LOW_PULLBACK::ALL": {
+      "trades": 1,
+      "wins": 1,
+      "losses": 0,
+      "netPts": 5,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    }
+  },
+  "recentPatterns": [
+    {
+      "at": "2026-12-28T22:20:55.395Z",
+      "ativo": "WDO",
+      "pattern": "HIGHER_LOW_PULLBACK",
+      "regime": "TENDENCIA_ALTA",
+      "pnlPoints": 5,
+      "outcome": "WIN"
+    },
+    {
+      "at": "2026-12-28T22:20:55.395Z",
+      "ativo": "WDO",
+      "pattern": "SUPORTE_TOCA_E_VOLTA_BUY",
+      "regime": "TENDENCIA_ALTA",
+      "pnlPoints": 5,
+      "outcome": "WIN"
+    }
+  ]
+}

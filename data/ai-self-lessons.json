@@ -1,0 +1,145 @@
+[
+  {
+    "at": "2026-12-28T22:20:55.396Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "WIN",
+    "entryPrice": 5726.75,
+    "exitPrice": 5732,
+    "pnlPoints": 5.25,
+    "rule": "SETUP OURO VALIDADO: em TENDENCIA_ALTA, evitar compra esticada perto da resistência (5734) e entrar no pullback no suporte forte (5726.75) com ML=BUY (>=58%) e Mapa de Fluxo não contrário.",
+    "mistakeOrEdge": "Paciência para esperar o pullback no suporte forte em tendência de alta com confluência do ML Ensemble e 5+ pts livres até a resistência."
+  },
+  {
+    "at": "2026-12-28T17:20:12.612Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "WIN",
+    "entryPrice": 5676,
+    "exitPrice": 5679.5,
+    "pnlPoints": 3.5,
+    "rule": "Repetir compra só acima da VWAP/EMAs, em pullback curto e não esticado, mantendo se o fluxo comprador consumir a resistência imediata.",
+    "mistakeOrEdge": "Edge foi alinhar preço acima da VWAP com delta comprador forte e gestão na muralha 5679/5680."
+  },
+  {
+    "at": "2026-12-28T16:45:51.536Z",
+    "ativo": "WDO",
+    "side": "SELL",
+    "outcome": "LOSS",
+    "entryPrice": 5673,
+    "exitPrice": 5676.5,
+    "pnlPoints": -3.5,
+    "rule": "Não vender repique esticado acima das EMAs só por estar abaixo da VWAP; espere pullback/rejeição clara e fluxo vendedor confirmar sem romper 5675/76.",
+    "mistakeOrEdge": "Entrada antecipou a rejeição: preço esticado sobre EMA9/21, fluxo vendedor insuficiente e muralha 5675/76 foi absorvida."
+  },
+  {
+    "at": "2026-12-28T15:31:39.045Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "LOSS",
+    "entryPrice": 5678,
+    "exitPrice": 5673.5,
+    "pnlPoints": -4.5,
+    "rule": "Não compre pullback só acima da VWAP se o preço está sob EMA21 e perto de resistência; exija fluxo comprador rompendo 5680/84.",
+    "mistakeOrEdge": "Fluxo positivo não confirmou rompimento; entrada ficou espremida entre VWAP/EMA9 e resistência."
+  },
+  {
+    "at": "2026-12-28T14:59:10.939Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "LOSS",
+    "entryPrice": 5681,
+    "exitPrice": 5677,
+    "pnlPoints": -4,
+    "rule": "Não comprar esticado acima da VWAP/EMAs perto do ATR/muralha; espere pullback na EMA9/VWAP com fluxo comprador sustentado.",
+    "mistakeOrEdge": "Entrada comprada já esticada e próxima da resistência 5685,5, apesar do delta/book comprador."
+  },
+  {
+    "at": "2026-12-28T14:45:41.759Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "WIN",
+    "entryPrice": 5679,
+    "exitPrice": 5680,
+    "pnlPoints": 1,
+    "rule": "Repetir compra acima da VWAP/EMAs só no pullback ou sem esticar, com delta comprador forte; realizar curto antes de muralha/ATR se fluxo não consumir.",
+    "mistakeOrEdge": "Edge foi alinhar tendência, preço acima das médias/VWAP e fluxo comprador, com gestão curta perto da resistência."
+  },
+  {
+    "at": "2026-12-28T14:41:27.608Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "WIN",
+    "entryPrice": 5677,
+    "exitPrice": 5679,
+    "pnlPoints": 2,
+    "rule": "Repetir compra só acima da VWAP/EMAs, em pullback/retomada não esticada, com delta comprador forte e alvo curto antes de resistência/ATR.",
+    "mistakeOrEdge": "Edge veio de alinhamento acima das médias/VWAP com fluxo comprador e gestão curta perto da resistência."
+  },
+  {
+    "at": "2026-12-28T14:37:52.635Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "WIN",
+    "entryPrice": 5673.5,
+    "exitPrice": 5676,
+    "pnlPoints": 2.5,
+    "rule": "Repetir compra em pullback na VWAP, com preço entre EMA9/EMA21 e fluxo comprador retomando; evitar perseguir se já estiver esticado.",
+    "mistakeOrEdge": "Edge veio da entrada moderada no pullback da VWAP com EMA9>EMA21 e book/delta sustentando a retomada."
+  },
+  {
+    "at": "2026-12-28T13:07:11.785Z",
+    "ativo": "WDO",
+    "side": "SELL",
+    "outcome": "LOSS",
+    "entryPrice": 5668,
+    "exitPrice": 5675.5,
+    "pnlPoints": -7.5,
+    "rule": "Evite vender quando o preço está muito abaixo da VWAP, mesmo com fluxo vendedor forte.",
+    "mistakeOrEdge": "Venda ocorreu com preço esticado abaixo da VWAP, limitando potencial de queda."
+  },
+  {
+    "at": "2026-12-28T13:02:40.613Z",
+    "ativo": "WDO",
+    "side": "SELL",
+    "outcome": "WIN",
+    "entryPrice": 5672,
+    "exitPrice": 5671,
+    "pnlPoints": 1,
+    "rule": "Continuar vendendo quando o preço está abaixo da VWAP com fluxo vendedor forte.",
+    "mistakeOrEdge": "A entrada foi baseada em fluxo vendedor forte e preço abaixo da VWAP."
+  },
+  {
+    "at": "2026-12-28T12:47:45.014Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "LOSS",
+    "entryPrice": 5677,
+    "exitPrice": 5676.5,
+    "pnlPoints": -0.5,
+    "rule": "Evitar entrar em pullback quando preço está muito acima da VWAP.",
+    "mistakeOrEdge": "Entrada em pullback com preço esticado acima da VWAP."
+  },
+  {
+    "at": "2026-12-28T12:31:31.571Z",
+    "ativo": "WDO",
+    "side": "SELL",
+    "outcome": "WIN",
+    "entryPrice": 5668,
+    "exitPrice": 5667,
+    "pnlPoints": 1,
+    "rule": "Aproveitar fluxo vendedor forte com preço abaixo da VWAP para vendas curtas.",
+    "mistakeOrEdge": "Preço abaixo da VWAP com Delta negativo indicou venda bem-sucedida."
+  },
+  {
+    "at": "2026-12-28T00:39:09.583Z",
+    "ativo": "WDO",
+    "side": "BUY",
+    "outcome": "LOSS",
+    "entryPrice": 5817.5,
+    "exitPrice": 5812,
+    "pnlPoints": -5.5,
+    "rule": "Evite comprar quando o preço está muito acima da VWAP e das EMAs, mesmo com fluxo positivo.",
+    "mistakeOrEdge": "Entrada esticada acima das médias e VWAP."
+  }
+]
