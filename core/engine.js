@@ -775,7 +775,9 @@ class TradingEngine extends EventEmitter {
           : (this.cumulativeDelta || 0);
         const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
           ? Number(piLive.powerMeterBuyPct)
-          : (Number(piLive.domSessionBuyPct) > 0 ? Number(piLive.domSessionBuyPct) : (this.aggressionRatio || 50));
+          : (Number(piLive.domSessionBuyPct) > 0
+              ? Number(piLive.domSessionBuyPct)
+              : (Number(piLive.domBookImbalancePct) > 0 ? Number(piLive.domBookImbalancePct) : (this.aggressionRatio || 50)));
         this.cumulativeDelta = realCumDelta;
         this.aggressionRatio = realAggression;
         if (!this.cumDeltaHistoryByAsset) this.cumDeltaHistoryByAsset = {};
@@ -854,26 +856,45 @@ class TradingEngine extends EventEmitter {
         // MOTOR QUANTITATIVO + ML LOCAL (100% GRATUITO / OFFLINE — MultiAgentDecisionOrchestrator + ExperienceDB + OrderFlowAI + RiskEngine)
         if (usedLocalQuant) {
           const brtHour = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }));
+          const liveCandles = liveMarketFeed.getCandles(this.ativo) || [];
+          const closes = liveCandles.map(c => Number(c.close)).filter(v => Number.isFinite(v) && v > 0);
+          if (this.currentPrice > 0 && (closes.length === 0 || closes[closes.length - 1] !== this.currentPrice)) {
+            closes.push(this.currentPrice);
+          }
+          const calcEma9 = closes.length >= 9 ? technicalMatrix.calculateEMA(closes, 9) : 0;
+          const calcEma21 = closes.length >= 21 ? technicalMatrix.calculateEMA(closes, 21) : 0;
+          const calcEma200 = closes.length >= 50 ? technicalMatrix.calculateEMA(closes, Math.min(200, closes.length)) : 0;
+          const calcRsi = closes.length >= 10 ? technicalMatrix.calculateRSI(closes, 9) : 50;
+          const effVwap = Number(piLive.vwapDaily || piLive.vwap || 0);
+          const effEma9 = Number(piLive.ema9) > 0 ? Number(piLive.ema9) : Number(calcEma9 || 0);
+          const effEma21 = Number(piLive.ema21) > 0 ? Number(piLive.ema21) : Number(calcEma21 || 0);
+          const effEma200 = Number(piLive.ema200) > 0 ? Number(piLive.ema200) : Number(calcEma200 || 0);
+          const effRsi = Number(piLive.rsi) > 0 ? Number(piLive.rsi) : Number(calcRsi || 50);
+          const effAdx = Number(piLive.adx) > 0 ? Number(piLive.adx) : 22;
+
           const atrEst = (piLive.atrUpper > 0 && piLive.atrLower > 0 && piLive.atrUpper > piLive.atrLower)
             ? Number(((piLive.atrUpper - piLive.atrLower) / 2).toFixed(2))
             : (this.ativo === 'WDO' ? 4.0 : 120);
           const macroBiasVal = macroReport
             ? Number(this.ativo === 'WDO' ? (macroReport.wdoBias || 0) : (macroReport.winBias || 0))
             : 0;
+          const domBookObj = piLive.domStructure
+            ? { ...piLive.domStructure, available: true }
+            : (piLive.domBookImbalancePct > 0 ? { available: true, bookImbalancePct: piLive.domBookImbalancePct } : null);
           const quantEval = this.multiAgentOrchestrator.evaluate({
             ativo: this.ativo,
             contract: (liveSnap && liveSnap.platformState && liveSnap.platformState.activeContract) || this.ativo,
             price: this.currentPrice,
             indicators: {
               price: this.currentPrice,
-              vwap: Number(piLive.vwapDaily || piLive.vwap || 0),
-              ema9: Number(piLive.ema9 || 0),
-              ema21: Number(piLive.ema21 || 0),
-              ema200: Number(piLive.ema200 || 0),
+              vwap: effVwap,
+              ema9: effEma9,
+              ema21: effEma21,
+              ema200: effEma200,
               atr: atrEst,
               avgAtr: atrEst,
-              adx: Number(piLive.adx || 20),
-              rsi: Number(piLive.rsi || 50),
+              adx: effAdx,
+              rsi: effRsi,
               volume: Number(piLive.financialVolume || 0)
             },
             orderflow: {
@@ -884,7 +905,7 @@ class TradingEngine extends EventEmitter {
               upperWickPts: (liveCandleObj.high && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, liveCandleObj.high - Math.max(liveCandleObj.close, liveCandleObj.open)) : 0,
               lowerWickPts: (liveCandleObj.low && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, Math.min(liveCandleObj.close, liveCandleObj.open) - liveCandleObj.low) : 0
             },
-            book: piLive.domStructure || null,
+            book: domBookObj,
             structuralLow: liveCandleObj.low || null,
             structuralHigh: liveCandleObj.high || null,
             barriers: {

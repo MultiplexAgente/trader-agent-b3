@@ -38,7 +38,8 @@ class AbsorptionAI {
 
 class LiquidityAI {
   analyze({ book = null }) {
-    if (!book || !book.available) {
+    const hasBook = Boolean(book && (book.available || book.levelsCaptured || book.weightedImbalancePct != null || book.bookImbalancePct != null));
+    if (!hasBook) {
       return { available: false, imbalancePct: 50, bias: 'UNKNOWN', nearWallSide: 'NONE' };
     }
     const imb = Number(book.weightedImbalancePct ?? book.bookImbalancePct ?? 50);
@@ -72,6 +73,8 @@ class InstitutionalFlowAI {
     let flowVerdict = 'NEUTRAL';
     if (aggr.direction === 'BUY' && abs.absorptionSide !== 'SELL' && liq.bias !== 'SELL') flowVerdict = 'BULLISH_INSTITUTIONAL';
     else if (aggr.direction === 'SELL' && abs.absorptionSide !== 'BUY' && liq.bias !== 'BUY') flowVerdict = 'BEARISH_INSTITUTIONAL';
+    else if (aggr.direction === 'NEUTRAL' && liq.available && liq.bias === 'BUY' && abs.absorptionSide !== 'SELL') flowVerdict = 'BULLISH_INSTITUTIONAL';
+    else if (aggr.direction === 'NEUTRAL' && liq.available && liq.bias === 'SELL' && abs.absorptionSide !== 'BUY') flowVerdict = 'BEARISH_INSTITUTIONAL';
     else if (exhaustion) flowVerdict = `EXHAUSTION_${abs.absorptionSide}`;
 
     return { aggression: aggr, absorption: abs, liquidity: liq, exhaustion, flowVerdict };
