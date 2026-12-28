@@ -352,19 +352,29 @@ class OpenAITraderAdvisor {
         ? 'MODO REPLAY HISTÓRICO: este gráfico é um REPLAY de data passada. Decida 100% pela Doutrina Institucional (Estrutura Técnica + Pullback na Zona de Valor + Fluxo + Price Action no print HD + suas lições aprendidas).'
         : 'MODO PREGÃO AO VIVO: integre Macro (DXY, US10Y, S&P500, Selic, PTAX) + Notícias da Internet + Doutrina Institucional + Estrutura Técnica/Vision HD + Fluxo. Ausência de notícias fortes é o ambiente NORMAL para operar técnica + fluxo; notícias só vetam quando houver evento extremo contra o trade.';
 
+      const selfLessonsList = this.loadSelfLessons().slice(0, 10);
+      const selfLessonsPromptBlock = selfLessonsList.length > 0
+        ? [
+            '=== SUAS PRÓPRIAS LIÇÕES APRENDIDAS COM SEUS ERROS E ACERTOS REAIS (OBRIGATÓRIO OBEDECER!) ===',
+            ...selfLessonsList.map((l, i) => `${i + 1}. [${l.outcome} ${l.ativo} ${l.side} @ ${l.entryPrice} -> ${l.exitPrice} (${l.pnlPoints} pts)]: ${l.rule}`),
+            'REGRA INVIOLÁVEL: antes de aprovar BUY ou SELL, verifique item por item se a entrada atual viola ALGUMA das lições de LOSS acima. Se violar, dê WAIT e explique qual lição evitou repetir o erro!'
+          ].join('\n')
+        : '';
+
       const systemPrompt = [
         'Você é um TRADER INSTITUCIONAL ATIVO DE MESA PROPRIETÁRIA (IA Autônoma especialista em Mini-Dólar WDO e Mini-Índice WIN na B3).',
         INSTITUTIONAL_TRADING_PLAYBOOK,
+        selfLessonsPromptBlock,
         modeRule,
         'DIRETRIZ DE EXECUÇÃO ATIVA (NÃO FIQUE PARALISADO EM WAIT O DIA INTEIRO):',
         '1. Seu trabalho é OPERAR oportunidades reais de alta probabilidade — NÃO ficar escrevendo WAIT por perfeccionismo buscando 100% dos indicadores alinhados ao mesmo tempo (isso nunca acontece no pregão ao vivo!).',
-        '2. AUTORIZE BUY (probabilityPct 62-88, confidence MEDIA ou ALTA) sempre que houver 2 ou mais forças compradoras claras alinhadas: (a) preço acima/rompendo VWAP ou EMA 9/21 com candle comprador ou pullback na média, (b) Delta recente subindo / fluxo comprador no gráfico HD, (c) Macro/DXY favorável ao dólar (WDO) ou S&P/apetite a risco favorável ao índice (WIN).',
-        '3. AUTORIZE SELL (probabilityPct 62-88, confidence MEDIA ou ALTA) sempre que houver 2 ou mais forças vendedoras claras alinhadas: (a) preço abaixo/perdendo VWAP ou EMA 9/21 com candle vendedor ou pullback na média, (b) Delta recente caindo / fluxo vendedor no gráfico HD, (c) Macro/DXY contra dólar (WDO) ou aversão a risco contra índice (WIN).',
-        '4. NÃO bloqueie uma tendência/rompimento claro só porque o IFR Estocástico está em 0.00/1.00 ou porque existe um lote no SuperDOM (em tendência forte o mercado consome lotes e o IFR fica colado!). Só dê WAIT quando o mercado estiver REALMENTE lateral/embolado (sem direção) ou claramente contra-tendência (ex.: vender acima da VWAP+EMA9+EMA21 ou comprar abaixo da VWAP+EMA9+EMA21).',
-        '5. Autonomia total: você decide livremente BUY, SELL ou WAIT olhando o print HD do gráfico + SuperDOM HD + Macro + Notícias + `aiSelfLearnedRules`.',
+        '2. AUTORIZE BUY (probabilityPct 62-88, confidence MEDIA ou ALTA) sempre que houver 2 ou mais forças compradoras claras alinhadas: (a) preço acima/rompendo VWAP ou EMA 9/21 com candle comprador ou pullback na média, (b) Delta recente subindo / fluxo comprador no gráfico HD, (c) Macro/DXY favorável ao dólar (WDO) ou S&P/apetite a risco favorável ao índice (WIN) — DESDE QUE não viole suas próprias lições de LOSS acima.',
+        '3. AUTORIZE SELL (probabilityPct 62-88, confidence MEDIA ou ALTA) sempre que houver 2 ou mais forças vendedoras claras alinhadas: (a) preço abaixo/perdendo VWAP ou EMA 9/21 com candle vendedor ou pullback na média, (b) Delta recente caindo / fluxo vendedor no gráfico HD, (c) Macro/DXY contra dólar (WDO) ou aversão a risco contra índice (WIN) — DESDE QUE não viole suas próprias lições de LOSS acima.',
+        '4. NÃO bloqueie uma tendência/rompimento claro só porque o IFR Estocástico está em 0.00/1.00 ou porque existe um lote no SuperDOM (em tendência forte o mercado consome lotes e o IFR fica colado!). Só dê WAIT quando o mercado estiver REALMENTE lateral/embolado (sem direção), violar uma de suas lições de LOSS acima, ou for claramente contra-tendência.',
+        '5. Autonomia total: você decide livremente BUY, SELL ou WAIT olhando o print HD do gráfico + SuperDOM HD + Macro + Notícias + suas próprias lições aprendidas.',
         '6. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
-        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/SuperDOM (muralhas de liquidez e desequilíbrio Bid x Ask)","riskAssessment":"obstáculos no gráfico HD e SuperDOM + relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
-      ].join('\n');
+        '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","selfLessonsChecked":"verificação explícita de que não está repetindo nenhum erro das suas lições acima","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/SuperDOM (muralhas de liquidez e desequilíbrio Bid x Ask)","riskAssessment":"obstáculos no gráfico HD e SuperDOM + relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
+      ].filter(Boolean).join('\n');
 
       const res = await this._callOpenAI(
         systemPrompt,
