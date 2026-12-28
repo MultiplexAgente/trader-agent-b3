@@ -17,6 +17,7 @@ const { MarketRegimeAI } = require('./market-regime-ai');
 const { InstitutionalFlowAI, EntryTimingAI } = require('./order-flow-ai');
 const { AdaptiveRiskExitEngine } = require('./adaptive-risk-exit-engine');
 const { ExperienceDatabase } = require('./experience-database');
+const { PatternLearningAI } = require('./pattern-learning-ai');
 
 class MultiAgentDecisionOrchestrator {
   constructor(experienceDb = null) {
@@ -25,13 +26,25 @@ class MultiAgentDecisionOrchestrator {
     this.timingAI = new EntryTimingAI();
     this.riskExit = new AdaptiveRiskExitEngine();
     this.db = experienceDb || new ExperienceDatabase();
+    this.patternAI = new PatternLearningAI();
   }
 
-  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null }) {
+  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null }) {
     const bullArgs = [];
     const bearArgs = [];
     let bullScore = 0;
     let bearScore = 0;
+
+    if (patternRes && patternRes.pattern !== 'NONE') {
+      const adjStrength = Math.max(0, Number(patternRes.strength || 0) + Number((patternEdge && patternEdge.weightDelta) || 0));
+      if (patternRes.side === 'BUY' && adjStrength > 0) {
+        bullScore += adjStrength;
+        bullArgs.push(`Padrão ${patternRes.pattern} (+${adjStrength}): ${patternRes.reason}`);
+      } else if (patternRes.side === 'SELL' && adjStrength > 0) {
+        bearScore += adjStrength;
+        bearArgs.push(`Padrão ${patternRes.pattern} (+${adjStrength}): ${patternRes.reason}`);
+      }
+    }
 
     if (candleColor === 'GREEN') { bullScore += 25; bullArgs.push('Sinal de candle VERDE (gatilho comprador).'); }
     if (candleColor === 'RED') { bearScore += 25; bearArgs.push('Sinal de candle VERMELHO (gatilho vendedor).'); }
@@ -97,6 +110,7 @@ class MultiAgentDecisionOrchestrator {
     candleColor = 'NEUTRAL',
     macroBias = 0,
     bookMapFlow = null,
+    candles = [],
     persist = true
   }) {
     const oppId = `opp-${ativo}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -142,11 +156,23 @@ class MultiAgentDecisionOrchestrator {
       bookImbalancePct: flowRes.liquidity.imbalancePct
     }, 8);
 
+    // 3.5 Reconhecimento de Padrões Price Action + Aprendizado por Padrão/Regime
+    const patternRes = this.patternAI.detect({
+      ativo,
+      candles,
+      currentPrice: price,
+      vwap: indicators.vwap || 0,
+      ema9: indicators.ema9 || 0,
+      ema21: indicators.ema21 || 0,
+      atr: indicators.atr || (ativo === 'WDO' ? 4 : 120)
+    });
+    const patternEdge = this.patternAI.getLearnedEdge(ativo, patternRes.pattern, regimeRes.regime);
+
     // 4. Debate Bull vs Bear
-    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow });
+    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge });
 
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
-    const timingRes = this.timingAI.evaluate({
+    let timingRes = this.timingAI.evaluate({
       ativo,
       candidateSide: debate.candidateSide,
       price,
@@ -161,6 +187,15 @@ class MultiAgentDecisionOrchestrator {
       bookMapFlow,
       barriers
     });
+
+    if (patternEdge && patternEdge.paused && patternRes.side === timingRes.action) {
+      timingRes = {
+        action: 'WAIT',
+        timingClass: 'PADRAO_PAUSADO_POR_APRENDIZADO',
+        setupType: patternRes.pattern,
+        reason: `Padrão ${patternRes.pattern} pausado automaticamente após aprendizado (WR=${patternEdge.winRatePct}% em N=${patternEdge.sampleSize} trades).`
+      };
+    }
 
     // 6. Risk Manager / Adaptive Risk & Exit Engine (AUTORIDADE FINAL DE VETO)
     let finalAction = timingRes.action;
@@ -193,6 +228,8 @@ class MultiAgentDecisionOrchestrator {
       finalAction,
       regime: regimeRes,
       orderFlow: flowRes,
+      pattern: patternRes,
+      patternEdge,
       memory: memoryRes,
       debate,
       timing: timingRes,

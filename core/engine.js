@@ -162,6 +162,24 @@ class TradingEngine extends EventEmitter {
       this.log('TRADE_FECHADO', `Saída em ${trade.exitPrice} (${pts} pts | R$ ${trade.closedPnl.toFixed(2)}). Motivo: ${trade.closeReason}`, type);
       
       strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
+      // Aprendizado automático por Padrão + Regime (PatternLearningAI + MarketRegimeAI)
+      if (this.lastQuantContext && this.lastQuantContext.pattern && this.lastQuantContext.pattern !== 'NONE') {
+        const edgeAfter = this.multiAgentOrchestrator.patternAI.recordOutcome({
+          ativo: trade.ativo || this.ativo,
+          pattern: this.lastQuantContext.pattern,
+          regime: this.lastQuantContext.regime || 'UNKNOWN',
+          pnlPoints: Number(trade.closedPoints || 0)
+        });
+        this.multiAgentOrchestrator.regimeAI.recordOutcomeForRegime(
+          trade.ativo || this.ativo,
+          this.lastQuantContext.regime || 'UNKNOWN',
+          this.lastQuantContext.pattern,
+          Number(trade.closedPoints || 0)
+        );
+        if (edgeAfter) {
+          this.log('APRENDIZADO_PADRAO', `[${trade.ativo || this.ativo}] Padrão ${this.lastQuantContext.pattern} (${this.lastQuantContext.regime}) atualizado: WR=${edgeAfter.winRatePct}% | N=${edgeAfter.sampleSize} | Peso=${edgeAfter.weightDelta >= 0 ? '+' : ''}${edgeAfter.weightDelta}${edgeAfter.paused ? ' [PAUSADO]' : ''}`, trade.isWin ? 'SUCCESS' : 'WARNING');
+        }
+      }
       const candleLesson = candleSignalValidator.recordOutcome({
         ativo: trade.ativo || this.ativo,
         side: trade.side,
@@ -852,9 +870,18 @@ class TradingEngine extends EventEmitter {
           usedLocalQuant = true;
         }
 
-        // MOTOR QUANTITATIVO + ML LOCAL (100% GRATUITO / OFFLINE — MultiAgentDecisionOrchestrator + ExperienceDB + OrderFlowAI + RiskEngine)
+        // MOTOR QUANTITATIVO + ML + PADRÕES LOCAL (100% GRATUITO / OFFLINE — PatternLearningAI + MultiAgentDecisionOrchestrator + ExperienceDB + OrderFlowAI + RiskEngine)
         if (usedLocalQuant) {
-          const brtHour = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }));
+          const wallBrtHour = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }));
+          const chartClockMatch = String(platformClock || '').match(/^(\d{2}):(\d{2})/);
+          const chartHour = chartClockMatch ? Number(chartClockMatch[1]) : wallBrtHour;
+          // Detecta Replay automaticamente mesmo se o banner "Replay" não foi lido pelo OCR (relógio do gráfico difere > 1h do relógio BRT atual)
+          const clockDiffHours = Math.abs(chartHour - wallBrtHour);
+          const isReplayChart = Boolean(
+            (liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay) ||
+            (chartClockMatch && clockDiffHours >= 1)
+          );
+          const brtHour = isReplayChart ? chartHour : wallBrtHour;
           const liveCandles = liveMarketFeed.getCandles(this.ativo) || [];
           const closes = liveCandles.map(c => Number(c.close)).filter(v => Number.isFinite(v) && v > 0);
           if (this.currentPrice > 0 && (closes.length === 0 || closes[closes.length - 1] !== this.currentPrice)) {
@@ -874,11 +901,10 @@ class TradingEngine extends EventEmitter {
           const atrEst = (piLive.atrUpper > 0 && piLive.atrLower > 0 && piLive.atrUpper > piLive.atrLower)
             ? Number(((piLive.atrUpper - piLive.atrLower) / 2).toFixed(2))
             : (this.ativo === 'WDO' ? 4.0 : 120);
-          const isReplayChart = Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
           const macroBiasVal = (!isReplayChart && macroReport)
             ? Number(this.ativo === 'WDO' ? (macroReport.wdoBias || 0) : (macroReport.winBias || 0))
             : 0;
-          // SEM SUPER DOM: opera 100% pelos indicadores do gráfico (OHLC, VWAP, EMAs, Frasson ATR, ADX, DI+/DI-, RSI, Cumulative Delta, PowerMeter, Mapa de Fluxo e Candle Colorido)
+          // SEM SUPER DOM: opera 100% pelos indicadores do gráfico + Padrões Price Action + Mapa de Fluxo + Aprendizado Contínuo
           const quantEval = this.multiAgentOrchestrator.evaluate({
             ativo: this.ativo,
             contract: (liveSnap && liveSnap.platformState && liveSnap.platformState.activeContract) || this.ativo,
@@ -917,6 +943,7 @@ class TradingEngine extends EventEmitter {
             candleColor: cSig.color || 'NEUTRAL',
             macroBias: macroBiasVal,
             bookMapFlow: piLive.bookMapFlow || null,
+            candles: liveCandles,
             persist: true
           });
 
@@ -934,24 +961,30 @@ class TradingEngine extends EventEmitter {
           const qApproved = !outsidePrimeHours
             && !samePriceTrap
             && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
-            && qProb >= 72
-            && qDominance >= 35;
-          const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 70 ? 'MEDIA' : 'BAIXA');
+            && qProb >= 70
+            && qDominance >= 30;
+          const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 68 ? 'MEDIA' : 'BAIXA');
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
+            : '';
+          const patName = (quantEval.pattern && quantEval.pattern.pattern) || 'NONE';
+          const patEdge = quantEval.patternEdge || {};
+          const patTag = patName !== 'NONE'
+            ? ` | Padrão=${patName}${patEdge.sampleSize > 0 ? `(WR=${patEdge.winRatePct}%,N=${patEdge.sampleSize})` : ''}`
             : '';
           const blockExtra = outsidePrimeHours
             ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
             : (samePriceTrap
                 ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 10 min.`
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
-                    ? `Confluência insuficiente (Prob=${qProb}% < 72% ou diff=${qDominance} < 35).`
+                    ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[QUANT+ML LOCAL | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag}${patTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
             this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`] = { price: this.currentPrice, at: nowTs };
+            this.lastQuantContext = { pattern: patName !== 'NONE' ? patName : (quantEval.timing.setupType || 'TREND_FLOW'), regime: quantEval.regime.regime };
             finalApproved = true;
             finalSide = quantEval.finalAction;
             finalProb = qProb;
