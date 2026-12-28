@@ -9,9 +9,27 @@
  * Estritamente causal (usa apenas candles passados/atuais — zero vazamento futuro).
  */
 
+const fs = require('fs');
+const path = require('path');
+
+const HIST_SR_PATH = path.join(__dirname, '..', 'data', 'historical-sr-zones.json');
+
 class PriceZonePatternEngine {
+  constructor() {
+    this.historicalZones = this._loadHistoricalZones();
+  }
+
+  _loadHistoricalZones() {
+    try {
+      if (fs.existsSync(HIST_SR_PATH)) {
+        return JSON.parse(fs.readFileSync(HIST_SR_PATH, 'utf8'));
+      }
+    } catch { /* fallback */ }
+    return { WDO: { zones: [] }, WIN: { zones: [] } };
+  }
+
   /**
-   * Analisa os candles passados e descobre regiões críticas de preço com estatística real de comportamento.
+   * Analisa os candles passados + zonas históricas macro e descobre regiões críticas de preço com estatística real de comportamento.
    */
   analyzeZones({ ativo = 'WDO', candles = [], currentPrice = 0, atr = 4 }) {
     const isWdo = ativo === 'WDO';
@@ -128,6 +146,27 @@ class PriceZonePatternEngine {
     }
 
     const validZones = zones.filter(z => z.touches >= 2 || z.swings >= 2);
+    // Funde com Suportes e Resistências HISTÓRICOS multi-dia descobertos nos 40 mil candles reais da B3
+    const histList = (this.historicalZones && this.historicalZones[ativo] && Array.isArray(this.historicalZones[ativo].zones))
+      ? this.historicalZones[ativo].zones
+      : [];
+    const macroBand = isWdo ? 120 : 4000;
+    for (const hz of histList) {
+      if (Math.abs(hz.level - px) > macroBand) continue;
+      if (!validZones.some(vz => Math.abs(vz.level - hz.level) <= clusterTol)) {
+        validZones.push({
+          level: hz.level,
+          swings: hz.distinctDays || 2,
+          touches: hz.touches,
+          rejections: hz.rejections,
+          breakouts: hz.breakouts,
+          rejectionRatePct: hz.rejectionRatePct,
+          breakoutRatePct: hz.breakoutRatePct,
+          behavior: hz.behavior,
+          source: 'HISTORICO_MULTI_DIA'
+        });
+      }
+    }
     const supports = validZones.filter(z => z.level <= px + touchBand * 0.5).sort((a, b) => b.level - a.level);
     const resistances = validZones.filter(z => z.level >= px - touchBand * 0.5).sort((a, b) => a.level - b.level);
 
