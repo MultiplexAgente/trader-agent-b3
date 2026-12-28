@@ -91,7 +91,8 @@ class ExecutionRouter {
       return { allowed: false, code: 'FEED_DESATUALIZADO', reason: `Sem cotação atual validada de ${ativo} nos últimos segundos.` };
     }
     const validation = this.environment.validate(this.feed.lastValidSnapshot || this.feed.lastSnapshot);
-    if (!validation.canExecute || validation.detected !== 'SIMULATION') {
+    const detectedEnv = validation && (validation.detectedEnvironment || validation.detected);
+    if (!validation.canExecute || detectedEnv !== 'SIMULATION') {
       return { allowed: false, code: `AMBIENTE_${validation.status || 'NAO_SIMULADOR'}`, reason: validation.message || 'Ambiente não reconhecido positivamente como SIMULADOR — falha em modo seguro.', validation };
     }
     return { allowed: true, validation };
