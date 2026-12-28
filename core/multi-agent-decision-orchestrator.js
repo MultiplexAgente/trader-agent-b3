@@ -1,0 +1,208 @@
+/**
+ * multi-agent-decision-orchestrator.js
+ * Orquestrador Multiagente Institucional (TradingAgents + FinRobot + Quant Engine):
+ * - MarketRegimeAI
+ * - InstitutionalFlowAI (Aggression / Absorption / Liquidity)
+ * - EntryTimingAI (WAIT como ação de primeira classe)
+ * - ExperienceMemory (consulta histórico semelhante no trader_agent_learning.db)
+ * - BullResearcher vs BearResearcher (debate estruturado)
+ * - AdaptiveRiskExitEngine (Stop estrutural 0.15 ATR + Alvo 2R + Veto absoluto de Risco)
+ *
+ * REGRA INVIOLÁVEL:
+ * - O Risk Manager tem autoridade final de veto.
+ * - Registra TODA oportunidade (inclusive WAIT) no banco imutável trader_agent_learning.db.
+ */
+
+const { MarketRegimeAI } = require('./market-regime-ai');
+const { InstitutionalFlowAI, EntryTimingAI } = require('./order-flow-ai');
+const { AdaptiveRiskExitEngine } = require('./adaptive-risk-exit-engine');
+const { ExperienceDatabase } = require('./experience-database');
+
+class MultiAgentDecisionOrchestrator {
+  constructor(experienceDb = null) {
+    this.regimeAI = new MarketRegimeAI();
+    this.flowAI = new InstitutionalFlowAI();
+    this.timingAI = new EntryTimingAI();
+    this.riskExit = new AdaptiveRiskExitEngine();
+    this.db = experienceDb || new ExperienceDatabase();
+  }
+
+  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes }) {
+    const bullArgs = [];
+    const bearArgs = [];
+    let bullScore = 0;
+    let bearScore = 0;
+
+    if (regimeRes.regime === 'TENDENCIA_ALTA') { bullScore += 25; bullArgs.push('Regime em TENDENCIA_ALTA confirmada.'); }
+    if (regimeRes.regime === 'TENDENCIA_BAIXA') { bearScore += 25; bearArgs.push('Regime em TENDENCIA_BAIXA confirmada.'); }
+    if (indicators.price > indicators.vwap && indicators.ema9 >= indicators.ema21) { bullScore += 20; bullArgs.push('Preço acima da VWAP com EMA9 >= EMA21.'); }
+    if (indicators.price < indicators.vwap && indicators.ema9 <= indicators.ema21) { bearScore += 20; bearArgs.push('Preço abaixo da VWAP com EMA9 <= EMA21.'); }
+    if (flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL') { bullScore += 25; bullArgs.push('Fluxo institucional comprador alinhado.'); }
+    if (flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL') { bearScore += 25; bearArgs.push('Fluxo institucional vendedor alinhado.'); }
+    if (flowRes.liquidity.nearAskWall) { bearScore += 15; bearArgs.push('Muralha vendedora próxima no SuperDOM contesta compra.'); }
+    if (flowRes.liquidity.nearBidWall) { bullScore += 15; bullArgs.push('Muralha compradora próxima no SuperDOM contesta venda.'); }
+    if (memoryRes && memoryRes.sampleSize >= 5) {
+      if (memoryRes.historicalWinRatePct >= 55) { bullScore += 10; bullArgs.push(`Memória histórica favorável (${memoryRes.historicalWinRatePct}% WR).`); }
+      else if (memoryRes.historicalWinRatePct < 40) { bearScore += 10; bearArgs.push(`Memória histórica desfavorável (${memoryRes.historicalWinRatePct}% WR).`); }
+    }
+
+    const diff = bullScore - bearScore;
+    const candidateSide = diff >= 20 ? 'BUY' : (diff <= -20 ? 'SELL' : 'WAIT');
+    return { bullScore, bearScore, bullArgs, bearArgs, candidateSide };
+  }
+
+  evaluate({
+    ativo = 'WDO',
+    contract = null,
+    price = 0,
+    indicators = {},
+    orderflow = {},
+    book = null,
+    structuralLow = null,
+    structuralHigh = null,
+    barriers = {},
+    hourBrt = 10,
+    persist = true
+  }) {
+    const oppId = `opp-${ativo}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+    // 1. Market Regime AI
+    const regimeRes = this.regimeAI.classify({
+      ativo,
+      price,
+      vwap: indicators.vwap || 0,
+      ema9: indicators.ema9 || 0,
+      ema21: indicators.ema21 || 0,
+      ema200: indicators.ema200 || 0,
+      atr: indicators.atr || 0,
+      avgAtr: indicators.avgAtr || indicators.atr || 0,
+      adx: indicators.adx ?? 20,
+      rsi: indicators.rsi ?? 50,
+      cumDeltaSlope: orderflow.recentDeltaChange ?? 0,
+      volume: indicators.volume ?? 0
+    });
+
+    // 2. Order Flow AI
+    const flowRes = this.flowAI.analyze({
+      candleDelta: orderflow.candleDelta ?? 0,
+      recentDeltaChange: orderflow.recentDeltaChange ?? 0,
+      aggressionBuyPct: orderflow.aggressionBuyPct ?? 50,
+      priceChangePts: orderflow.priceChangePts ?? 0,
+      upperWickPts: orderflow.upperWickPts ?? 0,
+      lowerWickPts: orderflow.lowerWickPts ?? 0,
+      book
+    });
+
+    // 3. Experience Memory
+    const memoryRes = this.db.querySimilarExperiences({
+      ativo,
+      regime: regimeRes.regime,
+      hourBrt,
+      vwapDistPts: indicators.vwap ? (price - indicators.vwap) : 0,
+      rsi: indicators.rsi ?? 50,
+      adx: indicators.adx ?? 20,
+      aggressionBuyPct: orderflow.aggressionBuyPct ?? 50,
+      bookImbalancePct: flowRes.liquidity.imbalancePct
+    }, 8);
+
+    // 4. Debate Bull vs Bear
+    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes });
+
+    // 5. Entry Timing AI (WAIT como ação de primeira classe)
+    const timingRes = this.timingAI.evaluate({
+      ativo,
+      candidateSide: debate.candidateSide,
+      price,
+      ema9: indicators.ema9 || 0,
+      ema21: indicators.ema21 || 0,
+      vwap: indicators.vwap || 0,
+      atr: indicators.atr || (ativo === 'WDO' ? 4 : 120),
+      regime: regimeRes.regime,
+      flowReport: flowRes,
+      volume: indicators.volume || 0
+    });
+
+    // 6. Risk Manager / Adaptive Risk & Exit Engine (AUTORIDADE FINAL DE VETO)
+    let finalAction = timingRes.action;
+    let riskPlan = null;
+    let riskApproved = true;
+    let riskVetoReason = null;
+
+    if (finalAction === 'BUY' || finalAction === 'SELL') {
+      riskPlan = this.riskExit.planEntryRisk({
+        ativo,
+        side: finalAction,
+        entryPrice: price,
+        structuralLow,
+        structuralHigh,
+        atr: indicators.atr || (ativo === 'WDO' ? 4 : 120),
+        contracts: 1,
+        barriers
+      });
+      if (!riskPlan.approved) {
+        finalAction = 'WAIT';
+        riskApproved = false;
+        riskVetoReason = riskPlan.reason;
+      }
+    }
+
+    const result = {
+      opportunityId: oppId,
+      ativo,
+      contract,
+      finalAction,
+      regime: regimeRes,
+      orderFlow: flowRes,
+      memory: memoryRes,
+      debate,
+      timing: timingRes,
+      riskPlan,
+      riskApproved,
+      riskVetoReason
+    };
+
+    if (persist) {
+      this.db.recordOpportunity({
+        opportunityId: oppId,
+        ativo,
+        contract,
+        setup: timingRes.setupType || 'NONE',
+        regime: regimeRes.regime,
+        decision: finalAction,
+        plannedEntry: price,
+        plannedStop: riskPlan ? riskPlan.stopLoss : null,
+        plannedTarget: riskPlan ? riskPlan.takeProfit : null,
+        modelName: 'MULTI_AGENT_ORCHESTRATOR',
+        modelVersion: '1.0.0',
+        indicators,
+        orderflow,
+        book
+      });
+      this.db.recordDecision({
+        decisionId: `dec-${oppId}`,
+        opportunityId: oppId,
+        ativo,
+        action: finalAction,
+        confidence: regimeRes.confidence,
+        riskApproved,
+        riskVetoReason,
+        agents: { bullScore: debate.bullScore, bearScore: debate.bearScore, timing: timingRes.timingClass, flow: flowRes.flowVerdict },
+        reasoning: riskVetoReason || timingRes.reason
+      });
+      if (!riskApproved) {
+        this.db.recordRiskEvent({
+          ativo,
+          eventType: 'ADAPTIVE_RISK_VETO',
+          severity: 'WARNING',
+          blocked: true,
+          reason: riskVetoReason,
+          payload: riskPlan
+        });
+      }
+    }
+
+    return result;
+  }
+}
+
+module.exports = { MultiAgentDecisionOrchestrator };
