@@ -46,6 +46,10 @@ class MultiAgentDecisionOrchestrator {
         bearArgs.push(`Mapa de Fluxo BEARISH (score=${bookMapFlow.directionalScore}, Bolas=${bookMapFlow.bubbleBuyPct}%, Ofertas=${bookMapFlow.liquidityImbalancePct}%).`);
       }
     }
+    if (indicators.diPlus > 0 && indicators.diMinus > 0) {
+      if (indicators.diPlus > indicators.diMinus + 2) { bullScore += 15; bullArgs.push(`DI+ (${indicators.diPlus}) > DI- (${indicators.diMinus}).`); }
+      else if (indicators.diMinus > indicators.diPlus + 2) { bearScore += 15; bearArgs.push(`DI- (${indicators.diMinus}) > DI+ (${indicators.diPlus}).`); }
+    }
     if (regimeRes.regime === 'TENDENCIA_ALTA') { bullScore += 25; bullArgs.push('Regime em TENDENCIA_ALTA confirmada.'); }
     if (regimeRes.regime === 'TENDENCIA_BAIXA') { bearScore += 25; bearArgs.push('Regime em TENDENCIA_BAIXA confirmada.'); }
     if (indicators.price > indicators.vwap && indicators.ema9 >= indicators.ema21) { bullScore += 20; bullArgs.push('Preço acima da VWAP com EMA9 >= EMA21.'); }
@@ -108,6 +112,8 @@ class MultiAgentDecisionOrchestrator {
       atr: indicators.atr || 0,
       avgAtr: indicators.avgAtr || indicators.atr || 0,
       adx: indicators.adx ?? 20,
+      diPlus: indicators.diPlus ?? null,
+      diMinus: indicators.diMinus ?? null,
       rsi: indicators.rsi ?? 50,
       cumDeltaSlope: orderflow.recentDeltaChange ?? 0,
       volume: indicators.volume ?? 0

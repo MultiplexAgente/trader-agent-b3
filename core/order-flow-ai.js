@@ -77,7 +77,18 @@ class InstitutionalFlowAI {
     else if (aggr.direction === 'NEUTRAL' && liq.available && liq.bias === 'SELL' && abs.absorptionSide !== 'BUY') flowVerdict = 'BEARISH_INSTITUTIONAL';
     else if (exhaustion) flowVerdict = `EXHAUSTION_${abs.absorptionSide}`;
 
-    return { aggression: aggr, absorption: abs, liquidity: liq, exhaustion, flowVerdict };
+    return {
+      aggression: aggr,
+      absorption: abs,
+      liquidity: liq,
+      exhaustion,
+      flowVerdict,
+      candlePriceAction: {
+        priceChangePts: Number(snapshot.priceChangePts || 0),
+        upperWickPts: Number(snapshot.upperWickPts || 0),
+        lowerWickPts: Number(snapshot.lowerWickPts || 0)
+      }
+    };
   }
 }
 
@@ -129,7 +140,18 @@ class EntryTimingAI {
       return { action: 'WAIT', timingClass: 'EXAUSTAO_DETECTADA', reason: `Exaustão/absorção contrária detectada (${flowReport.flowVerdict}).` };
     }
 
-    // 5. NUNCA operar contra o fluxo institucional (Delta/Agressão)
+    // 5. Confirmação de Price Action do candle (nunca comprar candle de queda nem vender candle de alta)
+    if (flowReport && flowReport.candlePriceAction) {
+      const { priceChangePts = 0, upperWickPts = 0, lowerWickPts = 0 } = flowReport.candlePriceAction;
+      if (candidateSide === 'BUY' && priceChangePts < -0.5 && lowerWickPts <= Math.abs(priceChangePts)) {
+        return { action: 'WAIT', timingClass: 'CANDLE_CONTRA_DIRECAO', reason: `Candle vendedor (${priceChangePts} pts) sem rejeição inferior — compra bloqueada.` };
+      }
+      if (candidateSide === 'SELL' && priceChangePts > 0.5 && upperWickPts <= Math.abs(priceChangePts)) {
+        return { action: 'WAIT', timingClass: 'CANDLE_CONTRA_DIRECAO', reason: `Candle comprador (+${priceChangePts} pts) sem rejeição superior — venda bloqueada.` };
+      }
+    }
+
+    // 6. NUNCA operar contra o fluxo institucional (Delta/Agressão)
     const opposingFlow = flowReport && (
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL')

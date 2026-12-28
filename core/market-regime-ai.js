@@ -10,13 +10,16 @@ class MarketRegimeAI {
     this.metricsByAssetRegime = { WIN: {}, WDO: {} };
   }
 
-  classify({ ativo = 'WDO', price = 0, vwap = 0, ema9 = 0, ema21 = 0, ema200 = 0, atr = 0, avgAtr = 0, adx = 20, rsi = 50, cumDeltaSlope = 0, volume = 0 }) {
+  classify({ ativo = 'WDO', price = 0, vwap = 0, ema9 = 0, ema21 = 0, ema200 = 0, atr = 0, avgAtr = 0, adx = 20, diPlus = null, diMinus = null, rsi = 50, cumDeltaSlope = 0, volume = 0 }) {
     const isWdo = ativo === 'WDO';
     const safeAtr = Number(atr || (isWdo ? 4.0 : 120));
     const safeAvgAtr = Number(avgAtr || safeAtr);
     const volRatio = safeAvgAtr > 0 ? safeAtr / safeAvgAtr : 1.0;
     const emaSpread = (ema9 && ema21) ? (ema9 - ema21) : 0;
     const absSpread = Math.abs(emaSpread);
+    const hasDi = Number.isFinite(Number(diPlus)) && Number.isFinite(Number(diMinus)) && (Number(diPlus) > 0 || Number(diMinus) > 0);
+    const diBull = !hasDi || Number(diPlus) >= Number(diMinus);
+    const diBear = !hasDi || Number(diMinus) >= Number(diPlus);
 
     let regime = 'AUSENCIA_OPORTUNIDADE';
     let volatilityState = 'NORMAL';
@@ -46,10 +49,10 @@ class MarketRegimeAI {
     } else if (ema9 < ema21 && price < vwap && (rsi <= 22 && cumDeltaSlope > 0)) {
       regime = 'REVERSAO';
       confidence = 0.72;
-    } else if (ema9 > ema21 && price >= vwap && adx >= 18) {
+    } else if (ema9 > ema21 && price >= vwap && adx >= 18 && diBull) {
       regime = 'TENDENCIA_ALTA';
       confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
-    } else if (ema9 < ema21 && price <= vwap && adx >= 18) {
+    } else if (ema9 < ema21 && price <= vwap && adx >= 18 && diBear) {
       regime = 'TENDENCIA_BAIXA';
       confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
     } else if (volatilityState === 'BAIXA_VOLATILIDADE') {
