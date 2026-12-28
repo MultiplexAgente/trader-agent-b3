@@ -88,7 +88,7 @@ class OpenAITraderAdvisor {
 
   getModel() {
     loadEnvFile();
-    return process.env.OPENAI_MODEL || 'gpt-4o';
+    return process.env.OPENAI_MODEL || 'gpt-5.5';
   }
 
   loadSelfLessons() {
@@ -170,24 +170,33 @@ class OpenAITraderAdvisor {
       } catch (_) {}
     }
 
+    const modelId = this.getModel();
+    const isGpt5 = /^gpt-5/i.test(modelId);
+    const reqBody = {
+      model: modelId,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent }
+      ]
+    };
+    if (isGpt5) {
+      reqBody.max_completion_tokens = Math.max(maxTokens, 1200);
+      reqBody.reasoning_effort = 'low';
+    } else {
+      reqBody.temperature = 0.15;
+      reqBody.max_tokens = maxTokens;
+    }
+
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 22000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`
       },
-      body: JSON.stringify({
-        model: this.getModel(),
-        temperature: 0.15,
-        max_tokens: maxTokens,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userContent }
-        ]
-      }),
+      body: JSON.stringify(reqBody),
       signal: controller.signal
     });
     clearTimeout(timeout);
@@ -350,7 +359,7 @@ class OpenAITraderAdvisor {
         'REGRAS OPERACIONAIS OBRIGATÓRIAS:',
         '1. ESCALA REAL DO ATR: no WDO, >= 4.0 pts livres até o Frasson ATR é ESPAÇO LIVRE SUFICIENTE para operar (no WIN, >= 150 pts). NÃO dê WAIT dizendo "espaço limitado até o ATR" quando houver >= 4 pts livres no WDO (ou >= 150 pts no WIN)! Só considere exaustão quando faltar <= 2.0 pts no WDO (<= 80 pts no WIN) ou IFR >= 0.80 / <= 0.20.',
         '2. PROIBIDO vender (SELL) acima da VWAP + EMA 9 + EMA 21 tentando adivinhar topo; PROIBIDO comprar (BUY) abaixo da VWAP + EMA 9 + EMA 21 tentando adivinhar fundo.',
-        '3. PRIORIZE ENTRADAS EM PULLBACK NA ZONA DE VALOR (VWAP_EMA_PULLBACK ou CBC_FLIP_PULLBACK) ou rompimento limpo com espaço livre (>= 4 pts WDO / >= 150 pts WIN). ATENÇÃO VISUAL CRÍTICA: NUNCA compre colado abaixo da linha vermelha VWAP Band +1 ou após candle anterior com pavio superior longo de rejeição no topo (estrela cadente/doji) — espere o pullback até a EMA 9 / EMA 21! Da mesma forma, NUNCA venda colado acima da linha verde VWAP Band -1 após pavio inferior de rejeição.',
+        '3. PRIORIZE ENTRADAS EM PULLBACK NA ZONA DE VALOR (VWAP_EMA_PULLBACK ou CBC_FLIP_PULLBACK) — NUNCA persiga venda esticada no fundo longe abaixo da VWAP/EMA 9 nem compra esticada no topo longe acima da VWAP/EMA 9 (principalmente na abertura à vista das 10:00 BRT onde ocorrem violinadas!). ATENÇÃO VISUAL CRÍTICA: NUNCA compre colado abaixo da linha vermelha VWAP Band +1 ou após candle anterior com pavio superior longo de rejeição no topo; NUNCA venda colado acima da linha verde VWAP Band -1 após pavio inferior de rejeição.',
         '4. CONFIANÇA VISUAL NO PRINT HD: se o número OCR de Cumulative Delta/Agressor divergir do que aparece visualmente no print HD (ex.: barra vermelha grande no Cumulative Delta ou barra de Agressor 70%+ vendedora no rodapé), CONFIE SEMPRE NO PRINT HD!',
         '5. Leia `aiSelfLearnedRules` e `recentLessons` e APLIQUE o que já aprendeu para NÃO repetir erros passados.',
         '6. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
