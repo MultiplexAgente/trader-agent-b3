@@ -900,9 +900,16 @@ class TradingEngine extends EventEmitter {
           const effRsi = Number(piLive.rsi) > 0 ? Number(piLive.rsi) : Number(calcRsi || 50);
           const effAdx = Number(piLive.adx) > 0 ? Number(piLive.adx) : 22;
 
-          const atrEst = (piLive.atrUpper > 0 && piLive.atrLower > 0 && piLive.atrUpper > piLive.atrLower)
-            ? Number(((piLive.atrUpper - piLive.atrLower) / 2).toFixed(2))
+          // ATR real de curto prazo calculado pelos últimos 14 candles (não a largura total da banda Frasson ATR!)
+          const recentRanges = liveCandles.slice(-14)
+            .map(c => Number(c.high || 0) - Number(c.low || 0))
+            .filter(r => Number.isFinite(r) && r > 0 && r < (this.ativo === 'WDO' ? 20 : 800));
+          const avgCandleRange = recentRanges.length >= 3
+            ? (recentRanges.reduce((a, b) => a + b, 0) / recentRanges.length)
             : (this.ativo === 'WDO' ? 4.0 : 120);
+          const atrEst = this.ativo === 'WDO'
+            ? Number(Math.max(2.0, Math.min(6.0, avgCandleRange)).toFixed(2))
+            : Number(Math.max(60, Math.min(220, avgCandleRange)).toFixed(0));
           const macroBiasVal = (!isReplayChart && macroReport)
             ? Number(this.ativo === 'WDO' ? (macroReport.wdoBias || 0) : (macroReport.winBias || 0))
             : 0;
