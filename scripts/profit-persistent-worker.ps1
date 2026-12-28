@@ -1046,20 +1046,29 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     }
 
     $ema9Val = 0.0; $ema21Val = 0.0; $ema200Val = 0.0
-    $ema9Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]9[\]1Il\)]\s*($pxPat)")
+    $ema9Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}ve[li1]\s*(?:A\s*)?[\[\(1I]9[\]1Il\)]\s*($pxPat)")
     if ($ema9Match.Success) { $ema9Val = Parse-BrPoints $ema9Match.Groups[1].Value }
-    $ema21Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}vel\s*(?:A\s*)?[\[\(1I]21[\]1Il\)]\s*([0-9]\.[0-9]{3},[0-9]{1,2}|[12][0-9]{2}\.[0-9]{3}|[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $ema21Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s+M.{1,3}ve[li1]\s*(?:A\s*)?[\[\(1I]21[\]1Il\)]\s*([0-9]\.[0-9]{3},[0-9]{1,2}|[12][0-9]{2}\.[0-9]{3}|[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema21Match.Success) { $ema21Val = Parse-BrPoints $ema21Match.Groups[1].Value }
-    $ema200Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s*M.{1,3}vel[^\n]{0,12}[\[\(1I]?200[\]1Il\|)]?\s+([0-9]\.[0-9]{3},[0-9]{1,2}|[12]?[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
+    $ema200Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s*M.{1,3}ve[li1][^\n]{0,12}[\[\(1I]?200[\]1Il\|)]?\s+([0-9]\.[0-9]{3},[0-9]{1,2}|[12]?[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema200Match.Success) { $ema200Val = Parse-BrPoints $ema200Match.Groups[1].Value }
 
     $atrUpper = 0.0; $atrLower = 0.0
-    $frassonMatch = [regex]::Match($legendText, "(?im)(?:Frasson\s*)?(?:AT\s*R|ATR)[^\d\n]{0,12}($pxPat)\s+($pxPat)")
+    $frassonMatch = [regex]::Match($legendText, "(?im)(?:[FE]rasson\s*)?(?:AT\s*R|ATR)[^\d\n]{0,12}($pxPat)\s+($pxPat)")
     if ($frassonMatch.Success) {
         $v1 = Parse-BrPoints $frassonMatch.Groups[1].Value
         $v2 = Parse-BrPoints $frassonMatch.Groups[2].Value
         $atrUpper = [Math]::Max($v1, $v2)
         $atrLower = [Math]::Min($v1, $v2)
+    }
+
+    $adxVal = $null; $diPlusVal = $null; $diMinusVal = $null
+    $adxMatch = [regex]::Match($legendText, "(?im)\bADX\s*[\[\(1I]?\d+[,\.]\d+[\]1Il\)]?\s+([0-9]{1,2}[,\.][0-9]{1,2})")
+    if ($adxMatch.Success) { $adxVal = [double]($adxMatch.Groups[1].Value -replace ',', '.') }
+    $diMatch = [regex]::Match($legendText, "(?im)DI\+\s*/\s*DI[-\.]\s*[\[\(1I]?\d+[\]1Il\)]?\s+([0-9]{1,2}[,\.][0-9]{1,2})\s+([0-9]{1,2}[,\.][0-9]{1,2})")
+    if ($diMatch.Success) {
+        $diPlusVal = [double]($diMatch.Groups[1].Value -replace ',', '.')
+        $diMinusVal = [double]($diMatch.Groups[2].Value -replace ',', '.')
     }
 
     $trBuyMatch   = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*C[o0i]mp\w*[^\d\n]{0,15}([0-9\.]+[\.,][0-9]{2})")
@@ -1074,13 +1083,18 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
 
     $deltaMatch   = [regex]::Match($legendText, "(?im)Cumulative\s+Delta[^\d-\n]{0,12}(-?[0-9\.]+[\.,][0-9]{2})")
     $volFinMatch  = [regex]::Match($legendText, "(?im)V[o0d]lume\s+Financeiro[^\d\n]{0,12}([0-9\.]+[\.,\s][0-9]{2})")
-    $stochMatch   = [regex]::Match($legendText, "(?im)Estoc.{1,2}stico[^\d\n]{0,12}([0-9oO]+[\.,]\s*[0-9]{2})")
+    $stochMatch   = [regex]::Match($legendText, "(?im)Estoc.{1,2}stico[^\d\n]{0,12}([0-9oO]+[\.,]\s*[0-9]{2}|0[0-9]{2})")
     $rsiPureMatch = [regex]::Match($legendText, "(?im)(?:IFR|RSI)(?!\s*\(RSI\)\s*Estoc)[^\d\n]{0,15}([0-9]{1,3},[0-9]{1,2})")
     $raviMatch    = [regex]::Match($legendText, "(?im)Ravi[^\n]*\s+(-?[0-9]+,[0-9]+)")
 
     $deltaNumeric = if ($deltaMatch.Success) { Parse-FinVol $deltaMatch.Groups[1].Value } elseif ($trDeltaSaldo -ne 0) { $trDeltaSaldo } else { 0.0 }
     $volFinNumeric = if ($volFinMatch.Success) { Parse-FinVol $volFinMatch.Groups[1].Value } else { 0.0 }
-    $stochRsiVal = if ($stochMatch.Success) { [double]((($stochMatch.Groups[1].Value -replace '[oO]', '0') -replace '\s+', '') -replace ',', '.') } else { -1.0 }
+    $stochRsiVal = -1.0
+    if ($stochMatch.Success) {
+        $rawSt = ($stochMatch.Groups[1].Value -replace '[oO]', '0') -replace '\s+', ''
+        if ($rawSt -match '^0([0-9]{2})$') { $stochRsiVal = [double]("0." + $Matches[1]) }
+        else { $stochRsiVal = [double]($rawSt -replace ',', '.') }
+    }
     $rsiVal = if ($rsiPureMatch.Success) { [double]($rsiPureMatch.Groups[1].Value -replace ',', '.') } elseif ($stochRsiVal -ge 0) { [Math]::Round($stochRsiVal * 100.0, 1) } else { 0.0 }
 
     # 4. Volume at Price (TVolumeAtPriceForm)
@@ -1472,6 +1486,9 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             ema200 = $ema200Val
             atrUpper = $atrUpper
             atrLower = $atrLower
+            adx = $adxVal
+            diPlus = $diPlusVal
+            diMinus = $diMinusVal
             poc = $vapPoc
             vah = $vapVah
             val = $vapVal
