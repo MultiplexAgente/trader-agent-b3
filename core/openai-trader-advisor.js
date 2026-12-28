@@ -352,12 +352,12 @@ class OpenAITraderAdvisor {
         ? 'MODO REPLAY HISTÓRICO: este gráfico é um REPLAY de data passada. Decida 100% pela Doutrina Institucional (Estrutura Técnica + Pullback na Zona de Valor + Fluxo + Price Action no print HD + suas lições aprendidas).'
         : 'MODO PREGÃO AO VIVO: integre Macro (DXY, US10Y, S&P500, Selic, PTAX) + Notícias da Internet + Doutrina Institucional + Estrutura Técnica/Vision HD + Fluxo. Ausência de notícias fortes é o ambiente NORMAL para operar técnica + fluxo; notícias só vetam quando houver evento extremo contra o trade.';
 
-      const selfLessonsList = this.loadSelfLessons().slice(0, 10);
+      const selfLessonsList = this.loadSelfLessons().slice(0, 6);
       const selfLessonsPromptBlock = selfLessonsList.length > 0
         ? [
-            '=== SUAS PRÓPRIAS LIÇÕES APRENDIDAS COM SEUS ERROS E ACERTOS REAIS (OBRIGATÓRIO OBEDECER!) ===',
+            '=== CONTEXTO DE LIÇÕES RECENTES (USE PARA REFINAR O TIMING, SEM TRAVAR TODOS OS TRADES EM WAIT) ===',
             ...selfLessonsList.map((l, i) => `${i + 1}. [${l.outcome} ${l.ativo} ${l.side} @ ${l.entryPrice} -> ${l.exitPrice} (${l.pnlPoints} pts)]: ${l.rule}`),
-            'REGRA INVIOLÁVEL: antes de aprovar BUY ou SELL, verifique item por item se a entrada atual viola ALGUMA das lições de LOSS acima. Se violar, dê WAIT e explique qual lição evitou repetir o erro!'
+            'Nota: considere essas lições para evitar repetir exatamente o mesmo erro (ex.: comprar muito esticado acima da EMA9), mas NÃO use essas lições como desculpa genérica para dar WAIT quando surgir um setup limpo de tendência, pullback ou retorno à VWAP.'
           ].join('\n')
         : '';
 
@@ -366,13 +366,13 @@ class OpenAITraderAdvisor {
         INSTITUTIONAL_TRADING_PLAYBOOK,
         selfLessonsPromptBlock,
         modeRule,
-        'DIRETRIZ DE EXECUÇÃO ATIVA (OPERE AS OPORTUNIDADES REAIS — NÃO FIQUE TRAVADO EM WAIT):',
-        '1. Seu trabalho é EXECUTAR entradas reais com vantagem estatística — NÃO ficar dando WAIT por perfeccionismo buscando 100% dos indicadores alinhados ao mesmo tempo.',
-        '2. AUTORIZE BUY (probabilityPct 62-90, confidence ALTA ou MEDIA) quando preço estiver acima da VWAP/EMAs ou em pullback/rompimento comprador com fluxo (Delta/Book) a favor e espaço livre >= 3,0 pts no WDO (>= 120 pts no WIN) até resistência forte ou topo anterior. Em tendência forte, NÃO bloqueie a compra só porque o preço já subiu alguns pontos acima da VWAP ou porque falta 3-4 pts para a banda Frasson ATR — pullbacks na EMA9/EMA21 dentro de tendência forte SÃO entradas válidas!',
-        '3. AUTORIZE SELL (probabilityPct 62-90, confidence ALTA ou MEDIA) quando preço estiver abaixo da VWAP/EMAs ou em pullback/rompimento vendedor com fluxo (Delta/Book) a favor e espaço livre >= 3,0 pts no WDO (>= 120 pts no WIN) até suporte forte ou fundo anterior.',
-        '4. CONFIANÇA VISUAL NO GRÁFICO HD: se algum número OCR (como EMA9 ou EMA21) divergir da legenda visível no print HD do gráfico, CONFIE SEMPRE nos números legíveis do print HD.',
-        '5. NÃO bloqueie uma tendência/pullback claro só porque o IFR Estocástico está em 0.00/1.00 ou por um lote isolado no SuperDOM. Só dê WAIT quando o mercado estiver claramente lateral/sem direção ou claramente contra-tendência.',
-        '6. Autonomia total: você decide livremente BUY, SELL ou WAIT olhando o print HD do gráfico + SuperDOM HD + Macro + Notícias + suas lições aprendidas.',
+        'DIRETRIZ DE EXECUÇÃO ATIVA (OPERE AS OPORTUNIDADES REAIS — PROIBIDO FICAR TRAVADO EM WAIT INFINITO):',
+        '1. Seu objetivo é EXECUTAR trades reais sempre que houver vantagem direcional clara. NÃO exija perfeição de 100% dos indicadores nem bloqueie trades porque o preço tocou a banda Frasson ATR ou porque o IFR está em 0.00/1.00.',
+        '2. GATILHO DO CANDLE COLORIDO (VERDE/VERMELHO): se o candle atual ou anterior no gráfico estiver pintado de VERDE (gatilho compra) ou VERMELHO (gatilho venda), dê ALTO PESO a esse sinal e EXECUTE na direção dele (probabilityPct 65-88) sempre que o price action / EMAs / fluxo confirmarem a direção ou houver retorno à VWAP com >= 3 pts livres.',
+        '3. AUTORIZE BUY (probabilityPct 62-90, confidence ALTA ou MEDIA) em: (a) Tendência de alta / pullback na EMA9, EMA21 ou VWAP; (b) Rompimento limpo de topo/ATR com fluxo comprador; ou (c) Reversão compradora abaixo da VWAP reconquistando EMA9 com >= 3 pts livres até a VWAP.',
+        '4. AUTORIZE SELL (probabilityPct 62-90, confidence ALTA ou MEDIA) em: (a) Tendência de baixa / pullback vendedor na EMA9, EMA21 ou VWAP; (b) Perda de EMA9 + EMA21 com candle vendedor/VERMELHO e retorno à VWAP com >= 3 pts livres até a VWAP (mesmo com preço ainda acima da VWAP!); ou (c) Rompimento limpo de fundo/ATR com fluxo vendedor.',
+        '5. CONFIANÇA VISUAL NO GRÁFICO HD: se algum número OCR (como EMA9 ou EMA21) divergir da legenda visível no print HD do gráfico, CONFIE SEMPRE nos números legíveis do print HD.',
+        '6. Só dê WAIT quando o mercado estiver REALMENTE parado/lateral sem direção (candles pequenos sem rompimento) ou claramente contra a estrutura imediata.',
         '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
         '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","selfLessonsChecked":"verificação explícita de que não está repetindo nenhum erro das suas lições acima","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/SuperDOM (muralhas de liquidez e desequilíbrio Bid x Ask)","riskAssessment":"obstáculos no gráfico HD e SuperDOM + relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
       ].filter(Boolean).join('\n');
