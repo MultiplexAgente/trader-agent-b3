@@ -126,7 +126,7 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && zoneReport.zoneSignal === 'SUPORTE_TOCA_E_VOLTA_BUY') ||
       (candidateSide === 'SELL' && zoneReport.zoneSignal === 'RESISTENCIA_TOCA_E_VOLTA_SELL')
     ));
-    const isInstitutionalRangeBounce = zoneEdgeBounce && flowAlignedEdge && bookMapStrongMatch && mlAlignedEdge;
+    const isInstitutionalRangeBounce = zoneEdgeBounce && flowAlignedEdge && mlAlignedEdge && !bookMapOpposes;
 
     // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo 100% alinhados
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
