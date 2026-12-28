@@ -1234,18 +1234,19 @@ class TradingEngine extends EventEmitter {
     const prev = this.lastCandleStateByScope[scope] || { key: null, open: null, tfLabel: null };
 
     // 1. Detecta timeframe no cabeçalho OCR do ProfitChart (ex.: "WDOF27 5Min", "WING27 2Min", "WDOF27 10R")
-    const headerSources = [
+    // Remove "TPO Profile 30 minutos" para NUNCA confundir com gráfico 30M!
+    const rawHeaderOnly = [
       liveSnap && liveSnap.timeframe,
       liveSnap && liveSnap.rawHeader,
-      liveSnap && liveSnap.headerText,
-      liveSnap && liveSnap.rawText,
-      liveSnap && liveSnap.platformState && liveSnap.platformState.rawText
-    ].filter(Boolean).join(' ');
+      liveSnap && liveSnap.headerText
+    ].filter(Boolean).join(' ').replace(/TPO\s*Profile\s*30\s*min\w*/gi, '');
 
     let tfMinutes = null;
     let timeframeLabel = prev.tfLabel || '5M';
-    const minMatch = headerSources.match(/\b(1|2|3|4|5|10|15|20|30|60|120)\s*(?:Min|min)\b/);
-    const renkoMatch = headerSources.match(/(?:WDO|WIN)[A-Z0-9]{2,4}\s+(\d{1,2})R\b/i);
+    const tickerMinMatch = rawHeaderOnly.match(/(?:WDO|WIN)[A-Z0-9]{2,4}\s*(1|2|3|4|5|10|15|20|30|60|120)\s*(?:Min|min)\b/i);
+    const genericMinMatch = !tickerMinMatch ? rawHeaderOnly.match(/\b(1|2|3|4|5|10|15|20|30|60|120)\s*(?:Min|min)\b/) : null;
+    const minMatch = tickerMinMatch || genericMinMatch;
+    const renkoMatch = rawHeaderOnly.match(/(?:WDO|WIN)[A-Z0-9]{2,4}\s+(\d{1,2})R\b/i);
     if (minMatch) {
       tfMinutes = Number(minMatch[1]);
       timeframeLabel = `${tfMinutes}M`;

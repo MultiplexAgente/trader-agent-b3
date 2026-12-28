@@ -244,7 +244,7 @@ class OpenAITraderAdvisor {
     try {
       const pi = platformIndicators || {};
       const color = candleColorSignal && candleColorSignal.color ? candleColorSignal.color : 'NEUTRAL';
-      const candidateSide = color === 'GREEN' ? 'BUY' : (color === 'RED' ? 'SELL' : 'AUTO_DECIDE');
+      const candidateSide = 'AUTO_DECIDE';
 
       const realCumDelta = (pi.cumulativeDeltaNumeric != null && Number.isFinite(Number(pi.cumulativeDeltaNumeric)) && Number(pi.cumulativeDeltaNumeric) !== 0)
         ? Number(pi.cumulativeDeltaNumeric)
@@ -289,8 +289,8 @@ class OpenAITraderAdvisor {
         timeframe,
         isReplay: Boolean(isReplay),
         triggerReason,
-        candleColorRule: color === 'NEUTRAL' ? 'SEM_COR_DECISAO_LIVRE' : color,
-        allowedDirections: color === 'GREEN' ? ['BUY', 'WAIT'] : (color === 'RED' ? ['SELL', 'WAIT'] : ['BUY', 'SELL', 'WAIT']),
+        candleColorOcrHint: color,
+        allowedDirections: ['BUY', 'SELL', 'WAIT'],
         currentPrice: px,
         currentCandleOHLC: {
           open: candleData.open || null,
@@ -362,7 +362,7 @@ class OpenAITraderAdvisor {
         '3. PRIORIZE ENTRADAS EM PULLBACK NA ZONA DE VALOR (VWAP_EMA_PULLBACK ou CBC_FLIP_PULLBACK) — NUNCA persiga venda esticada no fundo longe abaixo da VWAP/EMA 9 nem compra esticada no topo longe acima da VWAP/EMA 9 (principalmente na abertura à vista das 10:00 BRT onde ocorrem violinadas!). ATENÇÃO VISUAL CRÍTICA: NUNCA compre colado abaixo da linha vermelha VWAP Band +1 ou após candle anterior com pavio superior longo de rejeição no topo; NUNCA venda colado acima da linha verde VWAP Band -1 após pavio inferior de rejeição.',
         '4. CONFIANÇA VISUAL NO PRINT HD: se o número OCR de Cumulative Delta/Agressor divergir do que aparece visualmente no print HD (ex.: barra vermelha grande no Cumulative Delta ou barra de Agressor 70%+ vendedora no rodapé), CONFIE SEMPRE NO PRINT HD!',
         '5. Leia `aiSelfLearnedRules` e `recentLessons` e APLIQUE o que já aprendeu para NÃO repetir erros passados.',
-        '6. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
+        '6. Você tem AUTONOMIA TOTAL para decidir BUY, SELL ou WAIT analisando o gráfico HD (Vision) + SuperDOM HD + Indicadores + Macro + Notícias. NÃO se deixe travar por `candleColorOcrHint` se no print HD o candle atual NÃO for colorido de verde/vermelho (confie sempre nos seus próprios olhos no print HD!).',
         '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
         '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/SuperDOM (muralhas de liquidez e desequilíbrio Bid x Ask)","riskAssessment":"obstáculos no gráfico HD e SuperDOM + relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
       ].join('\n');
