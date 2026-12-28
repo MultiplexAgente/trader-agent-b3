@@ -917,15 +917,25 @@ class TradingEngine extends EventEmitter {
             persist: true
           });
 
-          const qApproved = (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL');
+          const isReplayChart = Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
+          const outsidePrimeHours = !isReplayChart && Number.isFinite(brtHour) && (brtHour >= 17 || brtHour < 9);
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
-          const qConf = qProb >= 72 ? 'ALTA' : (qProb >= 60 ? 'MEDIA' : 'BAIXA');
+          const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
+          const qApproved = !outsidePrimeHours
+            && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
+            && qProb >= 72
+            && qDominance >= 35;
+          const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 70 ? 'MEDIA' : 'BAIXA');
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
             : '';
-          const qReason = `[QUANT+ML LOCAL | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${quantEval.riskVetoReason || quantEval.timing.reason}`;
+          const blockExtra = outsidePrimeHours
+            ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
+            : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
+                ? `Confluência insuficiente (Prob=${qProb}% < 72% ou diff=${qDominance} < 35).`
+                : (quantEval.riskVetoReason || quantEval.timing.reason));
+          const qReason = `[QUANT+ML LOCAL | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
-          // Se o validador de candle colorido também aprovou e o quant local não vetou por risco, prioriza o sinal confirmado
           if (qApproved) {
             finalApproved = true;
             finalSide = quantEval.finalAction;
@@ -938,12 +948,6 @@ class TradingEngine extends EventEmitter {
               targetPts: quantEval.riskPlan ? quantEval.riskPlan.targetDistPts : (this.ativo === 'WDO' ? 10.0 : 450),
               reasoning: qReason
             };
-          } else if (isColored && check.approved && (check.side === 'BUY' || check.side === 'SELL') && quantEval.riskApproved !== false) {
-            finalApproved = true;
-            finalSide = check.side;
-            finalProb = Math.max(check.probabilityPct || 62, qProb);
-            finalConf = check.confidenceLevel || 'MEDIA';
-            finalReason = `[QUANT+CANDLE COLORIDO | ${tfLabel}] ${check.reasons[0]} | ${qReason}`;
           } else {
             finalApproved = false;
             finalSide = 'WAIT';

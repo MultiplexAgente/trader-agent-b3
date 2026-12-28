@@ -564,7 +564,7 @@ public class ProfitPersistentReader {
                                 (volBuyPct - 50.0) * 0.40,
                                 1
                             );
-                            string bmDir = dirScore >= 10.0 ? "BULLISH" : (dirScore <= -10.0 ? "BEARISH" : "NEUTRAL");
+                            string bmDir = dirScore >= 20.0 ? "BULLISH" : (dirScore <= -20.0 ? "BEARISH" : "NEUTRAL");
 
                             info["bookMapFlow"] = new Dictionary<string, object> {
                                 { "available", true },

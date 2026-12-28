@@ -152,7 +152,8 @@ class MultiAgentDecisionOrchestrator {
       flowReport: flowRes,
       volume: indicators.volume || 0,
       candleColor,
-      bookMapFlow
+      bookMapFlow,
+      barriers
     });
 
     // 6. Risk Manager / Adaptive Risk & Exit Engine (AUTORIDADE FINAL DE VETO)
