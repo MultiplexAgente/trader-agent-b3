@@ -1010,7 +1010,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     }
 
     # 2. Extracao OHLC 5M estrita + Validacao Cruzada sem Correcao Silenciosa (Fase 1)
-    $ohlcLine = (($hdrLines | Where-Object { $_ -match "Abr|M.{1,2}x|M.{1,3}n|Fch|Foh|Feh|r-ch" }) -join " ").Trim()
+    $ohlcLine = (($hdrLines | Where-Object { $_ -match "Abr|M.{1,2}x|M.{1,3}n|[FEPr]c?h|Foh|Feh|r-?ch|Fcb" }) -join " ").Trim()
     $openVal = 0.0; $highVal = 0.0; $lowVal = 0.0; $closeVal = 0.0; $adjustAvgVal = 0.0
     if ($ohlcLine) {
         $normOhlc = $ohlcLine -replace '(?<=Abr)[iIl|](?=[0-9])', ' 1'
@@ -1018,7 +1018,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         # Captura estrita de Fch antes de 'V', 'A', '%' ou fim de linha; nunca captura 'A <valor>'
-        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[VvAa]\b|\s+-?[0-9]+,[0-9]+%|\s*\)|\s*$)")
+        $mFch = [regex]::Match($normOhlc, "(?:[FEPr]c?h|Foh|Feh|r-?ch|Fcb)\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[VvAa]\b|\s+-?[0-9]+,[0-9]+%|\s*\)|\s*$)")
         if (-not $mFch.Success) {
             # Fallback estrito quando OCR omite/corrompe 'Fch' ou 'V': pega apenas o numero logo apos Min <valor> (jamais 'A <valor>')
             $mFch = [regex]::Match($normOhlc, "M.{1,3}n\s*(?:[0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})\s+(?!A\b)(?:[A-Za-z\-]{1,5}\s+)?([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})")
