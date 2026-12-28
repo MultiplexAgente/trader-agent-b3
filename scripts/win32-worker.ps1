@@ -421,12 +421,18 @@ public class Win32Worker {
 
             byte targetKey = 0;
             string shortcutLabel = "";
-            if (command == "buy") { targetKey = VK_C; shortcutLabel = "ALT+C"; }
-            else if (command == "sell") { targetKey = VK_V; shortcutLabel = "ALT+V"; }
-            else if (command == "zerar") { targetKey = VK_Z; shortcutLabel = "ALT+Z"; }
+            if (command == "buy" || command == "sell") {
+                res["success"] = false;
+                res["blocked"] = true;
+                res["code"] = "SHORTCUT_BLOCKED_SIMULATION_ONLY";
+                res["error"] = "BLOQUEIO DE SEGURANÇA: Atalhos de teclado ALT+C e ALT+V estão permanentemente bloqueados para envio de ordens (modo SIMULADOR exclusivo).";
+                res["boletaProtected"] = true;
+                return;
+            }
+            if (command == "zerar") { targetKey = VK_Z; shortcutLabel = "ALT+Z"; }
 
-            if (targetKey != VK_C && targetKey != VK_V && targetKey != VK_Z) {
-                res["error"] = "Comando de teclado bloqueado fora da whitelist (ALT+C/ALT+V/ALT+Z): " + command;
+            if (targetKey != VK_Z) {
+                res["error"] = "Comando de teclado bloqueado fora da whitelist segura (apenas ALT+Z emergência): " + command;
                 res["boletaProtected"] = true;
                 return;
             }

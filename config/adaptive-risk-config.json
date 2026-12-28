@@ -1,0 +1,40 @@
+{
+  "version": "1.0.0",
+  "simulationOnly": true,
+  "assets": {
+    "WDO": {
+      "pointValueBRL": 10.0,
+      "tickSize": 0.5,
+      "estimatedSlippagePts": 0.5,
+      "estimatedCostRoundTripBRL": 3.0,
+      "maxRiskPerTradeBRL": 80.0,
+      "maxStopPts": 8.0,
+      "minStopPts": 2.5,
+      "structuralAtrMargin": 0.15,
+      "defaultTargetR": 2.0,
+      "phase2TriggerR": 1.0,
+      "phase3TriggerR": 1.5,
+      "trailingKMin": 1.0,
+      "trailingKDefault": 1.25,
+      "trailingKMax": 1.5,
+      "allowPartialScaling": false
+    },
+    "WIN": {
+      "pointValueBRL": 0.2,
+      "tickSize": 5,
+      "estimatedSlippagePts": 15,
+      "estimatedCostRoundTripBRL": 1.0,
+      "maxRiskPerTradeBRL": 80.0,
+      "maxStopPts": 350,
+      "minStopPts": 80,
+      "structuralAtrMargin": 0.15,
+      "defaultTargetR": 2.0,
+      "phase2TriggerR": 1.0,
+      "phase3TriggerR": 1.5,
+      "trailingKMin": 1.0,
+      "trailingKDefault": 1.25,
+      "trailingKMax": 1.5,
+      "allowPartialScaling": false
+    }
+  }
+}

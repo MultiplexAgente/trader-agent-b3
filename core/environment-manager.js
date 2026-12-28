@@ -25,8 +25,9 @@ const EventEmitter = require('events');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const CONFIG_FILE = path.join(DATA_DIR, 'operational-environment.json');
 
-const VALID_ENVIRONMENTS = ['SIMULATION', 'REAL'];
-const MAX_CONTRACTS_ARCHITECTURE = 100;
+const VALID_ENVIRONMENTS = ['SIMULATION']; // RESTRIÇÃO ABSOLUTA: SOMENTE SIMULADOR
+const SIMULATION_ONLY_MODE = true;
+const MAX_CONTRACTS_ARCHITECTURE = 10; // Limite conservador de exposição em simulador
 const MIN_OCR_LINES_FOR_EVIDENCE = 15;
 
 const SIMULATOR_MARKERS = [
@@ -105,10 +106,14 @@ class EnvironmentManager extends EventEmitter {
 
   setEngineMode(mode, source = 'USUARIO') {
     const m = String(mode || '').toUpperCase();
-    if (!['REPLAY', 'SIMULATION', 'LIVE'].includes(m)) {
-      return { success: false, reason: `Modo inválido: ${mode}` };
+    if (m === 'LIVE' || m === 'REAL') {
+      return { success: false, reason: 'BLOQUEIO_SIMULADOR_EXCLUSIVO: Modo LIVE/REAL permanentemente desabilitado nesta versão. Use SIMULATION ou REPLAY.' };
+    }
+    if (!['REPLAY', 'SIMULATION'].includes(m)) {
+      return { success: false, reason: `Modo inválido: ${mode}. Use SIMULATION ou REPLAY.` };
     }
     this.state.engineMode = m;
+    this.state.selectedEnvironment = 'SIMULATION';
     this.state.updatedAt = new Date().toISOString();
     this.state.updatedBy = source;
     this.save();
@@ -120,26 +125,26 @@ class EnvironmentManager extends EventEmitter {
   }
 
   /**
-   * Alteração de ambiente: exclusiva do usuário.
+   * Alteração de ambiente: bloqueada para REAL nesta versão (SIMULATION obrigatório).
    */
   setEnvironment(env, source = 'USUARIO') {
     const target = String(env || '').toUpperCase();
     if (source !== 'USUARIO') {
       return { success: false, reason: 'Somente o usuário pode alterar o ambiente operacional.' };
     }
-    if (!VALID_ENVIRONMENTS.includes(target)) {
-      return { success: false, reason: `Ambiente inválido: ${env}. Use SIMULATION ou REAL.` };
+    if (target !== 'SIMULATION') {
+      return { success: false, reason: 'BLOQUEIO_SIMULADOR_EXCLUSIVO: Operações em conta REAL estão permanentemente bloqueadas. Apenas SIMULATION é permitido.' };
     }
     const previous = this.state.selectedEnvironment;
-    this.state.selectedEnvironment = target;
+    this.state.selectedEnvironment = 'SIMULATION';
     this.state.updatedAt = new Date().toISOString();
     this.state.updatedBy = source;
-    this.state.history.push({ type: 'ENVIRONMENT', from: previous, to: target, at: this.state.updatedAt });
+    this.state.history.push({ type: 'ENVIRONMENT', from: previous, to: 'SIMULATION', at: this.state.updatedAt });
     this.state.history = this.state.history.slice(-50);
     this.lastValidation = null;
     this.save();
-    this.emit('environment_changed', { from: previous, to: target });
-    return { success: true, selectedEnvironment: target, previous };
+    this.emit('environment_changed', { from: previous, to: 'SIMULATION' });
+    return { success: true, selectedEnvironment: 'SIMULATION', previous };
   }
 
   /**

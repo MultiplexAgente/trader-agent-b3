@@ -1,5 +1,9 @@
 node_modules/
 .env
+.venv/
+ml/artifacts/
+data/trader_agent_learning.db*
+data/backups/*.db*
 *.log
 npm-debug.log*
 screenshots/

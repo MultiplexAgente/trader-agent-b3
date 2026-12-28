@@ -32,7 +32,10 @@ const POSITION_MARKERS = [
 class ExecutionRouter {
   constructor(deps = {}) {
     this.deps = deps;
-    this.accountAgnosticExecution = true; // Usuário controla conta (SIM/REAL) no Profit/Toro; agente foca apenas nas entradas
+    this.accountAgnosticExecution = false; // RESTRIÇÃO ABSOLUTA: SOMENTE SIMULADOR CONFIRMADO
+    this.simulationOnlyMode = true;
+    const { SimulatedExecutionProvider } = require('./market-data-providers');
+    this.simProvider = deps.simProvider || new SimulatedExecutionProvider({ mode: 'SIMULATION' });
     this.log = this.loadLog();
   }
 
@@ -78,6 +81,9 @@ class ExecutionRouter {
    * Pré-verificação sem efeitos colaterais.
    */
   preflight({ dataSource, ativo }) {
+    if (this.environment.getSelectedEnvironment() !== 'SIMULATION') {
+      return { allowed: false, code: 'BLOQUEIO_SIMULADOR_EXCLUSIVO', reason: 'Execução real permanentemente bloqueada. Ambiente obrigatório: SIMULATION.' };
+    }
     if (dataSource !== 'LIVE_FEED') {
       return { allowed: false, code: 'REPLAY_ISOLADO', reason: 'Dados de replay histórico nunca geram ordens na plataforma.' };
     }
@@ -85,8 +91,8 @@ class ExecutionRouter {
       return { allowed: false, code: 'FEED_DESATUALIZADO', reason: `Sem cotação atual validada de ${ativo} nos últimos segundos.` };
     }
     const validation = this.environment.validate(this.feed.lastValidSnapshot || this.feed.lastSnapshot);
-    if (!this.accountAgnosticExecution && !validation.canExecute) {
-      return { allowed: false, code: `AMBIENTE_${validation.status}`, reason: validation.message, validation };
+    if (!validation.canExecute || validation.detected !== 'SIMULATION') {
+      return { allowed: false, code: `AMBIENTE_${validation.status || 'NAO_SIMULADOR'}`, reason: validation.message || 'Ambiente não reconhecido positivamente como SIMULADOR — falha em modo seguro.', validation };
     }
     return { allowed: true, validation };
   }

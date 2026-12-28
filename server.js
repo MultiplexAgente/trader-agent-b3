@@ -213,6 +213,41 @@ app.get('/api/statistics/trades', (req, res) => {
   res.json(statisticalEngine.tradesHistory.slice(-100));
 });
 
+// --- EVOLUÇÃO MASTER: TELEMETRIA HÍBRIDA & DAILY LEARNING PIPELINE ---
+app.get('/api/hybrid-status', (req, res) => {
+  try {
+    const { ExperienceDatabase } = require('./core/experience-database');
+    const { LiveProfitDLLProvider } = require('./core/market-data-providers');
+    const { loadRiskConfig } = require('./core/adaptive-risk-exit-engine');
+    const db = new ExperienceDatabase();
+    const dbSummary = db.getSummary();
+    db.close();
+    const dll = new LiveProfitDLLProvider();
+    dll.connect();
+    res.json({
+      simulationOnly: true,
+      banner: 'SIMULADOR ATIVO',
+      experienceDatabase: dbSummary,
+      profitDll: dll.getStatus(),
+      adaptiveRiskConfig: loadRiskConfig()
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/daily-learning/run', (req, res) => {
+  try {
+    const { DailyLearningPipeline } = require('./core/daily-learning-pipeline');
+    const pipeline = new DailyLearningPipeline();
+    const report = pipeline.runPostMarket({ runPythonMl: Boolean(req.body && req.body.runPythonMl) });
+    pipeline.db.close();
+    res.json({ success: true, report });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // --- WEBSOCKET BROADCAST ---
 function broadcastTelemetry() {
   const data = JSON.stringify({
