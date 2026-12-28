@@ -890,6 +890,13 @@ class TradingEngine extends EventEmitter {
             const gainDist = (gptMeta && Number.isFinite(gptMeta.targetPts))
               ? gptMeta.targetPts
               : (this.ativo === 'WDO' ? 10.0 : 450);
+            // Atualiza o feed imediatamente após a resposta do GPT-5.5 (~12-15s) para evitar falso FEED_DESATUALIZADO no roteador
+            try {
+              const freshTick = await liveMarketFeed.poll(this.ativo);
+              if (freshTick && freshTick.valid && freshTick.price > 0) {
+                this.currentPrice = freshTick.price;
+              }
+            } catch (_) {}
             const sig = {
               side: finalSide,
               ativo: this.ativo,
@@ -906,6 +913,9 @@ class TradingEngine extends EventEmitter {
               dataSource: this.dataSource,
               router: executionRouter
             });
+            if (result && result.blocked && !/aguardando confirma/i.test(result.reason || '')) {
+              this.log('ORDEM_BLOQUEADA_ROTEADOR', `[${this.ativo}] Ordem ${finalSide} aprovada pela IA foi bloqueada no roteador: ${result.reason}`, 'WARNING');
+            }
             if (result && ((result.execution && result.execution.dispatched) || /aguardando confirma/i.test(result.reason || ''))) {
               candleSignalValidator.markExecuted(check.bucketKey);
               candleSignalValidator.appendActionLog({
