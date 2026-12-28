@@ -780,6 +780,17 @@ class TradingEngine extends EventEmitter {
             : (Number(piLive.domSessionBuyPct) > 0 ? Number(piLive.domSessionBuyPct) : (this.aggressionRatio || 50));
           this.cumulativeDelta = realCumDelta;
           this.aggressionRatio = realAggression;
+          // Calcula a inclinação (variação) recente do Cumulative Delta — fluxo real do movimento atual!
+          if (!this.cumDeltaHistoryByAsset) this.cumDeltaHistoryByAsset = {};
+          if (!Array.isArray(this.cumDeltaHistoryByAsset[this.ativo])) this.cumDeltaHistoryByAsset[this.ativo] = [];
+          const dHist = this.cumDeltaHistoryByAsset[this.ativo];
+          if (realCumDelta !== 0) {
+            dHist.push({ ts: Date.now(), val: realCumDelta });
+            if (dHist.length > 20) dHist.shift();
+          }
+          const deltaRef = dHist.length >= 4 ? dHist[Math.max(0, dHist.length - 5)].val : (dHist.length >= 2 ? dHist[0].val : realCumDelta);
+          const recentDeltaChange = Number((realCumDelta - deltaRef).toFixed(0));
+
           const gptRes = await openaiTraderAdvisor.analyzeSignal({
             ativo: this.ativo,
             timeframe: tfLabel,
@@ -790,6 +801,7 @@ class TradingEngine extends EventEmitter {
             currentPrice: this.currentPrice,
             platformIndicators: piLive,
             cumulativeDelta: realCumDelta,
+            recentDeltaChange,
             aggressionRatio: realAggression,
             macroReport,
             recentLessons: (candleSignalValidator.learning && candleSignalValidator.learning.recentLessons) || []
@@ -1230,15 +1242,17 @@ class TradingEngine extends EventEmitter {
     ].filter(Boolean).join(' ');
 
     let tfMinutes = null;
-    let timeframeLabel = prev.tfLabel || 'AUTO';
-    const minMatch = headerSources.match(/\b(1|2|3|4|5|10|15|20|30|60|120)\s*(?:Min|min|M)\b/);
-    const renkoMatch = headerSources.match(/\b(\d{1,2})\s*R\b/i);
+    let timeframeLabel = prev.tfLabel || '5M';
+    const minMatch = headerSources.match(/\b(1|2|3|4|5|10|15|20|30|60|120)\s*(?:Min|min)\b/);
+    const renkoMatch = headerSources.match(/(?:WDO|WIN)[A-Z0-9]{2,4}\s+(\d{1,2})R\b/i);
     if (minMatch) {
       tfMinutes = Number(minMatch[1]);
       timeframeLabel = `${tfMinutes}M`;
     } else if (renkoMatch) {
       tfMinutes = null;
       timeframeLabel = `${renkoMatch[1]}R`;
+    } else if (prev.tfMinutes) {
+      tfMinutes = prev.tfMinutes;
     }
 
     // 2. Relógio atual (da plataforma Replay/Ao Vivo ou local)
@@ -1269,7 +1283,8 @@ class TradingEngine extends EventEmitter {
     this.lastCandleStateByScope[scope] = {
       key: timeKey,
       open: curOpen != null ? curOpen : prev.open,
-      tfLabel: timeframeLabel
+      tfLabel: timeframeLabel,
+      tfMinutes
     };
 
     return {

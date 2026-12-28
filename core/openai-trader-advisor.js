@@ -204,6 +204,7 @@ class OpenAITraderAdvisor {
     currentPrice,
     platformIndicators = {},
     cumulativeDelta = 0,
+    recentDeltaChange = 0,
     aggressionRatio = 50,
     macroReport = null,
     recentLessons = [],
@@ -250,10 +251,14 @@ class OpenAITraderAdvisor {
         return `ESPAÇO MODERADO (+${d.toFixed(2)} pts até ${label})`;
       };
 
-      const aggrContradictsDelta = (realCumDelta <= -1500 && realAggression > 52) || (realCumDelta >= 1500 && realAggression < 48);
-      const safeFlowSummary = aggrContradictsDelta
-        ? `${realCumDelta > 0 ? 'DELTA_COMPRADOR FORTE' : 'DELTA_VENDEDOR FORTE'} (${realCumDelta}) — IGNORE o OCR do medidor inferior (divergente) e leia a barra Agressor diretamente no rodapé do print HD!`
-        : `${realCumDelta > 0 ? 'DELTA_COMPRADOR' : (realCumDelta < 0 ? 'DELTA_VENDEDOR' : 'DELTA_ZERO')} (${realCumDelta}) | Agressor Compra ${realAggression}% vs Venda ${(100 - realAggression).toFixed(0)}%`;
+      const dChange = Number.isFinite(Number(recentDeltaChange)) ? Number(recentDeltaChange) : 0;
+      const deltaSlopeLabel = dChange > 200
+        ? `SUBINDO (+${dChange} — FLUXO RECENTE COMPRADOR!)`
+        : (dChange < -200
+            ? `CAINDO (${dChange} — FLUXO RECENTE VENDEDOR!)`
+            : `ESTÁVEL (${dChange >= 0 ? '+' : ''}${dChange})`);
+      const aggrContradictsDelta = (dChange <= -500 && realAggression > 55) || (dChange >= 500 && realAggression < 45);
+      const safeFlowSummary = `Inclinação Recente do Delta (últimos candles): ${deltaSlopeLabel} | Saldo Acumulado do Dia (desde 09:00): ${realCumDelta} (ATENÇÃO: saldo acumulado negativo SUBINDO significa COMPRADORES no controle agora!)${aggrContradictsDelta ? ' | Leia também a barra Agressor no rodapé do print HD.' : (realAggression > 0 && realAggression !== 50 ? ` | Agressor: ${realAggression}% Compra vs ${(100 - realAggression).toFixed(0)}% Venda` : '')}`;
 
       const marketPayload = {
         ativo,
@@ -289,6 +294,7 @@ class OpenAITraderAdvisor {
           frassonAtrLower: atrLo,
           stochRsi: (pi.stochRsi != null && Number(pi.stochRsi) >= 0) ? Number(pi.stochRsi) : null,
           cumulativeDelta: realCumDelta,
+          recentDeltaChange: dChange,
           aggressionBuyPct: aggrContradictsDelta ? null : realAggression,
           aggressionSellPct: aggrContradictsDelta ? null : Number((100 - realAggression).toFixed(1)),
           financialVolume: pi.financialVolume || null
@@ -393,6 +399,7 @@ class OpenAITraderAdvisor {
     currentPrice,
     platformIndicators = {},
     cumulativeDelta = 0,
+    recentDeltaChange = 0,
     aggressionRatio = 50,
     macroReport = null,
     includeChartImage = true
