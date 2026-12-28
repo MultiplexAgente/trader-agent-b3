@@ -366,13 +366,14 @@ class OpenAITraderAdvisor {
         INSTITUTIONAL_TRADING_PLAYBOOK,
         selfLessonsPromptBlock,
         modeRule,
-        'DIRETRIZ DE EXECUÇÃO ATIVA (NÃO FIQUE PARALISADO EM WAIT O DIA INTEIRO):',
-        '1. Seu trabalho é OPERAR oportunidades reais de alta probabilidade — NÃO ficar escrevendo WAIT por perfeccionismo buscando 100% dos indicadores alinhados ao mesmo tempo (isso nunca acontece no pregão ao vivo!).',
-        '2. AUTORIZE BUY (probabilityPct 70-90, confidence ALTA ou MEDIA) somente quando houver tendência clara + fluxo comprador + ESPAÇO REAL LIVRE (>= 5 pts no WDO / >= 200 pts no WIN) até a próxima muralha do SuperDOM/resistência/topo anterior — PROIBIDO fazer "compra tática curta" espremida a 1–3 pts abaixo de muralha (como comprar em 5679 com muralha em 5680,5/5682)!',
-        '3. AUTORIZE SELL (probabilityPct 70-90, confidence ALTA ou MEDIA) somente quando houver tendência clara + fluxo vendedor + ESPAÇO REAL LIVRE (>= 5 pts no WDO / >= 200 pts no WIN) até o próximo suporte/muralha do SuperDOM — PROIBIDO fazer "venda tática curta" espremida em cima de suporte!',
-        '4. NÃO bloqueie uma tendência/rompimento claro só porque o IFR Estocástico está em 0.00/1.00 ou porque existe um lote no SuperDOM (em tendência forte o mercado consome lotes e o IFR fica colado!). Só dê WAIT quando o mercado estiver REALMENTE lateral/embolado (sem direção), violar uma de suas lições de LOSS acima, ou for claramente contra-tendência.',
-        '5. Autonomia total: você decide livremente BUY, SELL ou WAIT olhando o print HD do gráfico + SuperDOM HD + Macro + Notícias + suas próprias lições aprendidas.',
-        '6. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
+        'DIRETRIZ DE EXECUÇÃO ATIVA (OPERE AS OPORTUNIDADES REAIS — NÃO FIQUE TRAVADO EM WAIT):',
+        '1. Seu trabalho é EXECUTAR entradas reais com vantagem estatística — NÃO ficar dando WAIT por perfeccionismo buscando 100% dos indicadores alinhados ao mesmo tempo.',
+        '2. AUTORIZE BUY (probabilityPct 62-90, confidence ALTA ou MEDIA) quando preço estiver acima da VWAP/EMAs ou em pullback/rompimento comprador com fluxo (Delta/Book) a favor e espaço livre >= 3,0 pts no WDO (>= 120 pts no WIN) até resistência forte ou topo anterior. Em tendência forte, NÃO bloqueie a compra só porque o preço já subiu alguns pontos acima da VWAP ou porque falta 3-4 pts para a banda Frasson ATR — pullbacks na EMA9/EMA21 dentro de tendência forte SÃO entradas válidas!',
+        '3. AUTORIZE SELL (probabilityPct 62-90, confidence ALTA ou MEDIA) quando preço estiver abaixo da VWAP/EMAs ou em pullback/rompimento vendedor com fluxo (Delta/Book) a favor e espaço livre >= 3,0 pts no WDO (>= 120 pts no WIN) até suporte forte ou fundo anterior.',
+        '4. CONFIANÇA VISUAL NO GRÁFICO HD: se algum número OCR (como EMA9 ou EMA21) divergir da legenda visível no print HD do gráfico, CONFIE SEMPRE nos números legíveis do print HD.',
+        '5. NÃO bloqueie uma tendência/pullback claro só porque o IFR Estocástico está em 0.00/1.00 ou por um lote isolado no SuperDOM. Só dê WAIT quando o mercado estiver claramente lateral/sem direção ou claramente contra-tendência.',
+        '6. Autonomia total: você decide livremente BUY, SELL ou WAIT olhando o print HD do gráfico + SuperDOM HD + Macro + Notícias + suas lições aprendidas.',
+        '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
         '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","selfLessonsChecked":"verificação explícita de que não está repetindo nenhum erro das suas lições acima","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/SuperDOM (muralhas de liquidez e desequilíbrio Bid x Ask)","riskAssessment":"obstáculos no gráfico HD e SuperDOM + relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
       ].filter(Boolean).join('\n');
 

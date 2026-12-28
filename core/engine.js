@@ -770,7 +770,7 @@ class TradingEngine extends EventEmitter {
           const triggerReason = isNewCandleClose
             ? `FECHAMENTO_CANDLE_${tfLabel}`
             : `CANDLE_COLORIDO_${cSig.color}_${tfLabel}`;
-          const isReplayMode = this.mode === 'SIMULATION' || Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
+          const isReplayMode = Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
           const piLive = this.livePlatformIndicators || {};
           const realCumDelta = (piLive.cumulativeDeltaNumeric != null && Number.isFinite(Number(piLive.cumulativeDeltaNumeric)) && Number(piLive.cumulativeDeltaNumeric) !== 0)
             ? Number(piLive.cumulativeDeltaNumeric)
