@@ -113,10 +113,16 @@ class EntryTimingAI {
       (candidateSide === 'SELL' && bookMapFlow.direction === 'BULLISH' && Math.abs(bookMapFlow.directionalScore || 0) >= 15)
     ));
 
-    // Exceção Institucional de Borda de Canal (Toca e Volta em Suporte/Resistência forte com ML + Fluxo + Mapa de Fluxo alinhados!)
+    // Exceção Institucional de Borda de Canal (Toca e Volta em Suporte/Resistência forte com ML + Fluxo + Mapa de Fluxo não contrário)
+    const bP = Number((mlPrediction && mlPrediction.buyProb) || 0);
+    const sP = Number((mlPrediction && mlPrediction.sellProb) || 0);
     const mlAlignedEdge = Boolean(mlPrediction && mlPrediction.available && (
-      (candidateSide === 'BUY' && Number(mlPrediction.buyProb || 0) >= 52 && Number(mlPrediction.buyProb || 0) > Number(mlPrediction.sellProb || 0)) ||
-      (candidateSide === 'SELL' && Number(mlPrediction.sellProb || 0) >= 52 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0))
+      (candidateSide === 'BUY' && bP >= 50 && bP > sP) ||
+      (candidateSide === 'SELL' && sP >= 50 && sP > bP)
+    ));
+    const mlHighConviction = Boolean(mlPrediction && mlPrediction.available && (
+      (candidateSide === 'BUY' && bP >= 72 && (bP - sP) >= 35) ||
+      (candidateSide === 'SELL' && sP >= 72 && (sP - bP) >= 35)
     ));
     const flowAlignedEdge = Boolean(flowReport && (
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
@@ -126,7 +132,8 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && zoneReport.zoneSignal === 'SUPORTE_TOCA_E_VOLTA_BUY') ||
       (candidateSide === 'SELL' && zoneReport.zoneSignal === 'RESISTENCIA_TOCA_E_VOLTA_SELL')
     ));
-    const isInstitutionalRangeBounce = zoneEdgeBounce && flowAlignedEdge && mlAlignedEdge && !bookMapOpposes;
+    const isInstitutionalRangeBounce = (zoneEdgeBounce && flowAlignedEdge && mlAlignedEdge && !bookMapOpposes)
+      || (mlHighConviction && (flowAlignedEdge || bookMapStrongMatch) && !bookMapOpposes);
 
     // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo 100% alinhados
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {

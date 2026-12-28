@@ -126,7 +126,7 @@ class CandleSignalValidator {
    * 2. Bloqueio de Cooldown Pós-Loss na mesma direção (4 min após 1º loss, 10 min após 2º loss)
    * 3. Bloqueio Anti-Contra-Tendência (proibido SELL acima da VWAP+EMA9+EMA21 e BUY abaixo da VWAP+EMA9+EMA21)
    */
-  checkHardLearningGuard({ ativo = 'WDO', side, currentPrice, platformIndicators = {}, nowMs = Date.now() }) {
+  checkHardLearningGuard({ ativo = 'WDO', side, currentPrice, platformIndicators = {}, nowMs = Date.now(), mlHighConviction = false }) {
     if (side !== 'BUY' && side !== 'SELL') return { blocked: false };
     const px = Number(currentPrice || 0);
     const isWdo = ativo === 'WDO';
@@ -185,7 +185,7 @@ class CandleSignalValidator {
       }
     }
 
-    if (px > 0 && vwap > 0 && ema9 > 0 && ema21 > 0) {
+    if (!mlHighConviction && px > 0 && vwap > 0 && ema9 > 0 && ema21 > 0) {
       if (side === 'SELL' && px > vwap && px > ema9 && px > ema21) {
         return {
           blocked: true,

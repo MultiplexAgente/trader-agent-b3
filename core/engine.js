@@ -1046,6 +1046,7 @@ class TradingEngine extends EventEmitter {
             finalReason = qReason;
             gptMeta = {
               model: 'QUANT_ML_LOCAL',
+              mlPrediction,
               stopPts: quantEval.riskPlan ? quantEval.riskPlan.stopDistPts : (this.ativo === 'WDO' ? 6.0 : 300),
               targetPts: quantEval.riskPlan ? quantEval.riskPlan.targetDistPts : (this.ativo === 'WDO' ? 10.0 : 450),
               reasoning: qReason
@@ -1076,11 +1077,18 @@ class TradingEngine extends EventEmitter {
         }
 
         if (finalApproved && (finalSide === 'BUY' || finalSide === 'SELL')) {
+          const mlHighConviction = Boolean(
+            gptMeta && gptMeta.mlPrediction && gptMeta.mlPrediction.available && (
+              (finalSide === 'BUY' && Number(gptMeta.mlPrediction.buyProb || 0) >= 72) ||
+              (finalSide === 'SELL' && Number(gptMeta.mlPrediction.sellProb || 0) >= 72)
+            )
+          );
           const hardGuard = candleSignalValidator.checkHardLearningGuard({
             ativo: this.ativo,
             side: finalSide,
             currentPrice: this.currentPrice,
-            platformIndicators: this.livePlatformIndicators || {}
+            platformIndicators: this.livePlatformIndicators || {},
+            mlHighConviction
           });
           if (hardGuard.blocked) {
             this.log('TRAVA_APRENDIZADO_RIGIDA', `[${this.ativo} ${tfLabel}] ${hardGuard.code}: ${hardGuard.reason}`, 'WARNING');
