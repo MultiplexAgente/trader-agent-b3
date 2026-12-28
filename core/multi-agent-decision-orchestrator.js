@@ -38,7 +38,9 @@ class MultiAgentDecisionOrchestrator {
     if (regimeRes.regime === 'TENDENCIA_ALTA') { bullScore += 25; bullArgs.push('Regime em TENDENCIA_ALTA confirmada.'); }
     if (regimeRes.regime === 'TENDENCIA_BAIXA') { bearScore += 25; bearArgs.push('Regime em TENDENCIA_BAIXA confirmada.'); }
     if (indicators.price > indicators.vwap && indicators.ema9 >= indicators.ema21) { bullScore += 20; bullArgs.push('Preço acima da VWAP com EMA9 >= EMA21.'); }
+    else if (indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.ema9 > indicators.ema21 && indicators.price >= indicators.ema9) { bullScore += 15; bullArgs.push('EMA9 > EMA21 com preço acima da EMA9.'); }
     if (indicators.price < indicators.vwap && indicators.ema9 <= indicators.ema21) { bearScore += 20; bearArgs.push('Preço abaixo da VWAP com EMA9 <= EMA21.'); }
+    else if (indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.ema9 < indicators.ema21 && indicators.price <= indicators.ema9) { bearScore += 15; bearArgs.push('EMA9 < EMA21 com preço abaixo da EMA9.'); }
     // Retorno à VWAP (Mean Reversion) quando rompe claramente ambas as médias
     if (indicators.vwap > 0 && indicators.ema9 > 0 && indicators.ema21 > 0) {
       if (indicators.price < indicators.ema9 && indicators.price < indicators.ema21 && (indicators.price - indicators.vwap) >= 3) {

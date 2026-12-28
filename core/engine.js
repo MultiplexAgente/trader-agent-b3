@@ -773,13 +773,6 @@ class TradingEngine extends EventEmitter {
         const realCumDelta = (piLive.cumulativeDeltaNumeric != null && Number.isFinite(Number(piLive.cumulativeDeltaNumeric)) && Number(piLive.cumulativeDeltaNumeric) !== 0)
           ? Number(piLive.cumulativeDeltaNumeric)
           : (this.cumulativeDelta || 0);
-        const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
-          ? Number(piLive.powerMeterBuyPct)
-          : (Number(piLive.domSessionBuyPct) > 0
-              ? Number(piLive.domSessionBuyPct)
-              : (Number(piLive.domBookImbalancePct) > 0 ? Number(piLive.domBookImbalancePct) : (this.aggressionRatio || 50)));
-        this.cumulativeDelta = realCumDelta;
-        this.aggressionRatio = realAggression;
         if (!this.cumDeltaHistoryByAsset) this.cumDeltaHistoryByAsset = {};
         if (!Array.isArray(this.cumDeltaHistoryByAsset[this.ativo])) this.cumDeltaHistoryByAsset[this.ativo] = [];
         const dHist = this.cumDeltaHistoryByAsset[this.ativo];
@@ -789,6 +782,12 @@ class TradingEngine extends EventEmitter {
         }
         const deltaRef = dHist.length >= 4 ? dHist[Math.max(0, dHist.length - 5)].val : (dHist.length >= 2 ? dHist[0].val : realCumDelta);
         const recentDeltaChange = Number((realCumDelta - deltaRef).toFixed(0));
+        const deltaDerivedAggr = recentDeltaChange >= 150 ? 62 : (recentDeltaChange <= -150 ? 38 : 50);
+        const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
+          ? Number(piLive.powerMeterBuyPct)
+          : deltaDerivedAggr;
+        this.cumulativeDelta = realCumDelta;
+        this.aggressionRatio = realAggression;
         const liveCandleObj = (liveSnap && ((liveSnap.marketData && liveSnap.marketData.candle) || liveSnap.candle || liveSnap.candleData)) || {};
 
         let usedLocalQuant = false;
@@ -878,9 +877,7 @@ class TradingEngine extends EventEmitter {
           const macroBiasVal = macroReport
             ? Number(this.ativo === 'WDO' ? (macroReport.wdoBias || 0) : (macroReport.winBias || 0))
             : 0;
-          const domBookObj = piLive.domStructure
-            ? { ...piLive.domStructure, available: true }
-            : (piLive.domBookImbalancePct > 0 ? { available: true, bookImbalancePct: piLive.domBookImbalancePct } : null);
+          // SEM SUPER DOM: opera 100% pelos indicadores do gráfico (OHLC, VWAP, EMAs, Frasson ATR, ADX, RSI, Cumulative Delta, PowerMeter e Candle Colorido)
           const quantEval = this.multiAgentOrchestrator.evaluate({
             ativo: this.ativo,
             contract: (liveSnap && liveSnap.platformState && liveSnap.platformState.activeContract) || this.ativo,
@@ -905,13 +902,13 @@ class TradingEngine extends EventEmitter {
               upperWickPts: (liveCandleObj.high && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, liveCandleObj.high - Math.max(liveCandleObj.close, liveCandleObj.open)) : 0,
               lowerWickPts: (liveCandleObj.low && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, Math.min(liveCandleObj.close, liveCandleObj.open) - liveCandleObj.low) : 0
             },
-            book: domBookObj,
+            book: null,
             structuralLow: liveCandleObj.low || null,
             structuralHigh: liveCandleObj.high || null,
             barriers: {
-              vwap: Number(piLive.vwapDaily || piLive.vwap || 0),
-              nearestResistance: (piLive.domStructure && piLive.domStructure.strongestAskLevel && piLive.domStructure.strongestAskLevel.price) || null,
-              nearestSupport: (piLive.domStructure && piLive.domStructure.strongestBidLevel && piLive.domStructure.strongestBidLevel.price) || null
+              vwap: effVwap,
+              nearestResistance: Number(piLive.atrUpper) > 0 ? Number(piLive.atrUpper) : null,
+              nearestSupport: Number(piLive.atrLower) > 0 ? Number(piLive.atrLower) : null
             },
             hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
             candleColor: cSig.color || 'NEUTRAL',

@@ -12,8 +12,8 @@
 
 class AggressionAI {
   analyze({ candleDelta = 0, recentDeltaChange = 0, aggressionBuyPct = 50, priceChangePts = 0 }) {
-    const buyDominant = aggressionBuyPct >= 56 || recentDeltaChange > 300;
-    const sellDominant = aggressionBuyPct <= 44 || recentDeltaChange < -300;
+    const buyDominant = aggressionBuyPct >= 56 || recentDeltaChange >= 150;
+    const sellDominant = aggressionBuyPct <= 44 || recentDeltaChange <= -150;
     const effortNoResult = (Math.abs(recentDeltaChange) >= 500 || Math.abs(candleDelta) >= 300) && Math.abs(priceChangePts) <= 0.5;
     return {
       direction: buyDominant ? 'BUY' : (sellDominant ? 'SELL' : 'NEUTRAL'),
@@ -97,7 +97,8 @@ class EntryTimingAI {
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR') && !colorMatches) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} sem vantagem direcional.` };
     }
-    if (volume > 0 && volume < (isWdo ? 5000000 : 10000000)) {
+    // Em candles recém-abertos (segundo :01), o volume financeiro reseta; só bloqueia mercado morto (< 100k)
+    if (volume > 0 && volume < 100000) {
       return { action: 'WAIT', timingClass: 'BAIXA_LIQUIDEZ', reason: 'Volume financeiro abaixo do mínimo de liquidez.' };
     }
     if (distEma9 > safeAtr * 1.4) {
