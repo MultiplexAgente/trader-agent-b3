@@ -441,12 +441,16 @@ public class ProfitPersistentReader {
                         } catch {}
 
                         int hy = Math.Max(0, (int)(contentH * 0.04));
-                        int hw = contentW;
+                        int hw = Math.Min(contentW, (int)(contentW * 0.78));
                         int hh = Math.Min(contentH - hy, (int)(contentH * 0.14));
-                        using (Bitmap hdr = new Bitmap(hw * 3, hh * 3, PixelFormat.Format32bppArgb)) {
+                        double hdrScale = Math.Min(2.5, 2200.0 / Math.Max(1, hw));
+                        if (hdrScale < 1.0) hdrScale = 1.0;
+                        int hdrOutW = Math.Max(1, (int)Math.Round(hw * hdrScale));
+                        int hdrOutH = Math.Max(1, (int)Math.Round(hh * hdrScale));
+                        using (Bitmap hdr = new Bitmap(hdrOutW, hdrOutH, PixelFormat.Format32bppArgb)) {
                             using (Graphics gh = Graphics.FromImage(hdr)) {
                                 gh.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                                gh.DrawImage(chartBmp, new Rectangle(0, 0, hw * 3, hh * 3), new Rectangle(0, hy, hw, hh), GraphicsUnit.Pixel);
+                                gh.DrawImage(chartBmp, new Rectangle(0, 0, hdrOutW, hdrOutH), new Rectangle(0, hy, hw, hh), GraphicsUnit.Pixel);
                             }
                             hdr.Save(System.IO.Path.Combine(outDir, "pw_header_2x.png"), ImageFormat.Png);
                         }
@@ -939,8 +943,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $mAbr = [regex]::Match($normOhlc, "Abr\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         $mMax = [regex]::Match($normOhlc, "M.{1,2}x\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
         $mMin = [regex]::Match($normOhlc, "M.{1,3}n\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4,6}[\.,]?[0-9]*)")
-        # Captura estrita de Fch antes de 'V' ou '%'; nunca captura 'A <valor>'
-        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[Vv]\b|\s+-?[0-9]+,[0-9]+%|\s*\))")
+        # Captura estrita de Fch antes de 'V', 'A' ou '%'; nunca captura 'A <valor>'
+        $mFch = [regex]::Match($normOhlc, "(?:Fch|Foh|Feh|r-ch)\s*([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})(?=\s+[VvAa]\b|\s+-?[0-9]+,[0-9]+%|\s*\))")
         if (-not $mFch.Success) {
             # Fallback estrito quando OCR omite/corrompe 'Fch' ou 'V': pega apenas o numero logo apos Min <valor> (jamais 'A <valor>')
             $mFch = [regex]::Match($normOhlc, "M.{1,3}n\s*(?:[0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})\s+(?!A\b)(?:[A-Za-z\-]{1,5}\s+)?([0-9iIl|]\.[0-9]{3},[0-9]{1,2}|[0-9iIl|]{2,3}[\.,][0-9]{3}|[0-9]{4},[0-9]{1,2})")
