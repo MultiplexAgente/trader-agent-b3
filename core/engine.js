@@ -83,9 +83,9 @@ class TradingEngine extends EventEmitter {
     this.lastWdoTrend = { trend5m: 'NEUTRO', trend60m: 'NEUTRO', flowDir: null, aggBuy: 0, aggSell: 0, pressBuy: 0, pressSell: 0, updatedAt: 0 };
     this.tradingHoursConfig = {
       timeZone: 'America/Sao_Paulo',
-      startBrtMinutes: 9 * 60 + 30,
+      startBrtMinutes: 9 * 60 + 10,
       endBrtMinutes: 17 * 60 + 45,
-      startLabel: '09:30 BRT (08:30 local)',
+      startLabel: '09:10 BRT (08:10 local)',
       endLabel: '17:45 BRT (16:45 local)'
     };
 
@@ -534,9 +534,9 @@ class TradingEngine extends EventEmitter {
   checkTradingHours(now = new Date()) {
     const cfg = this.tradingHoursConfig || {
       timeZone: 'America/Sao_Paulo',
-      startBrtMinutes: 9 * 60 + 30,
+      startBrtMinutes: 9 * 60 + 10,
       endBrtMinutes: 17 * 60 + 45,
-      startLabel: '09:30 BRT (08:30 local)',
+      startLabel: '09:10 BRT (08:10 local)',
       endLabel: '17:45 BRT (16:45 local)'
     };
 
