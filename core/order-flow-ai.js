@@ -82,15 +82,16 @@ class InstitutionalFlowAI {
  * Entry Timing AI — distingue entrada antecipada, atrasada, baixa liquidez, confirmada ou sem vantagem (WAIT)
  */
 class EntryTimingAI {
-  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0 }) {
+  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL' }) {
     if (candidateSide !== 'BUY' && candidateSide !== 'SELL') {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: 'Sem direção candidata — WAIT de primeira classe.' };
     }
     const isWdo = ativo === 'WDO';
     const safeAtr = Math.max(isWdo ? 2 : 60, Number(atr || (isWdo ? 4 : 120)));
     const distEma9 = ema9 > 0 ? Math.abs(price - ema9) : 0;
+    const colorMatches = (candidateSide === 'BUY' && candleColor === 'GREEN') || (candidateSide === 'SELL' && candleColor === 'RED');
 
-    if (regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR') {
+    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR') && !colorMatches) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} sem vantagem direcional.` };
     }
     if (volume > 0 && volume < (isWdo ? 5000000 : 10000000)) {
@@ -103,15 +104,21 @@ class EntryTimingAI {
       return { action: 'WAIT', timingClass: 'EXAUSTAO_DETECTADA', reason: `Exaustão/absorção contrária detectada (${flowReport.flowVerdict}).` };
     }
 
+    const opposingFlow = flowReport && (
+      (candidateSide === 'BUY' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL') ||
+      (candidateSide === 'SELL' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL')
+    );
     const alignedFlow = !flowReport || (
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
     );
-    if (!alignedFlow) {
+    if (!alignedFlow && !(colorMatches && !opposingFlow)) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ANTECIPADA', reason: 'Direção possível, mas fluxo ainda não confirmou — aguardar confirmação.' };
     }
 
-    const setupType = distEma9 <= safeAtr * 0.6 ? 'PULLBACK_CONFIRMADO' : 'ROMPIMENTO_CONFIRMADO';
+    const setupType = colorMatches
+      ? 'CANDLE_COLORIDO_CONFIRMADO'
+      : (distEma9 <= safeAtr * 0.6 ? 'PULLBACK_CONFIRMADO' : 'ROMPIMENTO_CONFIRMADO');
     return { action: candidateSide, timingClass: 'ENTRADA_CONFIRMADA', setupType, reason: `${setupType} com fluxo institucional alinhado.` };
   }
 }

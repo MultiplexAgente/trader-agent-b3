@@ -83,6 +83,9 @@ class OpenAITraderAdvisor {
 
   isConfigured() {
     loadEnvFile();
+    if (String(process.env.OPENAI_TRADER_ENABLED || 'true').toLowerCase() === 'false') {
+      return false;
+    }
     return Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.startsWith('sk-'));
   }
 

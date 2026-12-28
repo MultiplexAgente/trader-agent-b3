@@ -42,10 +42,12 @@ const aiGovernanceRegistry = require('./ai-governance-registry');
 const intermarketIntelligence = require('./intermarket-intelligence');
 const infrastructureResilience = require('./infrastructure-resilience');
 const marketPerceptionEngine = require('./market-perception-engine');
+const { MultiAgentDecisionOrchestrator } = require('./multi-agent-decision-orchestrator');
 
 class TradingEngine extends EventEmitter {
   constructor() {
     super();
+    this.multiAgentOrchestrator = new MultiAgentDecisionOrchestrator();
     this.ativo = 'WDO'; // 'WDO' ou 'WIN'
     this.mode = environmentManager.getEngineMode() || 'SIMULATION'; // 'LIVE', 'REPLAY', 'SIMULATION'
     this.dataSource = this.mode === 'REPLAY' ? 'HISTORICAL_REPLAY' : 'LIVE_FEED';
@@ -766,32 +768,33 @@ class TradingEngine extends EventEmitter {
         let finalReason = check.reasons[0];
         let gptMeta = null;
 
+        // Atualiza fluxo real (Cumulative Delta + inclinação recente + Agressão) para ambos os modos (OpenAI ou Motor Quantitativo Local)
+        const piLive = this.livePlatformIndicators || {};
+        const realCumDelta = (piLive.cumulativeDeltaNumeric != null && Number.isFinite(Number(piLive.cumulativeDeltaNumeric)) && Number(piLive.cumulativeDeltaNumeric) !== 0)
+          ? Number(piLive.cumulativeDeltaNumeric)
+          : (this.cumulativeDelta || 0);
+        const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
+          ? Number(piLive.powerMeterBuyPct)
+          : (Number(piLive.domSessionBuyPct) > 0 ? Number(piLive.domSessionBuyPct) : (this.aggressionRatio || 50));
+        this.cumulativeDelta = realCumDelta;
+        this.aggressionRatio = realAggression;
+        if (!this.cumDeltaHistoryByAsset) this.cumDeltaHistoryByAsset = {};
+        if (!Array.isArray(this.cumDeltaHistoryByAsset[this.ativo])) this.cumDeltaHistoryByAsset[this.ativo] = [];
+        const dHist = this.cumDeltaHistoryByAsset[this.ativo];
+        if (realCumDelta !== 0) {
+          dHist.push({ ts: Date.now(), val: realCumDelta });
+          if (dHist.length > 20) dHist.shift();
+        }
+        const deltaRef = dHist.length >= 4 ? dHist[Math.max(0, dHist.length - 5)].val : (dHist.length >= 2 ? dHist[0].val : realCumDelta);
+        const recentDeltaChange = Number((realCumDelta - deltaRef).toFixed(0));
+        const liveCandleObj = (liveSnap && ((liveSnap.marketData && liveSnap.marketData.candle) || liveSnap.candle || liveSnap.candleData)) || {};
+
+        let usedLocalQuant = false;
         if (openaiTraderAdvisor.isConfigured()) {
           const triggerReason = isNewCandleClose
             ? `FECHAMENTO_CANDLE_${tfLabel}`
             : `CANDLE_COLORIDO_${cSig.color}_${tfLabel}`;
           const isReplayMode = Boolean(liveSnap && liveSnap.platformState && liveSnap.platformState.isReplay);
-          const piLive = this.livePlatformIndicators || {};
-          const realCumDelta = (piLive.cumulativeDeltaNumeric != null && Number.isFinite(Number(piLive.cumulativeDeltaNumeric)) && Number(piLive.cumulativeDeltaNumeric) !== 0)
-            ? Number(piLive.cumulativeDeltaNumeric)
-            : (this.cumulativeDelta || 0);
-          const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
-            ? Number(piLive.powerMeterBuyPct)
-            : (Number(piLive.domSessionBuyPct) > 0 ? Number(piLive.domSessionBuyPct) : (this.aggressionRatio || 50));
-          this.cumulativeDelta = realCumDelta;
-          this.aggressionRatio = realAggression;
-          // Calcula a inclinação (variação) recente do Cumulative Delta — fluxo real do movimento atual!
-          if (!this.cumDeltaHistoryByAsset) this.cumDeltaHistoryByAsset = {};
-          if (!Array.isArray(this.cumDeltaHistoryByAsset[this.ativo])) this.cumDeltaHistoryByAsset[this.ativo] = [];
-          const dHist = this.cumDeltaHistoryByAsset[this.ativo];
-          if (realCumDelta !== 0) {
-            dHist.push({ ts: Date.now(), val: realCumDelta });
-            if (dHist.length > 20) dHist.shift();
-          }
-          const deltaRef = dHist.length >= 4 ? dHist[Math.max(0, dHist.length - 5)].val : (dHist.length >= 2 ? dHist[0].val : realCumDelta);
-          const recentDeltaChange = Number((realCumDelta - deltaRef).toFixed(0));
-
-          const liveCandleObj = (liveSnap && ((liveSnap.marketData && liveSnap.marketData.candle) || liveSnap.candle || liveSnap.candleData)) || {};
           const gptRes = await openaiTraderAdvisor.analyzeSignal({
             ativo: this.ativo,
             timeframe: tfLabel,
@@ -838,11 +841,110 @@ class TradingEngine extends EventEmitter {
               totalTokensSession: gptRes.totalTokensUsed
             });
           } else if (gptRes.error !== 'OPENAI_COOLDOWN' && gptRes.error !== 'OPENAI_REQUEST_IN_FLIGHT') {
-            this.throttledLog('CHATGPT_ERRO', `Falha na API OpenAI (${gptRes.error}) — usando validador local.`, 'WARNING');
+            this.throttledLog('CHATGPT_ERRO', `Falha na API OpenAI (${gptRes.error}) — ativando Motor Quantitativo/ML Local.`, 'WARNING');
+            usedLocalQuant = true;
           } else {
             this.emit('tick_processed', this.getState());
             return;
           }
+        } else {
+          usedLocalQuant = true;
+        }
+
+        // MOTOR QUANTITATIVO + ML LOCAL (100% GRATUITO / OFFLINE — MultiAgentDecisionOrchestrator + ExperienceDB + OrderFlowAI + RiskEngine)
+        if (usedLocalQuant) {
+          const brtHour = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false }));
+          const atrEst = (piLive.atrUpper > 0 && piLive.atrLower > 0 && piLive.atrUpper > piLive.atrLower)
+            ? Number(((piLive.atrUpper - piLive.atrLower) / 2).toFixed(2))
+            : (this.ativo === 'WDO' ? 4.0 : 120);
+          const macroBiasVal = macroReport
+            ? Number(this.ativo === 'WDO' ? (macroReport.wdoBias || 0) : (macroReport.winBias || 0))
+            : 0;
+          const quantEval = this.multiAgentOrchestrator.evaluate({
+            ativo: this.ativo,
+            contract: (liveSnap && liveSnap.platformState && liveSnap.platformState.activeContract) || this.ativo,
+            price: this.currentPrice,
+            indicators: {
+              price: this.currentPrice,
+              vwap: Number(piLive.vwapDaily || piLive.vwap || 0),
+              ema9: Number(piLive.ema9 || 0),
+              ema21: Number(piLive.ema21 || 0),
+              ema200: Number(piLive.ema200 || 0),
+              atr: atrEst,
+              avgAtr: atrEst,
+              adx: Number(piLive.adx || 20),
+              rsi: Number(piLive.rsi || 50),
+              volume: Number(piLive.financialVolume || 0)
+            },
+            orderflow: {
+              candleDelta: Number(piLive.candleDeltaSaldo || recentDeltaChange || 0),
+              recentDeltaChange,
+              aggressionBuyPct: realAggression,
+              priceChangePts: (liveCandleObj.close && liveCandleObj.open) ? Number((liveCandleObj.close - liveCandleObj.open).toFixed(2)) : 0,
+              upperWickPts: (liveCandleObj.high && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, liveCandleObj.high - Math.max(liveCandleObj.close, liveCandleObj.open)) : 0,
+              lowerWickPts: (liveCandleObj.low && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, Math.min(liveCandleObj.close, liveCandleObj.open) - liveCandleObj.low) : 0
+            },
+            book: piLive.domStructure || null,
+            structuralLow: liveCandleObj.low || null,
+            structuralHigh: liveCandleObj.high || null,
+            barriers: {
+              vwap: Number(piLive.vwapDaily || piLive.vwap || 0),
+              nearestResistance: (piLive.domStructure && piLive.domStructure.strongestAskLevel && piLive.domStructure.strongestAskLevel.price) || null,
+              nearestSupport: (piLive.domStructure && piLive.domStructure.strongestBidLevel && piLive.domStructure.strongestBidLevel.price) || null
+            },
+            hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
+            candleColor: cSig.color || 'NEUTRAL',
+            macroBias: macroBiasVal,
+            persist: true
+          });
+
+          const qApproved = (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL');
+          const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
+          const qConf = qProb >= 72 ? 'ALTA' : (qProb >= 60 ? 'MEDIA' : 'BAIXA');
+          const qReason = `[QUANT+ML LOCAL | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${quantEval.riskVetoReason || quantEval.timing.reason}`;
+
+          // Se o validador de candle colorido também aprovou e o quant local não vetou por risco, prioriza o sinal confirmado
+          if (qApproved) {
+            finalApproved = true;
+            finalSide = quantEval.finalAction;
+            finalProb = qProb;
+            finalConf = qConf;
+            finalReason = qReason;
+            gptMeta = {
+              model: 'QUANT_ML_LOCAL',
+              stopPts: quantEval.riskPlan ? quantEval.riskPlan.stopDistPts : (this.ativo === 'WDO' ? 6.0 : 300),
+              targetPts: quantEval.riskPlan ? quantEval.riskPlan.targetDistPts : (this.ativo === 'WDO' ? 10.0 : 450),
+              reasoning: qReason
+            };
+          } else if (isColored && check.approved && (check.side === 'BUY' || check.side === 'SELL') && quantEval.riskApproved !== false) {
+            finalApproved = true;
+            finalSide = check.side;
+            finalProb = Math.max(check.probabilityPct || 62, qProb);
+            finalConf = check.confidenceLevel || 'MEDIA';
+            finalReason = `[QUANT+CANDLE COLORIDO | ${tfLabel}] ${check.reasons[0]} | ${qReason}`;
+          } else {
+            finalApproved = false;
+            finalSide = 'WAIT';
+            finalProb = qProb;
+            finalConf = qConf;
+            finalReason = qReason;
+          }
+
+          candleSignalValidator.appendActionLog({
+            type: finalApproved ? 'QUANT_LOCAL_APPROVED' : 'QUANT_LOCAL_WAIT',
+            trigger: isNewCandleClose ? `FECHAMENTO_CANDLE_${tfLabel}` : `CANDLE_COLORIDO_${cSig.color}_${tfLabel}`,
+            timeframe: tfLabel,
+            candleKey,
+            ativo: this.ativo,
+            price: this.currentPrice,
+            candleColor: cSig.color,
+            decision: finalApproved ? finalSide : 'WAIT',
+            probabilityPct: finalProb,
+            confidence: finalConf,
+            reasoning: finalReason,
+            model: 'QUANT_ML_LOCAL',
+            tokens: 0
+          });
         }
 
         if (finalApproved && (finalSide === 'BUY' || finalSide === 'SELL')) {
