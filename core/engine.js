@@ -791,13 +791,14 @@ class TradingEngine extends EventEmitter {
           const deltaRef = dHist.length >= 4 ? dHist[Math.max(0, dHist.length - 5)].val : (dHist.length >= 2 ? dHist[0].val : realCumDelta);
           const recentDeltaChange = Number((realCumDelta - deltaRef).toFixed(0));
 
+          const liveCandleObj = (liveSnap && ((liveSnap.marketData && liveSnap.marketData.candle) || liveSnap.candle || liveSnap.candleData)) || {};
           const gptRes = await openaiTraderAdvisor.analyzeSignal({
             ativo: this.ativo,
             timeframe: tfLabel,
             triggerReason,
             isReplay: isReplayMode,
             candleColorSignal: cSig,
-            candleData: (liveSnap && liveSnap.candleData) || {},
+            candleData: liveCandleObj,
             currentPrice: this.currentPrice,
             platformIndicators: piLive,
             cumulativeDelta: realCumDelta,
@@ -1254,6 +1255,9 @@ class TradingEngine extends EventEmitter {
     } else if (prev.tfMinutes) {
       tfMinutes = prev.tfMinutes;
     }
+    if (!tfMinutes && /^(\d+)M$/i.test(timeframeLabel)) {
+      tfMinutes = Number(timeframeLabel.replace(/M$/i, '')) || 5;
+    }
 
     // 2. Relógio atual (da plataforma Replay/Ao Vivo ou local)
     let clockH = new Date().getHours();
@@ -1263,14 +1267,15 @@ class TradingEngine extends EventEmitter {
       if (Number.isFinite(ph) && Number.isFinite(pm)) { clockH = ph; clockM = pm; }
     }
 
-    // 3. Calcula chave do bucket de tempo (para qualquer timeframe em minutos; se Renko/AUTO usa bucket 1M + abertura Abr)
-    const stepMin = tfMinutes || 1;
+    // 3. Calcula chave do bucket de tempo (para qualquer timeframe em minutos; se Renko usa abertura Abr)
+    const stepMin = tfMinutes || 5;
     const totalMin = clockH * 60 + clockM;
     const bucketTotal = Math.floor(totalMin / stepMin) * stepMin;
     const bH = Math.floor(bucketTotal / 60) % 24;
     const bM = bucketTotal % 60;
-    const curOpen = (liveSnap && liveSnap.candleData && Number(liveSnap.candleData.open) > 0)
-      ? Number(liveSnap.candleData.open)
+    const snapCandle = (liveSnap && ((liveSnap.marketData && liveSnap.marketData.candle) || liveSnap.candle || liveSnap.candleData)) || null;
+    const curOpen = (snapCandle && Number(snapCandle.open) > 0)
+      ? Number(snapCandle.open)
       : null;
 
     const timeKey = `${this.ativo}_${timeframeLabel}_${String(bH).padStart(2, '0')}:${String(bM).padStart(2, '0')}`;
