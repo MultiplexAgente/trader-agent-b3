@@ -164,7 +164,7 @@ class TradingEngine extends EventEmitter {
       this.log('TRADE_FECHADO', `Saída em ${trade.exitPrice} (${pts} pts | R$ ${trade.closedPnl.toFixed(2)}). Motivo: ${trade.closeReason}`, type);
       
       strategyManager.notifyPositionClosed(this.ativo, trade.exitPrice, trade.isWin, trade.closedPnl);
-      // Aprendizado automático por Padrão + Regime (PatternLearningAI + MarketRegimeAI)
+      // Aprendizado automático por Padrão + Regime + Banco de Experiências (PatternLearningAI + MarketRegimeAI + ExperienceDB)
       if (this.lastQuantContext && this.lastQuantContext.pattern && this.lastQuantContext.pattern !== 'NONE') {
         const edgeAfter = this.multiAgentOrchestrator.patternAI.recordOutcome({
           ativo: trade.ativo || this.ativo,
@@ -178,6 +178,21 @@ class TradingEngine extends EventEmitter {
           this.lastQuantContext.pattern,
           Number(trade.closedPoints || 0)
         );
+        try {
+          if (this.lastQuantContext.opportunityId) {
+            this.multiAgentOrchestrator.db.recordOutcome({
+              outcomeId: `out-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+              opportunityId: this.lastQuantContext.opportunityId,
+              ativo: trade.ativo || this.ativo,
+              exitPrice: Number(trade.exitPrice || 0),
+              grossPoints: Number(trade.closedPoints || 0),
+              grossPnlBRL: Number(trade.closedPnl || 0),
+              netPnlBRL: Number(trade.closedPnl || 0),
+              outcomeClass: trade.isWin ? 'WIN' : 'LOSS',
+              exitReason: trade.closeReason || 'PROFITPRO_EXIT'
+            });
+          }
+        } catch { /* non-blocking */ }
         if (edgeAfter) {
           this.log('APRENDIZADO_PADRAO', `[${trade.ativo || this.ativo}] Padrão ${this.lastQuantContext.pattern} (${this.lastQuantContext.regime}) atualizado: WR=${edgeAfter.winRatePct}% | N=${edgeAfter.sampleSize} | Peso=${edgeAfter.weightDelta >= 0 ? '+' : ''}${edgeAfter.weightDelta}${edgeAfter.paused ? ' [PAUSADO]' : ''}`, trade.isWin ? 'SUCCESS' : 'WARNING');
         }
@@ -1038,7 +1053,11 @@ class TradingEngine extends EventEmitter {
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
             this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`] = { price: this.currentPrice, at: nowTs };
-            this.lastQuantContext = { pattern: patName !== 'NONE' ? patName : (quantEval.timing.setupType || 'TREND_FLOW'), regime: quantEval.regime.regime };
+            this.lastQuantContext = {
+              opportunityId: quantEval.opportunityId || null,
+              pattern: patName !== 'NONE' ? patName : (quantEval.timing.setupType || 'TREND_FLOW'),
+              regime: quantEval.regime.regime
+            };
             finalApproved = true;
             finalSide = quantEval.finalAction;
             finalProb = qProb;

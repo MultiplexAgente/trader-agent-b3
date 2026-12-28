@@ -262,7 +262,7 @@ class PatternLearningAI {
           s.weightDelta = 15;
           s.paused = false;
         } else if (s.winRatePct >= 50 && s.expectancyPts >= 0) {
-          s.weightDelta = 5;
+          s.weightDelta = 6;
           s.paused = false;
         } else if (s.winRatePct < 38 && s.expectancyPts < 0) {
           s.weightDelta = -25;
@@ -271,6 +271,12 @@ class PatternLearningAI {
           s.weightDelta = -10;
           s.paused = false;
         }
+      } else {
+        // Reforço progressivo inicial (1-2 trades) sem auto-pausar prematuramente
+        if (s.winRatePct >= 60 && s.expectancyPts > 0) s.weightDelta = 6;
+        else if (s.expectancyPts < 0) s.weightDelta = -6;
+        else s.weightDelta = 0;
+        s.paused = false;
       }
     }
 
