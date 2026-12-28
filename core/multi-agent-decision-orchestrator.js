@@ -233,7 +233,9 @@ class MultiAgentDecisionOrchestrator {
       volume: indicators.volume || 0,
       candleColor,
       bookMapFlow,
-      barriers: mergedBarriers
+      barriers: mergedBarriers,
+      zoneReport,
+      mlPrediction
     });
 
     if (patternEdge && patternEdge.paused && patternRes.side === timingRes.action) {

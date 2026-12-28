@@ -96,7 +96,7 @@ class InstitutionalFlowAI {
  * Entry Timing AI — distingue entrada antecipada, atrasada, baixa liquidez, confirmada ou sem vantagem (WAIT)
  */
 class EntryTimingAI {
-  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null, barriers = null }) {
+  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null, barriers = null, zoneReport = null, mlPrediction = null }) {
     if (candidateSide !== 'BUY' && candidateSide !== 'SELL') {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: 'Sem direção candidata — WAIT de primeira classe.' };
     }
@@ -113,8 +113,23 @@ class EntryTimingAI {
       (candidateSide === 'SELL' && bookMapFlow.direction === 'BULLISH' && Math.abs(bookMapFlow.directionalScore || 0) >= 15)
     ));
 
-    // 1. NUNCA operar em mercado lateral, comprimido ou sem regime definido (principal causa de stops!)
-    if (regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') {
+    // Exceção Institucional de Borda de Canal (Toca e Volta em Suporte/Resistência forte com ML + Fluxo + Mapa de Fluxo alinhados!)
+    const mlAlignedEdge = Boolean(mlPrediction && mlPrediction.available && (
+      (candidateSide === 'BUY' && Number(mlPrediction.buyProb || 0) >= 52 && Number(mlPrediction.buyProb || 0) > Number(mlPrediction.sellProb || 0)) ||
+      (candidateSide === 'SELL' && Number(mlPrediction.sellProb || 0) >= 52 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0))
+    ));
+    const flowAlignedEdge = Boolean(flowReport && (
+      (candidateSide === 'BUY' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
+      (candidateSide === 'SELL' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
+    ));
+    const zoneEdgeBounce = Boolean(zoneReport && (
+      (candidateSide === 'BUY' && zoneReport.zoneSignal === 'SUPORTE_TOCA_E_VOLTA_BUY') ||
+      (candidateSide === 'SELL' && zoneReport.zoneSignal === 'RESISTENCIA_TOCA_E_VOLTA_SELL')
+    ));
+    const isInstitutionalRangeBounce = zoneEdgeBounce && flowAlignedEdge && bookMapStrongMatch && mlAlignedEdge;
+
+    // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo 100% alinhados
+    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop.` };
     }
     // 2. NUNCA operar contra o Mapa de Fluxo
