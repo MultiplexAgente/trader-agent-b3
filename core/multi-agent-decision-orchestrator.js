@@ -245,6 +245,28 @@ class MultiAgentDecisionOrchestrator {
       };
     }
 
+    // VETO DE AUTORIDADE DO MACHINE LEARNING (LightGBM + XGBoost + CatBoost):
+    // Nunca entrar CONTRA o Ensemble ML (ex.: comprar quando ML prevê SELL 64% vs BUY 38%!)
+    if (mlPrediction && mlPrediction.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
+      const bP = Number(mlPrediction.buyProb || 50);
+      const sP = Number(mlPrediction.sellProb || 50);
+      if (timingRes.action === 'BUY' && (mlPrediction.recommendedSide === 'SELL' || bP < 44 || (sP - bP) >= 10)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'ML_VETO_CONTRA_PROBABILIDADE',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `ML Ensemble vetou BUY: probabilidade de compra baixa (${bP}% vs SELL ${sP}%).`
+        };
+      } else if (timingRes.action === 'SELL' && (mlPrediction.recommendedSide === 'BUY' || sP < 44 || (bP - sP) >= 10)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'ML_VETO_CONTRA_PROBABILIDADE',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `ML Ensemble vetou SELL: probabilidade de venda baixa (${sP}% vs BUY ${bP}%).`
+        };
+      }
+    }
+
     // 6. Risk Manager / Adaptive Risk & Exit Engine (AUTORIDADE FINAL DE VETO)
     let finalAction = timingRes.action;
     let riskPlan = null;

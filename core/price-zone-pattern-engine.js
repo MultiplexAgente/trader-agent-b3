@@ -167,8 +167,8 @@ class PriceZonePatternEngine {
         });
       }
     }
-    const supports = validZones.filter(z => z.level <= px + touchBand * 0.5).sort((a, b) => b.level - a.level);
-    const resistances = validZones.filter(z => z.level >= px - touchBand * 0.5).sort((a, b) => a.level - b.level);
+    const supports = validZones.filter(z => z.level <= px).sort((a, b) => b.level - a.level);
+    const resistances = validZones.filter(z => z.level >= px).sort((a, b) => a.level - b.level);
 
     const nearestSupport = supports[0] || null;
     const nearestResistance = resistances[0] || null;
