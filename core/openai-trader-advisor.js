@@ -248,6 +248,11 @@ class OpenAITraderAdvisor {
         return `ESPAÇO MODERADO (+${d.toFixed(2)} pts até ${label})`;
       };
 
+      const aggrContradictsDelta = (realCumDelta <= -1500 && realAggression > 52) || (realCumDelta >= 1500 && realAggression < 48);
+      const safeFlowSummary = aggrContradictsDelta
+        ? `${realCumDelta > 0 ? 'DELTA_COMPRADOR FORTE' : 'DELTA_VENDEDOR FORTE'} (${realCumDelta}) — IGNORE o OCR do medidor inferior (divergente) e leia a barra Agressor diretamente no rodapé do print HD!`
+        : `${realCumDelta > 0 ? 'DELTA_COMPRADOR' : (realCumDelta < 0 ? 'DELTA_VENDEDOR' : 'DELTA_ZERO')} (${realCumDelta}) | Agressor Compra ${realAggression}% vs Venda ${(100 - realAggression).toFixed(0)}%`;
+
       const marketPayload = {
         ativo,
         timeframe,
@@ -269,7 +274,7 @@ class OpenAITraderAdvisor {
           priceVsEma200: (px && ema200) ? `${px >= ema200 ? 'ACIMA' : 'ABAIXO'} (${(px - ema200).toFixed(2)} pts)` : 'N/A',
           spaceToFrassonAtrUpper: fmtAtrSpace(freeUp, 'ATR Upper'),
           spaceToFrassonAtrLower: fmtAtrSpace(freeLo, 'ATR Lower'),
-          flowSummary: `${realCumDelta > 0 ? 'DELTA_COMPRADOR' : (realCumDelta < 0 ? 'DELTA_VENDEDOR' : 'DELTA_ZERO')} (${realCumDelta}) | Agressor Compra ${realAggression}% vs Venda ${(100 - realAggression).toFixed(0)}%`
+          flowSummary: safeFlowSummary
         },
         screenIndicators: {
           vwapDaily: vwapD,
@@ -282,8 +287,8 @@ class OpenAITraderAdvisor {
           frassonAtrLower: atrLo,
           stochRsi: (pi.stochRsi != null && Number(pi.stochRsi) >= 0) ? Number(pi.stochRsi) : null,
           cumulativeDelta: realCumDelta,
-          aggressionBuyPct: realAggression,
-          aggressionSellPct: Number((100 - realAggression).toFixed(1)),
+          aggressionBuyPct: aggrContradictsDelta ? null : realAggression,
+          aggressionSellPct: aggrContradictsDelta ? null : Number((100 - realAggression).toFixed(1)),
           financialVolume: pi.financialVolume || null
         },
         macroAndInternetNews: isReplay
