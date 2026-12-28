@@ -932,8 +932,8 @@ class TradingEngine extends EventEmitter {
               lowerWickPts: (liveCandleObj.low && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, Math.min(liveCandleObj.close, liveCandleObj.open) - liveCandleObj.low) : 0
             },
             book: null,
-            structuralLow: liveCandleObj.low || null,
-            structuralHigh: liveCandleObj.high || null,
+            structuralLow: (Number(liveCandleObj.low) > 0 && Math.abs(this.currentPrice - Number(liveCandleObj.low)) <= Math.max(this.ativo === 'WDO' ? 8 : 250, atrEst * 2.5)) ? Number(liveCandleObj.low) : null,
+            structuralHigh: (Number(liveCandleObj.high) > 0 && Math.abs(Number(liveCandleObj.high) - this.currentPrice) <= Math.max(this.ativo === 'WDO' ? 8 : 250, atrEst * 2.5)) ? Number(liveCandleObj.high) : null,
             barriers: {
               vwap: effVwap,
               nearestResistance: Number(piLive.atrUpper) > 0 ? Number(piLive.atrUpper) : null,
