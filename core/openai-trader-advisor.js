@@ -236,6 +236,18 @@ class OpenAITraderAdvisor {
       const atrUp = Number(pi.atrUpper || 0) || null;
       const atrLo = Number(pi.atrLower || 0) || null;
 
+      const isWdoAsset = ativo === 'WDO';
+      const minFreeAtr = isWdoAsset ? 4.0 : 150;
+      const exhaustedAtr = isWdoAsset ? 2.0 : 80;
+      const freeUp = (px && atrUp) ? (atrUp - px) : null;
+      const freeLo = (px && atrLo) ? (px - atrLo) : null;
+      const fmtAtrSpace = (d, label) => {
+        if (d === null) return 'N/A';
+        if (d >= minFreeAtr) return `ESPAÇO LIVRE SUFICIENTE (+${d.toFixed(2)} pts até ${label} — NÃO está esticado, pode operar!)`;
+        if (d <= exhaustedAtr) return `COLADO/EXAUSTO (${d.toFixed(2)} pts até ${label} — evitar perseguição)`;
+        return `ESPAÇO MODERADO (+${d.toFixed(2)} pts até ${label})`;
+      };
+
       const marketPayload = {
         ativo,
         timeframe,
@@ -255,8 +267,8 @@ class OpenAITraderAdvisor {
           priceVsVwapDaily: (px && vwapD) ? `${px >= vwapD ? 'ACIMA' : 'ABAIXO'} (${(px - vwapD).toFixed(2)} pts)` : 'N/A',
           priceVsEma9: (px && ema9) ? `${px >= ema9 ? 'ACIMA' : 'ABAIXO'} (${(px - ema9).toFixed(2)} pts)` : 'N/A',
           priceVsEma200: (px && ema200) ? `${px >= ema200 ? 'ACIMA' : 'ABAIXO'} (${(px - ema200).toFixed(2)} pts)` : 'N/A',
-          spaceToFrassonAtrUpper: (px && atrUp) ? `${(atrUp - px).toFixed(2)} pts livres até o teto ATR` : 'N/A',
-          spaceToFrassonAtrLower: (px && atrLo) ? `${(px - atrLo).toFixed(2)} pts livres até o fundo ATR` : 'N/A',
+          spaceToFrassonAtrUpper: fmtAtrSpace(freeUp, 'ATR Upper'),
+          spaceToFrassonAtrLower: fmtAtrSpace(freeLo, 'ATR Lower'),
           flowSummary: `${realCumDelta > 0 ? 'DELTA_COMPRADOR' : (realCumDelta < 0 ? 'DELTA_VENDEDOR' : 'DELTA_ZERO')} (${realCumDelta}) | Agressor Compra ${realAggression}% vs Venda ${(100 - realAggression).toFixed(0)}%`
         },
         screenIndicators: {
@@ -293,12 +305,12 @@ class OpenAITraderAdvisor {
         INSTITUTIONAL_TRADING_PLAYBOOK,
         modeRule,
         'REGRAS OPERACIONAIS OBRIGATÓRIAS:',
-        '1. NUNCA compre topo esticado longe da EMA 9 ou colado no Frasson ATR Upper / IFR >= 0.80. NUNCA venda fundo esticado longe da EMA 9 ou colado no Frasson ATR Lower / IFR <= 0.20.',
+        '1. ESCALA REAL DO ATR: no WDO, >= 4.0 pts livres até o Frasson ATR é ESPAÇO LIVRE SUFICIENTE para operar (no WIN, >= 150 pts). NÃO dê WAIT dizendo "espaço limitado até o ATR" quando houver >= 4 pts livres no WDO (ou >= 150 pts no WIN)! Só considere exaustão quando faltar <= 2.0 pts no WDO (<= 80 pts no WIN) ou IFR >= 0.80 / <= 0.20.',
         '2. PROIBIDO vender (SELL) acima da VWAP + EMA 9 + EMA 21 tentando adivinhar topo; PROIBIDO comprar (BUY) abaixo da VWAP + EMA 9 + EMA 21 tentando adivinhar fundo.',
-        '3. PRIORIZE ENTRADAS EM PULLBACK NA ZONA DE VALOR (preço recua até EMA 9 / EMA 21 / VWAP e retoma a favor da tendência com Fluxo/Delta confirmando) ou rompimento limpo com espaço livre.',
-        '4. Leia `aiSelfLearnedRules` e `recentLessons` (suas próprias reflexões pós-trade anteriores) e APLIQUE rigorosamente o que você já aprendeu para NÃO repetir erros passados.',
-        '5. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
-        '6. Quando o setup institucional estiver limpo (tendência + boa localização/pullback + fluxo alinhado + sem obstáculo imediato no gráfico HD), AUTORIZE BUY ou SELL (probabilityPct 62-90, confidence MEDIA ou ALTA). Caso contrário, dê WAIT.',
+        '3. PRIORIZE ENTRADAS EM PULLBACK NA ZONA DE VALOR (VWAP_EMA_PULLBACK ou CBC_FLIP_PULLBACK) ou rompimento limpo com espaço livre (>= 4 pts WDO / >= 150 pts WIN). Quando tendência + boa localização + fluxo estiverem alinhados, EXECUTE (BUY ou SELL) com confiança MEDIA ou ALTA em vez de ficar travado em WAIT.',
+        '4. CONFIANÇA VISUAL NO PRINT HD: se o número OCR de Cumulative Delta/Agressor divergir do que aparece visualmente no print HD (ex.: barra vermelha grande no Cumulative Delta ou barra de Agressor 70%+ vendedora no rodapé), CONFIE SEMPRE NO PRINT HD!',
+        '5. Leia `aiSelfLearnedRules` e `recentLessons` e APLIQUE o que já aprendeu para NÃO repetir erros passados.',
+        '6. Em candle VERDE nunca autorize SELL; em candle VERMELHO nunca autorize BUY. Em candle NEUTRAL, decida livremente BUY, SELL ou WAIT.',
         '7. Responda EXCLUSIVAMENTE em JSON válido com as chaves:',
         '{"decision":"BUY|SELL|WAIT","probabilityPct":0-100,"confidence":"ALTA|MEDIA|BAIXA","stopPts":6,"targetPts":12,"setupType":"PULLBACK_EMA_VWAP|ROMPIMENTO_LIMPO|FAILED_BREAKOUT|REVERSAO_FLUXO|NONE","macroAnalysis":"resumo macro (ou Replay histórico)","newsAnalysis":"resumo notícias (ou Replay histórico)","structureAnalysis":"VWAP/EMA 9-21-200/Frasson ATR/price action e distância das médias","flowAnalysis":"Cumulative Delta/Agressor/Absorção","riskAssessment":"obstáculos no gráfico HD e relação risco-retorno","reasoning":"veredito executivo institucional objetivo em português (até 350 chars)"}'
       ].join('\n');
