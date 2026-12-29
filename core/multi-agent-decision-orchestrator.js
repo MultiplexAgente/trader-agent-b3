@@ -20,6 +20,7 @@ const { ExperienceDatabase } = require('./experience-database');
 const { PatternLearningAI } = require('./pattern-learning-ai');
 const { PriceZonePatternEngine } = require('./price-zone-pattern-engine');
 const { MacroIntelligenceEngine } = require('./macro-intelligence-engine');
+const { MarketLocationIntelligence } = require('./market-location-intelligence');
 
 class MultiAgentDecisionOrchestrator {
   constructor(experienceDb = null) {
@@ -31,6 +32,7 @@ class MultiAgentDecisionOrchestrator {
     this.db = experienceDb || new ExperienceDatabase();
     this.patternAI = new PatternLearningAI();
     this.zoneEngine = new PriceZonePatternEngine();
+    this.locationAI = new MarketLocationIntelligence();
   }
 
   _runBullBearDebate({ macroDiag = null, regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null, peerPowerMeter = null, ativo = 'WDO' }) {
@@ -435,6 +437,50 @@ class MultiAgentDecisionOrchestrator {
       }
     }
 
+    // 5.5 MarketLocationIntelligence (Classificação: EXCELENTE / FAVORAVEL / NEUTRA / DESFAVORAVEL / BLOQUEADA)
+    const locationEval = this.locationAI.evaluate({
+      ativo,
+      side: (timingRes.action === 'BUY' || timingRes.action === 'SELL') ? timingRes.action : debate.candidateSide,
+      price,
+      atr: indicators.atr || (ativo === 'WDO' ? 4 : 120),
+      vwap: indicators.vwap || 0,
+      poc: indicators.poc || 0,
+      vah: indicators.vah || 0,
+      val: indicators.val || 0,
+      decisionPoints: dpEval,
+      zoneReport,
+      domStructure,
+      flowRes,
+      candles
+    });
+    if (locationEval.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
+      if (locationEval.classification === 'BLOQUEADA') {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'MARKET_LOCATION_BLOQUEADA',
+          setupType: timingRes.setupType || 'NONE',
+          reason: locationEval.blockReason || 'MarketLocationIntelligence classificou localização como BLOQUEADA.'
+        };
+      } else if (locationEval.classification === 'DESFAVORAVEL') {
+        if (timingRes.action === 'BUY') debate.bullScore = Math.max(0, debate.bullScore - 18);
+        else debate.bearScore = Math.max(0, debate.bearScore - 18);
+        if (debate.probabilityPct < 80) {
+          timingRes = {
+            action: 'WAIT',
+            timingClass: 'MARKET_LOCATION_DESFAVORAVEL',
+            setupType: timingRes.setupType || 'NONE',
+            reason: `MarketLocationIntelligence: localização DESFAVORAVEL (score=${locationEval.score}, ${locationEval.reasons.slice(0, 2).join(' | ')}).`
+          };
+        }
+      } else if (locationEval.classification === 'EXCELENTE') {
+        if (timingRes.action === 'BUY') debate.bullScore += 16;
+        else debate.bearScore += 16;
+      } else if (locationEval.classification === 'FAVORAVEL') {
+        if (timingRes.action === 'BUY') debate.bullScore += 8;
+        else debate.bearScore += 8;
+      }
+    }
+
     // VETO DE AUTORIDADE DO MACHINE LEARNING (LightGBM + XGBoost + CatBoost):
     // Em tendências limpas com fluxo institucional alinhado e sem oposição do Mapa de Fluxo, o ML não veta continuação de tendência por mean-reversion;
     // em todos os demais casos (lateralidade, reversão, contra-tendência), o veto do ML continua absoluto!
@@ -498,6 +544,7 @@ class MultiAgentDecisionOrchestrator {
       patternEdge,
       zones: zoneReport,
       decisionPoints: dpEval,
+      location: locationEval,
       mlPrediction,
       memory: memoryRes,
       debate,

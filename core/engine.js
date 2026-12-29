@@ -1206,6 +1206,9 @@ class TradingEngine extends EventEmitter {
           const stopAtrTag = (Number(piLive.stopAtrLevel || 0) > 0)
             ? ` | StopATR=${Number(piLive.stopAtrLevel).toFixed(2)}`
             : '';
+          const locTag = (quantEval.location && quantEval.location.available)
+            ? ` | Loc=${quantEval.location.classification}(${quantEval.location.score}|${quantEval.location.regionBehavior}${quantEval.location.roomToObstaclePts !== null ? '|Esp=' + quantEval.location.roomToObstaclePts + 'pts' : ''})`
+            : '';
           const blockExtra = outsidePrimeHours
             ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
             : (samePriceTrap
@@ -1213,7 +1216,7 @@ class TradingEngine extends EventEmitter {
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
                     ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
