@@ -1270,34 +1270,36 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
 
     # TR - Pontos de Decisao (ordem ProfitPro: Abertura, Maxima, Minima, Fechamento, Ajuste)
     $dpObj = @{ available = $false; priorOpen = 0.0; priorHigh = 0.0; priorLow = 0.0; priorClose = 0.0; priorSettlement = 0.0 }
-    $dpBlockMatch = [regex]::Match($legendText, "(?is)(?:TR\s*[-–]?\s*)?Pont\S+\s+d\S+([\s\S]{0,140})")
-    if ($dpBlockMatch.Success) {
-        $dpChunk = [regex]::Split($dpBlockMatch.Groups[1].Value, "(?i)\b(?:stop\s+ATR|IFR|RSI|Cumulative|Volume|ADX|DI\+|M.{1,3}dia)\b")[0]
+    $dpAllMatches = [regex]::Matches($legendText, "(?is)(?:TR\s*[-–]?\s*)?Pont\S+\s+d\S+([\s\S]{0,160})")
+    $dpVals = @()
+    foreach ($bm in $dpAllMatches) {
+        $dpChunk = [regex]::Split($bm.Groups[1].Value, "(?i)\b(?:stop\s+ATR|IFR|RSI|Cumulative|Volume|ADX|DI\+|M.{1,3}dia)\b")[0]
         $dpNums = [regex]::Matches($dpChunk, $pxPat)
-        $dpVals = @()
+        $cand = @()
         foreach ($m in $dpNums) {
             $v = Parse-BrPoints $m.Value
-            if ($v -gt 0 -and -not ($dpVals -contains $v)) { $dpVals += $v }
+            if ($v -gt 0 -and -not ($cand -contains $v)) { $cand += $v }
         }
-        if ($dpVals.Count -ge 5) {
-            $dpObj = @{
-                available = $true
-                priorOpen = $dpVals[0]
-                priorHigh = [Math]::Max($dpVals[1], $dpVals[2])
-                priorLow = [Math]::Min($dpVals[1], $dpVals[2])
-                priorClose = $dpVals[3]
-                priorSettlement = $dpVals[4]
-            }
-        } elseif ($dpVals.Count -ge 3) {
-            $sortedDp = @($dpVals | Sort-Object)
-            $dpObj = @{
-                available = $true
-                priorOpen = $dpVals[0]
-                priorHigh = $sortedDp[$sortedDp.Count - 1]
-                priorLow = $sortedDp[0]
-                priorClose = if ($dpVals.Count -ge 4) { $dpVals[2] } else { $dpVals[0] }
-                priorSettlement = $dpVals[$dpVals.Count - 1]
-            }
+        if ($cand.Count -gt $dpVals.Count) { $dpVals = $cand }
+    }
+    if ($dpVals.Count -ge 5) {
+        $dpObj = @{
+            available = $true
+            priorOpen = $dpVals[0]
+            priorHigh = [Math]::Max($dpVals[1], $dpVals[2])
+            priorLow = [Math]::Min($dpVals[1], $dpVals[2])
+            priorClose = $dpVals[3]
+            priorSettlement = $dpVals[4]
+        }
+    } elseif ($dpVals.Count -ge 3) {
+        $sortedDp = @($dpVals | Sort-Object)
+        $dpObj = @{
+            available = $true
+            priorOpen = $dpVals[0]
+            priorHigh = $sortedDp[$sortedDp.Count - 1]
+            priorLow = $sortedDp[0]
+            priorClose = if ($dpVals.Count -ge 4) { $dpVals[2] } else { $dpVals[0] }
+            priorSettlement = $dpVals[$dpVals.Count - 1]
         }
     }
 
