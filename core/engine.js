@@ -739,13 +739,21 @@ class TradingEngine extends EventEmitter {
       const piExit = this.livePlatformIndicators || {};
       const effIndExit = this.lastEffectiveIndicators || piExit;
 
-      // GESTÃO ATIVA DE SAÍDA INTELIGENTE (EARLY_LOSS_CUT + SMART_PROFIT_LOCK)
+      // GESTÃO ATIVA DE SAÍDA INTELIGENTE (STOP GAIN DIÁRIO +R$90/c + STOP LOSS DIÁRIO -R$120/c + EARLY_LOSS_CUT + SMART_PROFIT_LOCK)
+      const activeQty = Math.max(1, Number(pos.contracts || this.contracts || 1));
+      const snapDayPnlText = String((liveMarketFeed.lastValidSnapshot && liveMarketFeed.lastValidSnapshot.platformState && liveMarketFeed.lastValidSnapshot.platformState.dayPnlText) || '');
+      const parsedDayMatch = snapDayPnlText.match(/(-?\s*[0-9\.]+,[0-9]{2})/);
+      const platformDayBRL = parsedDayMatch ? Number(parsedDayMatch[1].replace(/\s+/g, '').replace(/\./g, '').replace(',', '.')) : null;
+      const realizedDayBRL = Number.isFinite(platformDayBRL) ? platformDayBRL : Number(riskManager.dailyPnl || 0);
+
       const exitEval = this.activeExitManager.evaluate({
         pos,
         currentPrice: this.currentPrice,
         indicators: effIndExit,
         bookMapFlow: piExit.bookMapFlow || null,
-        powerMeterPixel: piExit.powerMeterPixel || null
+        powerMeterPixel: piExit.powerMeterPixel || null,
+        realizedDayBRL,
+        contracts: activeQty
       });
 
       if (exitEval.action === 'EXIT' && !this.exitInFlight) {
@@ -804,7 +812,26 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // 4.1. REGRA ESTRITA DE COOLDOWN DE 120 SEGUNDOS ENTRE OPERAÇÕES
+    // 4.1. TRAVA DE STOP GAIN (+R$90/contrato) E STOP LOSS (-R$120/contrato) DIÁRIOS
+    const dailyContracts = Math.max(1, Number(this.contracts || 1));
+    const dailyGainCapBRL = Number((90.0 * dailyContracts).toFixed(2));
+    const dailyLossCapBRL = Number((-120.0 * dailyContracts).toFixed(2));
+    const snapDayTxt = String((liveMarketFeed.lastValidSnapshot && liveMarketFeed.lastValidSnapshot.platformState && liveMarketFeed.lastValidSnapshot.platformState.dayPnlText) || '');
+    const mDay = snapDayTxt.match(/(-?\s*[0-9\.]+,[0-9]{2})/);
+    const platDayBRL = mDay ? Number(mDay[1].replace(/\s+/g, '').replace(/\./g, '').replace(',', '.')) : null;
+    const curDayBRL = Number.isFinite(platDayBRL) ? platDayBRL : Number(riskManager.dailyPnl || 0);
+    if (curDayBRL >= dailyGainCapBRL) {
+      this.throttledLog('META_GAIN_DIARIO_ATINGIDA', `STOP GAIN DIÁRIO ATINGIDO (${dailyContracts}c): R$ ${curDayBRL.toFixed(2)} >= +R$ ${dailyGainCapBRL.toFixed(2)} — novas entradas pausadas no dia.`, 'SUCCESS');
+      this.emit('waiting_observation', { reason: `STOP GAIN DIÁRIO ATINGIDO: R$ ${curDayBRL.toFixed(2)} (meta +R$ ${dailyGainCapBRL.toFixed(2)} p/ ${dailyContracts}c).` });
+      return;
+    }
+    if (curDayBRL <= dailyLossCapBRL) {
+      this.throttledLog('STOP_LOSS_DIARIO_ATINGIDO', `STOP LOSS DIÁRIO ATINGIDO (${dailyContracts}c): R$ ${curDayBRL.toFixed(2)} <= R$ ${dailyLossCapBRL.toFixed(2)} — novas entradas bloqueadas no dia.`, 'WARNING');
+      this.emit('waiting_observation', { reason: `STOP LOSS DIÁRIO ATINGIDO: R$ ${curDayBRL.toFixed(2)} (limite R$ ${dailyLossCapBRL.toFixed(2)} p/ ${dailyContracts}c).` });
+      return;
+    }
+
+    // 4.2. REGRA ESTRITA DE COOLDOWN DE 120 SEGUNDOS ENTRE OPERAÇÕES
     if (riskManager.isCooldownActive()) {
       const remainingSec = Math.ceil(riskManager.getCooldownRemainingMs() / 1000);
       this.emit('waiting_observation', {

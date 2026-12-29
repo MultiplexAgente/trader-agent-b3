@@ -26,9 +26,10 @@ class ActivePositionExitManager {
   }
 
   /**
-   * Avalia a posição aberta tick a tick e decide: HOLD ou EXIT (EARLY_LOSS_CUT / SMART_PROFIT_LOCK).
+   * Avalia a posição aberta tick a tick e decide: HOLD ou EXIT
+   * (DAILY_STOP_GAIN_HIT / DAILY_STOP_LOSS_HIT / SMART_PROFIT_LOCK / EARLY_LOSS_CUT).
    */
-  evaluate({ pos, currentPrice, indicators = {}, bookMapFlow = null, powerMeterPixel = null, nowMs = Date.now() }) {
+  evaluate({ pos, currentPrice, indicators = {}, bookMapFlow = null, powerMeterPixel = null, realizedDayBRL = 0, contracts = null, nowMs = Date.now() }) {
     if (!pos || !(currentPrice > 0) || !(pos.entryPrice > 0)) {
       return { action: 'HOLD', reason: 'Posição inválida.' };
     }
@@ -47,6 +48,45 @@ class ActivePositionExitManager {
     const mfePts = Math.max(prevMfe, curPts);
     this.mfeByPosKey[key] = mfePts;
     const givebackPts = Number((mfePts - curPts).toFixed(2));
+
+    // =========================================================================
+    // 0. PRIORIDADE MÁXIMA: STOP GAIN DIÁRIO (+R$ 90/contrato) E STOP LOSS DIÁRIO (-R$ 120/contrato)
+    // =========================================================================
+    const qty = Math.max(1, Number(contracts || pos.contracts || 1));
+    const pointValueBRL = isWdo ? 10.0 : 0.20;
+    const openPnlBRL = Number((curPts * pointValueBRL * qty).toFixed(2));
+    const dayRealized = Number.isFinite(Number(realizedDayBRL)) ? Number(realizedDayBRL) : 0;
+    const projectedDayBRL = Number((dayRealized + openPnlBRL).toFixed(2));
+    const dailyGainLimitBRL = Number((90.0 * qty).toFixed(2));
+    const dailyLossLimitBRL = Number((-120.0 * qty).toFixed(2));
+
+    if (openPnlBRL >= dailyGainLimitBRL || projectedDayBRL >= dailyGainLimitBRL) {
+      return {
+        action: 'EXIT',
+        exitType: 'DAILY_STOP_GAIN_HIT',
+        curPts,
+        mfePts,
+        givebackPts,
+        openPnlBRL,
+        projectedDayBRL,
+        dailyGainLimitBRL,
+        reason: `STOP_GAIN_DIARIO_ATINGIDO (${qty}c): operação pagando R$ ${openPnlBRL.toFixed(2)} | Dia projetado R$ ${projectedDayBRL.toFixed(2)} >= Meta +R$ ${dailyGainLimitBRL.toFixed(2)} — zerando imediatamente com GAIN!`
+      };
+    }
+
+    if (openPnlBRL <= dailyLossLimitBRL || projectedDayBRL <= dailyLossLimitBRL) {
+      return {
+        action: 'EXIT',
+        exitType: 'DAILY_STOP_LOSS_HIT',
+        curPts,
+        mfePts,
+        givebackPts,
+        openPnlBRL,
+        projectedDayBRL,
+        dailyLossLimitBRL,
+        reason: `STOP_LOSS_DIARIO_ATINGIDO (${qty}c): operação em R$ ${openPnlBRL.toFixed(2)} | Dia projetado R$ ${projectedDayBRL.toFixed(2)} <= Limite R$ ${dailyLossLimitBRL.toFixed(2)} — zerando imediatamente por proteção diária!`
+      };
+    }
 
     const openedTs = pos.openedAt ? new Date(pos.openedAt).getTime() : (pos.entryTime ? new Date(pos.entryTime).getTime() : nowMs - 30000);
     const elapsedSec = Math.max(0, Math.round((nowMs - (Number.isFinite(openedTs) ? openedTs : nowMs - 30000)) / 1000));

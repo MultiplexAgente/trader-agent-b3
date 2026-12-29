@@ -34,9 +34,12 @@ class RiskManager extends EventEmitter {
   constructor() {
     super();
 
-    // Limites diários de proteção patrimonial (definidos pelo usuário)
-    this.dailyTarget = 500.00; // Meta diária de lucro (R$)
-    this.dailyMaxLoss = -300.00; // Limite máximo de perda diária (R$)
+    // Limites diários de proteção patrimonial proporcionais ao nº de contratos (regra do usuário):
+    // 1 contrato = Stop Gain +R$ 90,00 | Stop Loss -R$ 120,00 (dobra automaticamente ao dobrar contratos)
+    this.dailyTargetPerContract = 90.00;
+    this.dailyMaxLossPerContract = -120.00;
+    this.dailyTarget = 90.00;
+    this.dailyMaxLoss = -120.00;
     this.dailyPnl = 0.00;
     this.winCount = 0;
     this.lossCount = 0;
