@@ -218,7 +218,7 @@ class EntryTimingAI {
     // (pois o PowerMeter 5Min carrega resíduo dos minutos anteriores da correção).
     const pullbackTurnOverride = Boolean(
       bookMapStrongMatch &&
-      Math.abs(bmScore) >= 25 &&
+      Math.abs(bmScore) >= 20 &&
       mlPrediction && mlPrediction.available && (
         (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && bP >= 60 && bP > sP + 15) ||
         (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && sP >= 60 && sP > bP + 15)
