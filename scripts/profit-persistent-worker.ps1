@@ -1268,6 +1268,30 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $diMinusVal = [double]($diMatch.Groups[2].Value -replace ',', '.')
     }
 
+    # TR - Pontos de Decisao (ordem ProfitPro: Abertura, Maxima, Minima, Fechamento, Ajuste)
+    $dpObj = @{ available = $false; priorOpen = 0.0; priorHigh = 0.0; priorLow = 0.0; priorClose = 0.0; priorSettlement = 0.0 }
+    $dpLineMatch = [regex]::Match($legendText, "(?im)(?:TR\s*[-–]?\s*)?Pontos\s+de\s+Decis.{1,4}o([^\r\n]+)")
+    if ($dpLineMatch.Success) {
+        $dpNums = [regex]::Matches($dpLineMatch.Groups[1].Value, $pxPat)
+        if ($dpNums.Count -ge 4) {
+            $p0 = Parse-BrPoints $dpNums[0].Value
+            $p1 = Parse-BrPoints $dpNums[1].Value
+            $p2 = Parse-BrPoints $dpNums[2].Value
+            $p3 = Parse-BrPoints $dpNums[3].Value
+            $p4 = if ($dpNums.Count -ge 5) { Parse-BrPoints $dpNums[4].Value } else { 0.0 }
+            if ($p1 -gt 0 -and $p2 -gt 0) {
+                $dpObj = @{
+                    available = $true
+                    priorOpen = $p0
+                    priorHigh = [Math]::Max($p1, $p2)
+                    priorLow = [Math]::Min($p1, $p2)
+                    priorClose = $p3
+                    priorSettlement = $p4
+                }
+            }
+        }
+    }
+
     $trBuyMatch   = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*C[o0i]mp\w*[^\d\n]{0,15}([0-9\.]+[\.,][0-9]{2})")
     $trSaldoMatch = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*:?Sald\w*[^\d-\n]{0,15}(-?[0-9\.]+[\.,][0-9oO]{2})")
     $trSellMatch  = [regex]::Match($legendText, "(?is)Agress.{1,5}\s*-?\s*Vend\w*[^\d\n]{0,15}([0-9\.]+[\.,][0-9]{2})")
@@ -1686,6 +1710,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             adx = $adxVal
             diPlus = $diPlusVal
             diMinus = $diMinusVal
+            decisionPoints = $dpObj
             poc = $vapPoc
             vah = $vapVah
             val = $vapVal

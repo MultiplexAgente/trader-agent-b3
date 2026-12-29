@@ -1149,6 +1149,7 @@ class TradingEngine extends EventEmitter {
             candles: liveCandles,
             mlPrediction,
             peerPowerMeter: piLive.peerPowerMeterPixel || null,
+            decisionPoints: piLive.decisionPoints || null,
             macroReport: isReplayChart ? null : macroReport,
             isReplay: isReplayChart,
             persist: true
@@ -1194,6 +1195,9 @@ class TradingEngine extends EventEmitter {
           const macroTag = (quantEval.macro && quantEval.macro.available)
             ? ` | Macro=${quantEval.macro.macroRegime}:${quantEval.macro.preferredSide}(${quantEval.macro.confidence}%|${quantEval.macro.dominantDriverLabel})`
             : '';
+          const dpTag = (quantEval.decisionPoints && quantEval.decisionPoints.available)
+            ? ` | TR_PD(Max=${quantEval.decisionPoints.priorHigh}|Min=${quantEval.decisionPoints.priorLow}${quantEval.decisionPoints.priorSettlement > 0 ? '|Aj=' + quantEval.decisionPoints.priorSettlement : ''}|${quantEval.decisionPoints.behavior})`
+            : '';
           const blockExtra = outsidePrimeHours
             ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
             : (samePriceTrap
@@ -1201,7 +1205,7 @@ class TradingEngine extends EventEmitter {
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
                     ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${patTag}${mlTag}${zoneTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};

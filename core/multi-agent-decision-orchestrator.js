@@ -170,6 +170,7 @@ class MultiAgentDecisionOrchestrator {
     candles = [],
     mlPrediction = null,
     peerPowerMeter = null,
+    decisionPoints = null,
     macroReport = null,
     isReplay = false,
     persist = true
@@ -251,8 +252,25 @@ class MultiAgentDecisionOrchestrator {
       }
     }
 
-    // 4. Debate Bull vs Bear (Macro + Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + ML Ensemble + Correlação Inversa WIN/WDO)
+    // 3.6 TR - Pontos de Decisão (Máxima/Mínima/Abertura/Fechamento/Ajuste do dia anterior)
+    const dpEval = this._analyzeDecisionPoints({ ativo, price, candles, decisionPoints, flowRes });
+
+    // 4. Debate Bull vs Bear (Macro + Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + Pontos de Decisão + ML Ensemble + Correlação Inversa WIN/WDO)
     const debate = this._runBullBearDebate({ macroDiag, regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction, peerPowerMeter, ativo });
+    if (dpEval.available) {
+      if (dpEval.bullBonus > 0) {
+        debate.bullScore += dpEval.bullBonus;
+        debate.bullArgs.push(dpEval.summary);
+      }
+      if (dpEval.bearBonus > 0) {
+        debate.bearScore += dpEval.bearBonus;
+        debate.bearArgs.push(dpEval.summary);
+      }
+      const totalDp = Math.max(1, debate.bullScore + debate.bearScore);
+      debate.probabilityPct = Math.min(92, Math.max(50, Math.round((Math.max(debate.bullScore, debate.bearScore) / totalDp) * 100)));
+      if (debate.bullScore >= debate.bearScore + 15) debate.candidateSide = 'BUY';
+      else if (debate.bearScore >= debate.bullScore + 15) debate.candidateSide = 'SELL';
+    }
 
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
     let timingRes = this.timingAI.evaluate({
@@ -312,6 +330,22 @@ class MultiAgentDecisionOrchestrator {
     // Impede entradas coladas a < 2.5 pts (WDO) / < 100 pts (WIN) de uma resistência/suporte contrária
     // (causa direta dos 3 losses de 29/12) e bloqueia entrada contra o PowerMeter Agressor ao vivo.
     if (timingRes.action === 'BUY' || timingRes.action === 'SELL') {
+      if (timingRes.action === 'BUY' && dpEval.available && dpEval.blockBuyReason) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'TR_PONTOS_DECISAO_BLOQUEIO_BUY',
+          setupType: timingRes.setupType || 'NONE',
+          reason: dpEval.blockBuyReason
+        };
+      } else if (timingRes.action === 'SELL' && dpEval.available && dpEval.blockSellReason) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'TR_PONTOS_DECISAO_BLOQUEIO_SELL',
+          setupType: timingRes.setupType || 'NONE',
+          reason: dpEval.blockSellReason
+        };
+      }
+
       const minRoomPts = ativo === 'WDO' ? 2.5 : 100;
       const zoneSig = (zoneReport && zoneReport.signal) || 'NONE';
       if (timingRes.action === 'BUY' && zoneReport && zoneReport.nearestResistance && zoneSig !== 'ROMPIMENTO_FORCA_BUY') {
@@ -418,6 +452,7 @@ class MultiAgentDecisionOrchestrator {
       pattern: patternRes,
       patternEdge,
       zones: zoneReport,
+      decisionPoints: dpEval,
       mlPrediction,
       memory: memoryRes,
       debate,
@@ -468,6 +503,96 @@ class MultiAgentDecisionOrchestrator {
     }
 
     return result;
+  }
+
+  /**
+   * Analisa TR - Pontos de Decisão (Máxima, Mínima, Abertura, Fechamento e Ajuste do pregão anterior)
+   * e classifica comportamento: ROMPIMENTO, REJEICAO ou FALSA_RUPTURA.
+   */
+  _analyzeDecisionPoints({ ativo, price, candles = [], decisionPoints = null, flowRes = null }) {
+    const dp = decisionPoints || {};
+    const pHigh = Number(dp.priorHigh || 0);
+    const pLow = Number(dp.priorLow || 0);
+    const pOpen = Number(dp.priorOpen || 0);
+    const pClose = Number(dp.priorClose || 0);
+    const pAdj = Number(dp.priorSettlement || 0);
+
+    if (!dp.available || !(pHigh > 0) || !(pLow > 0) || !(price > 0)) {
+      return { available: false, behavior: 'NONE', bullBonus: 0, bearBonus: 0, blockBuyReason: null, blockSellReason: null, summary: '' };
+    }
+
+    const nearDist = ativo === 'WDO' ? 2.5 : 100;
+    const recent = Array.isArray(candles) ? candles.slice(-3) : [];
+    const maxRecentHigh = recent.length > 0 ? Math.max(...recent.map(c => Number(c.high || c.close || 0))) : price;
+    const minRecentLow = recent.length > 0 ? Math.min(...recent.map(c => Number(c.low || c.close || Infinity))) : price;
+    const flowVerdict = (flowRes && flowRes.flowVerdict) || 'NEUTRAL';
+
+    let behavior = 'NEUTRO';
+    let bullBonus = 0;
+    let bearBonus = 0;
+    let blockBuyReason = null;
+    let blockSellReason = null;
+    let summary = `TR_PD(Max=${pHigh}|Min=${pLow}${pAdj > 0 ? `|Aj=${pAdj}` : ''})`;
+
+    // 1. Falsa Ruptura da Máxima Anterior (furou acima de priorHigh e fechou abaixo -> armadilha compradora!)
+    if (maxRecentHigh > pHigh && price < pHigh && (pHigh - price) <= nearDist * 2) {
+      behavior = 'FALSA_RUPTURA_MAXIMA_ANTERIOR';
+      bearBonus = 22;
+      blockBuyReason = `TR Pontos de Decisão: FALSA RUPTURA da Máxima Anterior (${pHigh}) — compra bloqueada em ${price}.`;
+      summary = `TR_PD: FALSA_RUPTURA_MAXIMA_ANTERIOR (${pHigh})`;
+    }
+    // 2. Falsa Ruptura da Mínima Anterior (furou abaixo de priorLow e fechou acima -> armadilha vendedora!)
+    else if (minRecentLow < pLow && price > pLow && (price - pLow) <= nearDist * 2) {
+      behavior = 'FALSA_RUPTURA_MINIMA_ANTERIOR';
+      bullBonus = 22;
+      blockSellReason = `TR Pontos de Decisão: FALSA RUPTURA da Mínima Anterior (${pLow}) — venda bloqueada em ${price}.`;
+      summary = `TR_PD: FALSA_RUPTURA_MINIMA_ANTERIOR (${pLow})`;
+    }
+    // 3. Rompimento confirmado acima da Máxima Anterior
+    else if (price > pHigh && (price - pHigh) <= nearDist * 3 && flowVerdict === 'BULLISH_INSTITUTIONAL') {
+      behavior = 'ROMPIMENTO_MAXIMA_ANTERIOR';
+      bullBonus = 18;
+      summary = `TR_PD: ROMPIMENTO_MAXIMA_ANTERIOR (${pHigh}) com fluxo comprador`;
+    }
+    // 4. Rompimento confirmado abaixo da Mínima Anterior
+    else if (price < pLow && (pLow - price) <= nearDist * 3 && flowVerdict === 'BEARISH_INSTITUTIONAL') {
+      behavior = 'ROMPIMENTO_MINIMA_ANTERIOR';
+      bearBonus = 18;
+      summary = `TR_PD: ROMPIMENTO_MINIMA_ANTERIOR (${pLow}) com fluxo vendedor`;
+    }
+
+    // 5. Proximidade crítica de barreira institucional (Máxima Anterior, Mínima Anterior, Ajuste Anterior)
+    if (!blockBuyReason && price < pHigh && (pHigh - price) < nearDist) {
+      if (behavior === 'NEUTRO') behavior = 'PROXIMO_MAXIMA_ANTERIOR';
+      blockBuyReason = `TR Pontos de Decisão: compra em ${price} bloqueada a ${(pHigh - price).toFixed(2)} pts abaixo da Máxima Anterior (${pHigh}).`;
+    }
+    if (!blockBuyReason && pAdj > 0 && price < pAdj && (pAdj - price) < nearDist) {
+      if (behavior === 'NEUTRO') behavior = 'PROXIMO_AJUSTE_ANTERIOR';
+      blockBuyReason = `TR Pontos de Decisão: compra em ${price} bloqueada a ${(pAdj - price).toFixed(2)} pts abaixo do Ajuste Anterior (${pAdj}).`;
+    }
+    if (!blockSellReason && price > pLow && (price - pLow) < nearDist) {
+      if (behavior === 'NEUTRO') behavior = 'PROXIMO_MINIMA_ANTERIOR';
+      blockSellReason = `TR Pontos de Decisão: venda em ${price} bloqueada a ${(price - pLow).toFixed(2)} pts acima da Mínima Anterior (${pLow}).`;
+    }
+    if (!blockSellReason && pAdj > 0 && price > pAdj && (price - pAdj) < nearDist) {
+      if (behavior === 'NEUTRO') behavior = 'PROXIMO_AJUSTE_ANTERIOR';
+      blockSellReason = `TR Pontos de Decisão: venda em ${price} bloqueada a ${(price - pAdj).toFixed(2)} pts acima do Ajuste Anterior (${pAdj}).`;
+    }
+
+    return {
+      available: true,
+      priorOpen: pOpen,
+      priorHigh: pHigh,
+      priorLow: pLow,
+      priorClose: pClose,
+      priorSettlement: pAdj,
+      behavior,
+      bullBonus,
+      bearBonus,
+      blockBuyReason,
+      blockSellReason,
+      summary
+    };
   }
 }
 
