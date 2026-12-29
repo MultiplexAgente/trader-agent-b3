@@ -235,6 +235,10 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
     );
+    const moderateTrendFlowConfirmed = !opposingFlow && !bookMapOpposes && (
+      (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && ((flowReport && flowReport.aggression && Number(flowReport.aggression.buyPct) >= 52) || bmScore >= 8 || zoneEdgeBounce)) ||
+      (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && ((flowReport && flowReport.aggression && Number(flowReport.aggression.buyPct) <= 48) || bmScore <= -8 || zoneEdgeBounce))
+    );
     // Pullback institucional em tendência: toque em suporte/resistência forte na direção da tendência + ML forte (>= 58%) + sem fluxo contrário já confirma entrada no ponto ótimo!
     const trendZoneMlConfirmed = zoneEdgeBounce && !opposingFlow && !bookMapOpposes && Boolean(
       mlPrediction && mlPrediction.available && (
@@ -242,7 +246,7 @@ class EntryTimingAI {
         (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && Number(mlPrediction.sellProb || 0) >= 58 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0) + 12)
       )
     );
-    if (!alignedFlow && !bookMapStrongMatch && !trendZoneMlConfirmed) {
+    if (!alignedFlow && !bookMapStrongMatch && !trendZoneMlConfirmed && !moderateTrendFlowConfirmed) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ANTECIPADA', reason: 'Direção possível, mas fluxo institucional ainda não confirmou — aguardar confirmação.' };
     }
 
