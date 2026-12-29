@@ -360,8 +360,8 @@ public class Win32Worker {
                             int cw = Math.Max(0, cr.Right - cr.Left);
                             int ch = Math.Max(0, cr.Bottom - cr.Top);
                             long a = (long)cw * ch;
-                            int candFx = cr.Left + (int)(cw * 0.35);
-                            int candFy = cr.Top + Math.Min((int)(ch * 0.35), 220);
+                            int candFx = cr.Left + (int)(cw * 0.45);
+                            int candFy = cr.Top + (int)(ch * 0.55);
                             if (matchesAsset && a > bestMatchArea) {
                                 bestMatchArea = a;
                                 targetChartHwnd = hChild;

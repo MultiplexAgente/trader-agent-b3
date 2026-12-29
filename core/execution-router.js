@@ -21,11 +21,10 @@ const path = require('path');
 const EXECUTION_LOG = path.join(__dirname, '..', 'data', 'execution-log.json');
 
 // Marcadores de posição aberta exibidos pela boleta/chart trading do Toro (lidos por OCR)
+// ATENÇÃO: NÃO usar /\bQtd\s+1\b/ solto porque bate no campo de entrada "Qtd 1" acima de "1 | 2 | 3"!
 const POSITION_MARKERS = [
-  /\bPosi[cç][aã]o\s*:?\s*[+-]?\s*\d+/i,
-  /\bQtd\.?\s*:?\s*[+-]?\s*[1-9]\d*\b/i,
-  /\bPre[cç]o\s+M[eé]dio\b/i,
-  /\bP\.?\s*M[eé]dio\b/i,
+  /\bPosi[cç][aã]o\s*:?\s*[+-]?\s*[1-9]\d*/i,
+  /Resultado[\s\S]{0,45}\bQtd\.?\s*:?\s*[+-]?\s*[1-9]\d*\b/i,
   /\b(C|V)\s+[1-9]\d*\s*@/
 ];
 
