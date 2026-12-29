@@ -143,8 +143,8 @@ class CandleSignalValidator {
     }
 
     // 2. Trava de Zona de Loss (nunca repetir loss na mesma faixa de preço)
-    const zoneRadius = isWdo ? 12.0 : 400;
-    const zoneTtlMs = 20 * 60 * 1000;
+    const zoneRadius = isWdo ? 3.5 : 120;
+    const zoneTtlMs = 12 * 60 * 1000;
     const zones = Array.isArray(this.learning.recentLossZones) ? this.learning.recentLossZones : [];
     const hitZone = zones.find(z =>
       z && z.ativo === ativo && z.side === side &&
