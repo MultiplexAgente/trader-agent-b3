@@ -155,9 +155,20 @@ class EntryTimingAI {
       (mlHighConviction && flowAlignedEdge && bookMapStrongMatch)
     );
 
-    // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo 100% alinhados
+    // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo alinhados
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop.` };
+    }
+    // 1.5 NUNCA vender contra TENDENCIA_ALTA nem comprar contra TENDENCIA_BAIXA (exige reversão completa com Zona + Fluxo + MapaFluxo + ML >= 65%)
+    const counterTrend = (candidateSide === 'SELL' && regime === 'TENDENCIA_ALTA') || (candidateSide === 'BUY' && regime === 'TENDENCIA_BAIXA');
+    const strongCounterReversal = zoneEdgeBounce && flowAlignedEdge && bookMapStrongMatch && Boolean(
+      mlPrediction && mlPrediction.available && (
+        (candidateSide === 'BUY' && bP >= 65 && bP > sP + 20) ||
+        (candidateSide === 'SELL' && sP >= 65 && sP > bP + 20)
+      )
+    );
+    if (counterTrend && !strongCounterReversal) {
+      return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido adivinhar topo/fundo em tendência.` };
     }
     // 2. NUNCA operar contra o Mapa de Fluxo
     if (bookMapOpposes) {
