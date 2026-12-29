@@ -679,26 +679,39 @@ public class ProfitPersistentReader {
                 var m = new Dictionary<string, object>();
                 int w = srcBmp.Width; int h = srcBmp.Height;
                 if (w < 60 || h < 50) return m;
-                int x1 = Math.Max(4, (int)(w * 0.02));
-                int x2 = Math.Min(w - 4, (int)(w * 0.98));
-                int span = x2 - x1;
+                // Detecta limite real de conteudo (ignora borda branca de DPI scaling)
+                int realW = w;
+                for (int x = w - 1; x >= (int)(w * 0.35); x -= 2) {
+                    Color c = srcBmp.GetPixel(x, (int)(h * 0.50));
+                    if (c.A > 0 && (c.R < 245 || c.G < 245 || c.B < 245)) { realW = x + 1; break; }
+                }
                 var blueRedBands = new List<int>();
                 var greenRedRows = new List<int>();
                 bool inBr = false;
                 for (int y = (int)(h * 0.12); y < h - 2; y += 2) {
+                    int bFirst = -1, bLast = -1, gFirst = -1, gLast = -1, rFirst = -1, rLast = -1;
                     int bPx = 0, gPx = 0, rPx = 0;
-                    for (int x = x1; x < x2; x += 2) {
+                    for (int x = 2; x < realW - 2; x += 2) {
                         Color c = srcBmp.GetPixel(x, y);
-                        if (c.G > c.R + 20 && c.G > c.B + 15 && c.G >= 75) gPx++;
-                        else if (c.B > c.R + 20 && c.B >= 75) bPx++;
-                        else if (c.R > c.G + 20 && c.R >= 75) rPx++;
+                        if (c.G > c.R + 20 && c.G > c.B + 15 && c.G >= 70) {
+                            gPx++; if (gFirst < 0) gFirst = x; gLast = x;
+                        } else if (c.B > c.R + 20 && c.B >= 70) {
+                            bPx++; if (bFirst < 0) bFirst = x; bLast = x;
+                        } else if (c.R > c.G + 20 && c.R >= 70) {
+                            rPx++; if (rFirst < 0) rFirst = x; rLast = x;
+                        }
                     }
-                    int samples = span / 2;
-                    if (gPx + rPx >= (int)(samples * 0.45) && gPx >= 6) {
-                        greenRedRows.Add((int)Math.Round(100.0 * gPx / (gPx + rPx)));
+                    // Usa fronteira geometrica (barLeft -> split -> barRight): 100% imune ao texto branco 'Agressor: (3,34k) 51%'!
+                    if (gPx >= 10 && rPx >= 10 && gFirst >= 0 && rLast > gFirst) {
+                        int splitX = (gLast + rFirst) / 2;
+                        int pct = (int)Math.Round(100.0 * (splitX - gFirst) / Math.Max(1, rLast - gFirst));
+                        pct = Math.Max(1, Math.Min(99, pct));
+                        greenRedRows.Add(pct);
                         inBr = false;
-                    } else if (bPx + rPx >= (int)(samples * 0.45) && bPx >= 6) {
-                        int pct = (int)Math.Round(100.0 * bPx / (bPx + rPx));
+                    } else if (bPx >= 10 && rPx >= 10 && bFirst >= 0 && rLast > bFirst) {
+                        int splitX = (bLast + rFirst) / 2;
+                        int pct = (int)Math.Round(100.0 * (splitX - bFirst) / Math.Max(1, rLast - bFirst));
+                        pct = Math.Max(1, Math.Min(99, pct));
                         if (!inBr) { blueRedBands.Add(pct); inBr = true; }
                         else { blueRedBands[blueRedBands.Count - 1] = pct; }
                     } else {
@@ -708,6 +721,7 @@ public class ProfitPersistentReader {
                 if (blueRedBands.Count >= 1) { m["qtyBuyPct"] = blueRedBands[0]; m["qtySellPct"] = 100 - blueRedBands[0]; }
                 if (blueRedBands.Count >= 2) { m["offersBuyPct"] = blueRedBands[1]; m["offersSellPct"] = 100 - blueRedBands[1]; }
                 if (greenRedRows.Count >= 1) {
+                    greenRedRows.Sort();
                     int agPct = greenRedRows[greenRedRows.Count / 2];
                     m["aggrBuyPct"] = agPct; m["aggrSellPct"] = 100 - agPct;
                 }
