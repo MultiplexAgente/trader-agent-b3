@@ -191,6 +191,29 @@ class TradingEngine extends EventEmitter {
               outcomeClass: trade.isWin ? 'WIN' : 'LOSS',
               exitReason: trade.closeReason || 'PROFITPRO_EXIT'
             });
+            const ctxInd = this.lastQuantContext.indicators || {};
+            this.multiAgentOrchestrator.db.storeExperienceMemory({
+              memoryId: `mem-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+              opportunityId: this.lastQuantContext.opportunityId,
+              ativo: trade.ativo || this.ativo,
+              setup: this.lastQuantContext.pattern,
+              regime: this.lastQuantContext.regime || 'INDEFINIDO',
+              hourBrt: this.lastQuantContext.hourBrt ?? 10,
+              vwapDistPts: (ctxInd.vwap > 0 && trade.entryPrice > 0) ? Number((trade.entryPrice - ctxInd.vwap).toFixed(2)) : 0,
+              emaSpreadPts: (ctxInd.ema9 > 0 && ctxInd.ema21 > 0) ? Number((ctxInd.ema9 - ctxInd.ema21).toFixed(2)) : 0,
+              atr: Number(ctxInd.atr || 4),
+              rsi: Number(ctxInd.rsi || 50),
+              adx: Number(ctxInd.adx || 20),
+              volume: Number(ctxInd.volume || 0),
+              cumDelta: Number(ctxInd.cumDelta || 0),
+              aggressionBuyPct: Number(ctxInd.aggressionBuyPct || 50),
+              bookImbalancePct: 50,
+              absorptionSide: 'NONE',
+              srDistPts: 0,
+              outcomeNetPts: Number(trade.closedPoints || 0),
+              outcomeClass: trade.isWin ? 'WIN' : 'LOSS',
+              lessonSummary: `${trade.isWin ? 'WIN' : 'LOSS'} ${trade.side} ${this.lastQuantContext.pattern} (${this.lastQuantContext.regime}) ${Number(trade.closedPoints || 0)} pts`
+            });
           }
         } catch { /* non-blocking */ }
         if (edgeAfter) {
@@ -1056,7 +1079,19 @@ class TradingEngine extends EventEmitter {
             this.lastQuantContext = {
               opportunityId: quantEval.opportunityId || null,
               pattern: patName !== 'NONE' ? patName : (quantEval.timing.setupType || 'TREND_FLOW'),
-              regime: quantEval.regime.regime
+              regime: quantEval.regime.regime,
+              hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
+              indicators: {
+                vwap: effVwap,
+                ema9: effEma9,
+                ema21: effEma21,
+                atr: atrEst,
+                rsi: effRsi,
+                adx: effAdx,
+                volume: Number(piLive.financialVolume || 0),
+                cumDelta: realCumDelta,
+                aggressionBuyPct: realAggression
+              }
             };
             finalApproved = true;
             finalSide = quantEval.finalAction;
