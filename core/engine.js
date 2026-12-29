@@ -1745,14 +1745,20 @@ class TradingEngine extends EventEmitter {
     const openChanged = Boolean(prev.open != null && curOpen != null && Math.abs(curOpen - prev.open) >= (this.ativo === 'WDO' ? 0.5 : 5));
     const timeChanged = Boolean(prev.key && prev.key !== timeKey && (tfMinutes != null || openChanged));
 
-    // Em qualquer timeframe: fechamento ocorre se mudou o bucket do timeframe OU se mudou o preço de abertura (Abr) do candle
-    const isNewCandleClose = Boolean(prev.key && (timeChanged || openChanged));
+    // Em qualquer timeframe: fechamento ocorre se mudou o bucket do timeframe OU se mudou o preço de abertura (Abr) do candle.
+    // Em gráficos >= 5M (ex.: 5Min), libera também pulso de avaliação intra-candle a cada 60s para pegar pullbacks/rompimentos
+    // na formação sem chegar 4 minutos atrasado no topo/fundo!
+    const nowEvalMs = Date.now();
+    const lastEvalMs = Number(prev.lastEvalMs || 0);
+    const intraCandlePulse = Boolean(prev.key && tfMinutes && tfMinutes >= 5 && (nowEvalMs - lastEvalMs) >= 60000);
+    const isNewCandleClose = Boolean(prev.key && (timeChanged || openChanged || intraCandlePulse));
 
     this.lastCandleStateByScope[scope] = {
       key: timeKey,
       open: curOpen != null ? curOpen : prev.open,
       tfLabel: timeframeLabel,
-      tfMinutes
+      tfMinutes,
+      lastEvalMs: isNewCandleClose ? nowEvalMs : (lastEvalMs || nowEvalMs)
     };
 
     return {
