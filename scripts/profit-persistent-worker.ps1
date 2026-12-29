@@ -675,21 +675,36 @@ public class ProfitPersistentReader {
                 if (w < 60 || h < 50) return m;
                 int x1 = Math.Max(4, (int)(w * 0.02));
                 int x2 = Math.Min(w - 4, (int)(w * 0.98));
-                int yQty = Math.Min(h - 2, (int)(h * 0.36));
-                int yOf  = Math.Min(h - 2, (int)(h * 0.60));
-                int yAg  = Math.Min(h - 2, (int)(h * 0.85));
-                int qB = 0, qS = 0, oB = 0, oS = 0, aB = 0, aS = 0;
-                for (int x = x1; x < x2; x++) {
-                    Color cq = srcBmp.GetPixel(x, yQty);
-                    if (cq.B > cq.R + 20 && cq.B >= 80) qB++; else if (cq.R > cq.B + 20 && cq.R >= 80) qS++;
-                    Color co = srcBmp.GetPixel(x, yOf);
-                    if (co.B > co.R + 20 && co.B >= 80) oB++; else if (co.R > co.B + 20 && co.R >= 80) oS++;
-                    Color ca = srcBmp.GetPixel(x, yAg);
-                    if (ca.G > ca.R + 20 && ca.G >= 80) aB++; else if (ca.R > ca.G + 20 && ca.R >= 80) aS++;
+                int span = x2 - x1;
+                var blueRedBands = new List<int>();
+                var greenRedRows = new List<int>();
+                bool inBr = false;
+                for (int y = (int)(h * 0.12); y < h - 2; y += 2) {
+                    int bPx = 0, gPx = 0, rPx = 0;
+                    for (int x = x1; x < x2; x += 2) {
+                        Color c = srcBmp.GetPixel(x, y);
+                        if (c.G > c.R + 20 && c.G > c.B + 15 && c.G >= 75) gPx++;
+                        else if (c.B > c.R + 20 && c.B >= 75) bPx++;
+                        else if (c.R > c.G + 20 && c.R >= 75) rPx++;
+                    }
+                    int samples = span / 2;
+                    if (gPx + rPx >= (int)(samples * 0.45) && gPx >= 6) {
+                        greenRedRows.Add((int)Math.Round(100.0 * gPx / (gPx + rPx)));
+                        inBr = false;
+                    } else if (bPx + rPx >= (int)(samples * 0.45) && bPx >= 6) {
+                        int pct = (int)Math.Round(100.0 * bPx / (bPx + rPx));
+                        if (!inBr) { blueRedBands.Add(pct); inBr = true; }
+                        else { blueRedBands[blueRedBands.Count - 1] = pct; }
+                    } else {
+                        inBr = false;
+                    }
                 }
-                if (qB + qS > 30) { m["qtyBuyPct"] = (int)Math.Round(100.0 * qB / (qB + qS)); m["qtySellPct"] = 100 - (int)m["qtyBuyPct"]; }
-                if (oB + oS > 30) { m["offersBuyPct"] = (int)Math.Round(100.0 * oB / (oB + oS)); m["offersSellPct"] = 100 - (int)m["offersBuyPct"]; }
-                if (aB + aS > 30) { m["aggrBuyPct"] = (int)Math.Round(100.0 * aB / (aB + aS)); m["aggrSellPct"] = 100 - (int)m["aggrBuyPct"]; }
+                if (blueRedBands.Count >= 1) { m["qtyBuyPct"] = blueRedBands[0]; m["qtySellPct"] = 100 - blueRedBands[0]; }
+                if (blueRedBands.Count >= 2) { m["offersBuyPct"] = blueRedBands[1]; m["offersSellPct"] = 100 - blueRedBands[1]; }
+                if (greenRedRows.Count >= 1) {
+                    int agPct = greenRedRows[greenRedRows.Count / 2];
+                    m["aggrBuyPct"] = agPct; m["aggrSellPct"] = 100 - agPct;
+                }
                 m["available"] = (m.Count > 0);
                 return m;
             };
