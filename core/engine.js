@@ -934,7 +934,10 @@ class TradingEngine extends EventEmitter {
           const calcEma21 = closes.length >= 21 ? technicalMatrix.calculateEMA(closes, 21) : 0;
           const calcEma200 = closes.length >= 50 ? technicalMatrix.calculateEMA(closes, Math.min(200, closes.length)) : 0;
           const calcRsi = closes.length >= 10 ? technicalMatrix.calculateRSI(closes, 9) : 50;
-          const effVwap = Number(piLive.vwapDaily || piLive.vwap || 0);
+          const rawVwap = Number(piLive.vwapDaily || piLive.vwap || 0);
+          if (!this.lastValidVwapByAsset) this.lastValidVwapByAsset = {};
+          if (rawVwap > 0) this.lastValidVwapByAsset[this.ativo] = rawVwap;
+          const effVwap = rawVwap > 0 ? rawVwap : Number(this.lastValidVwapByAsset[this.ativo] || 0);
           const effEma9 = Number(piLive.ema9) > 0 ? Number(piLive.ema9) : Number(calcEma9 || 0);
           const effEma21 = Number(piLive.ema21) > 0 ? Number(piLive.ema21) : Number(calcEma21 || 0);
           const effEma200 = Number(piLive.ema200) > 0 ? Number(piLive.ema200) : Number(calcEma200 || 0);

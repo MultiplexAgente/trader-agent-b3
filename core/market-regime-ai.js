@@ -28,6 +28,9 @@ class MarketRegimeAI {
     if (volRatio >= 1.6) volatilityState = 'ALTA_VOLATILIDADE';
     else if (volRatio <= 0.6) volatilityState = 'BAIXA_VOLATILIDADE';
 
+    const hasVwap = Number(vwap) > 0;
+    const aboveVwap = !hasVwap || price >= vwap;
+    const belowVwap = !hasVwap || price <= vwap;
     if (!(price > 0) || volume < 0) {
       regime = 'MERCADO_IRREGULAR';
       confidence = 0.9;
@@ -43,16 +46,16 @@ class MarketRegimeAI {
     } else if (adx < 18 && absSpread < safeAtr * 0.35) {
       regime = 'LATERALIZACAO';
       confidence = 0.82;
-    } else if (ema9 > ema21 && price > vwap && (rsi >= 78 && cumDeltaSlope < 0)) {
+    } else if (ema9 > ema21 && aboveVwap && (rsi >= 78 && cumDeltaSlope < 0)) {
       regime = 'REVERSAO';
       confidence = 0.72;
-    } else if (ema9 < ema21 && price < vwap && (rsi <= 22 && cumDeltaSlope > 0)) {
+    } else if (ema9 < ema21 && belowVwap && (rsi <= 22 && cumDeltaSlope > 0)) {
       regime = 'REVERSAO';
       confidence = 0.72;
-    } else if (ema9 > ema21 && price >= vwap && adx >= 18 && diBull) {
+    } else if (ema9 > ema21 && aboveVwap && adx >= 18 && diBull) {
       regime = 'TENDENCIA_ALTA';
       confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
-    } else if (ema9 < ema21 && price <= vwap && adx >= 18 && diBear) {
+    } else if (ema9 < ema21 && belowVwap && adx >= 18 && diBear) {
       regime = 'TENDENCIA_BAIXA';
       confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
     } else if (volatilityState === 'BAIXA_VOLATILIDADE') {
