@@ -58,6 +58,10 @@ class MarketRegimeAI {
     } else if (ema9 < ema21 && belowVwap && adx >= 18 && diBear) {
       regime = 'TENDENCIA_BAIXA';
       confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
+    } else if (hasVwap && ema9 > 0 && ((price < vwap && price < ema9) || (price > vwap && price > ema9)) && adx >= 18) {
+      // Virada limpa de preço rompendo VWAP + EMA9 com ADX forte antes do cruzamento atrasado da EMA9/EMA21
+      regime = 'REVERSAO';
+      confidence = Math.min(0.88, 0.68 + (adx - 18) * 0.01);
     } else if (volatilityState === 'BAIXA_VOLATILIDADE') {
       regime = 'BAIXA_VOLATILIDADE';
       confidence = 0.7;

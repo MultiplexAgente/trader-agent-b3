@@ -205,8 +205,9 @@ class EntryTimingAI {
       }
     }
 
-    if (distEma9 > safeAtr * 1.2) {
-      return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${distEma9.toFixed(1)} pts da EMA9) — aguardar pullback.` };
+    const maxDistEma9 = Math.max(safeAtr * 1.85, ativo === 'WDO' ? 7.5 : 220);
+    if (distEma9 > maxDistEma9) {
+      return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${distEma9.toFixed(1)} pts da EMA9 > máx ${maxDistEma9.toFixed(1)}) — aguardar pullback.` };
     }
     if (flowReport && flowReport.exhaustion) {
       return { action: 'WAIT', timingClass: 'EXAUSTAO_DETECTADA', reason: `Exaustão/absorção contrária detectada (${flowReport.flowVerdict}).` };
