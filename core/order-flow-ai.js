@@ -175,12 +175,9 @@ class EntryTimingAI {
     if (bookMapOpposes) {
       return { action: 'WAIT', timingClass: 'FLUXO_BOOKMAP_CONTRARIO', reason: `Mapa de Fluxo contrário (${bookMapFlow.direction}, score ${bookMapFlow.directionalScore}) — entrada evitada.` };
     }
-    // 3. Em candles recém-abertos (segundo :01), o volume financeiro reseta; só bloqueia mercado morto (< 100k)
-    if (volume > 0 && volume < 100000) {
-      return { action: 'WAIT', timingClass: 'BAIXA_LIQUIDEZ', reason: 'Volume financeiro abaixo do mínimo de liquidez.' };
-    }
-    // 4. Espaço livre mínimo até a próxima resistência/suporte (3.5 pts padrão; 2.0 pts quando Mapa de Fluxo forte >= +-20 e Fluxo confirmam rompimento)
-    const minRoomPts = isWdo ? ((bookMapStrongMatch && flowAlignedEdge) ? 2.0 : 3.5) : ((bookMapStrongMatch && flowAlignedEdge) ? 80 : 140);
+    // 3. Volume financeiro: não bloquear por leitura parcial de OCR (< 100k) em horário normal de pregão/Replay
+    // 4. Espaço livre mínimo até a próxima resistência/suporte (alinhado com MarketLocationIntelligence: 2.0 pts WDO / 80 pts WIN)
+    const minRoomPts = isWdo ? 2.0 : 80;
     const distToRes = (barriers && Number(barriers.nearestResistance) > 0) ? (Number(barriers.nearestResistance) - price) : null;
     const distToSup = (barriers && Number(barriers.nearestSupport) > 0) ? (price - Number(barriers.nearestSupport)) : null;
     if (candidateSide === 'BUY' && distToRes !== null && distToRes >= 0 && distToRes < minRoomPts) {
