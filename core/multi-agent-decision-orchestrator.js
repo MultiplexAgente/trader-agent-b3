@@ -160,6 +160,8 @@ class MultiAgentDecisionOrchestrator {
     indicators = {},
     orderflow = {},
     book = null,
+    domStructure = null,
+    stopAtrLevel = 0,
     structuralLow = null,
     structuralHigh = null,
     barriers = {},
@@ -272,6 +274,33 @@ class MultiAgentDecisionOrchestrator {
       else if (debate.bearScore >= debate.bullScore + 15) debate.candidateSide = 'SELL';
     }
 
+    // 4.1 SuperDOM L1-L10 (Desequilíbrio de book + paredes de liquidez) + Stop ATR A
+    if (domStructure && Number(domStructure.weightedImbalancePct) > 0) {
+      const imb = Number(domStructure.weightedImbalancePct);
+      if (imb >= 58) {
+        debate.bullScore += 14;
+        debate.bullArgs.push(`SuperDOM L1-L10 comprador (${imb}% | Bid L1-L3=${domStructure.bidL1L3Total} vs Ask=${domStructure.askL1L3Total})`);
+      } else if (imb <= 42) {
+        debate.bearScore += 14;
+        debate.bearArgs.push(`SuperDOM L1-L10 vendedor (${imb}% | Ask L1-L3=${domStructure.askL1L3Total} vs Bid=${domStructure.bidL1L3Total})`);
+      }
+    }
+    if (Number(stopAtrLevel) > 0 && price > 0) {
+      if (price > Number(stopAtrLevel)) {
+        debate.bullScore += 10;
+        debate.bullArgs.push(`Preço acima do Stop ATR (${stopAtrLevel}) — estrutura compradora ativa`);
+      } else if (price < Number(stopAtrLevel)) {
+        debate.bearScore += 10;
+        debate.bearArgs.push(`Preço abaixo do Stop ATR (${stopAtrLevel}) — estrutura vendedora ativa`);
+      }
+    }
+    if ((domStructure && Number(domStructure.weightedImbalancePct) > 0) || Number(stopAtrLevel) > 0) {
+      const totalDom = Math.max(1, debate.bullScore + debate.bearScore);
+      debate.probabilityPct = Math.min(92, Math.max(50, Math.round((Math.max(debate.bullScore, debate.bearScore) / totalDom) * 100)));
+      if (debate.bullScore >= debate.bearScore + 15) debate.candidateSide = 'BUY';
+      else if (debate.bearScore >= debate.bullScore + 15) debate.candidateSide = 'SELL';
+    }
+
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
     let timingRes = this.timingAI.evaluate({
       ativo,
@@ -343,6 +372,22 @@ class MultiAgentDecisionOrchestrator {
           timingClass: 'TR_PONTOS_DECISAO_BLOQUEIO_SELL',
           setupType: timingRes.setupType || 'NONE',
           reason: dpEval.blockSellReason
+        };
+      }
+
+      if (timingRes.action === 'BUY' && domStructure && domStructure.strongestAskLevel && Number(domStructure.strongestAskLevel.qty) >= 600 && Number(domStructure.strongestAskLevel.distPts) > 0 && Number(domStructure.strongestAskLevel.distPts) < (ativo === 'WDO' ? 2.0 : 80)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'SUPERDOM_PAREDE_VENDA_PROXIMA',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `SuperDOM L1-L10: compra bloqueada diante de parede vendedora (${domStructure.strongestAskLevel.qty} lotes em ${domStructure.strongestAskLevel.price}, a ${domStructure.strongestAskLevel.distPts} pts).`
+        };
+      } else if (timingRes.action === 'SELL' && domStructure && domStructure.strongestBidLevel && Number(domStructure.strongestBidLevel.qty) >= 600 && Number(domStructure.strongestBidLevel.distPts) > 0 && Number(domStructure.strongestBidLevel.distPts) < (ativo === 'WDO' ? 2.0 : 80)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'SUPERDOM_PAREDE_COMPRA_PROXIMA',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `SuperDOM L1-L10: venda bloqueada diante de parede compradora (${domStructure.strongestBidLevel.qty} lotes em ${domStructure.strongestBidLevel.price}, a ${domStructure.strongestBidLevel.distPts} pts).`
         };
       }
 

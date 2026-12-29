@@ -1252,13 +1252,17 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $ema200Match = [regex]::Match($legendText, "(?im)M.{1,3}dia\s*M.{1,3}ve[li1][^\n]{0,12}[\[\(1I]?200[\]1Il\|)]?\s+([0-9]\.[0-9]{3},[0-9]{1,2}|[12]?[0-9]{2}\.[0-9]{3}|[0-9]{4},[0-9]{1,2})")
     if ($ema200Match.Success) { $ema200Val = Parse-BrPoints $ema200Match.Groups[1].Value }
 
-    $atrUpper = 0.0; $atrLower = 0.0
+    $atrUpper = 0.0; $atrLower = 0.0; $stopAtrVal = 0.0
     $frassonMatch = [regex]::Match($legendText, "(?im)(?:[FE]rasson\s*)?(?:AT\s*R|ATR)[^\d\n]{0,12}($pxPat)\s+($pxPat)")
     if ($frassonMatch.Success) {
         $v1 = Parse-BrPoints $frassonMatch.Groups[1].Value
         $v2 = Parse-BrPoints $frassonMatch.Groups[2].Value
         $atrUpper = [Math]::Max($v1, $v2)
         $atrLower = [Math]::Min($v1, $v2)
+    }
+    $stopAtrMatch = [regex]::Match($legendText, "(?im)Stop\s+ATR[^\r\n]{0,25}($pxPat)")
+    if ($stopAtrMatch.Success) {
+        $stopAtrVal = Parse-BrPoints $stopAtrMatch.Groups[1].Value
     }
 
     $adxVal = $null; $diPlusVal = $null; $diMinusVal = $null
@@ -1720,6 +1724,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             ema200 = $ema200Val
             atrUpper = $atrUpper
             atrLower = $atrLower
+            stopAtrLevel = $stopAtrVal
             adx = $adxVal
             diPlus = $diPlusVal
             diMinus = $diMinusVal

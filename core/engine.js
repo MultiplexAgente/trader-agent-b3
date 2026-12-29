@@ -1132,7 +1132,9 @@ class TradingEngine extends EventEmitter {
               upperWickPts: (liveCandleObj.high && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, liveCandleObj.high - Math.max(liveCandleObj.close, liveCandleObj.open)) : 0,
               lowerWickPts: (liveCandleObj.low && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, Math.min(liveCandleObj.close, liveCandleObj.open) - liveCandleObj.low) : 0
             },
-            book: null,
+            book: (piLive.orderFlow && piLive.orderFlow.domAvailable) ? piLive.orderFlow : null,
+            domStructure: piLive.domStructure || null,
+            stopAtrLevel: Number(piLive.stopAtrLevel || 0),
             structuralLow: (Number(liveCandleObj.low) > 0 && Math.abs(this.currentPrice - Number(liveCandleObj.low)) <= Math.max(this.ativo === 'WDO' ? 8 : 250, atrEst * 2.5)) ? Number(liveCandleObj.low) : null,
             structuralHigh: (Number(liveCandleObj.high) > 0 && Math.abs(Number(liveCandleObj.high) - this.currentPrice) <= Math.max(this.ativo === 'WDO' ? 8 : 250, atrEst * 2.5)) ? Number(liveCandleObj.high) : null,
             barriers: {
@@ -1198,6 +1200,12 @@ class TradingEngine extends EventEmitter {
           const dpTag = (quantEval.decisionPoints && quantEval.decisionPoints.available)
             ? ` | TR_PD(Max=${quantEval.decisionPoints.priorHigh}|Min=${quantEval.decisionPoints.priorLow}${quantEval.decisionPoints.priorSettlement > 0 ? '|Aj=' + quantEval.decisionPoints.priorSettlement : ''}|${quantEval.decisionPoints.behavior})`
             : '';
+          const domTag = (piLive.domStructure && piLive.domStructure.weightedImbalancePct > 0)
+            ? ` | DOM_L10(Imb=${piLive.domStructure.weightedImbalancePct}%|Bid=${piLive.domStructure.bidL1L3Total}|Ask=${piLive.domStructure.askL1L3Total})`
+            : '';
+          const stopAtrTag = (Number(piLive.stopAtrLevel || 0) > 0)
+            ? ` | StopATR=${Number(piLive.stopAtrLevel).toFixed(2)}`
+            : '';
           const blockExtra = outsidePrimeHours
             ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
             : (samePriceTrap
@@ -1205,7 +1213,7 @@ class TradingEngine extends EventEmitter {
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
                     ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
