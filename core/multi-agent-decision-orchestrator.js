@@ -393,29 +393,8 @@ class MultiAgentDecisionOrchestrator {
         };
       }
 
-      const minRoomPts = ativo === 'WDO' ? 2.5 : 100;
-      const zoneSig = (zoneReport && zoneReport.signal) || 'NONE';
-      if (timingRes.action === 'BUY' && zoneReport && zoneReport.nearestResistance && zoneSig !== 'ROMPIMENTO_FORCA_BUY') {
-        const roomUp = Number((zoneReport.nearestResistance.level - price).toFixed(2));
-        if (roomUp > 0 && roomUp < minRoomPts) {
-          timingRes = {
-            action: 'WAIT',
-            timingClass: 'SEM_ESPACO_ATE_RESISTENCIA',
-            setupType: timingRes.setupType || 'NONE',
-            reason: `Compra bloqueada sem espaço livre: resistência em ${zoneReport.nearestResistance.level} a apenas ${roomUp.toFixed(2)} pts (mínimo ${minRoomPts} pts).`
-          };
-        }
-      } else if (timingRes.action === 'SELL' && zoneReport && zoneReport.nearestSupport && zoneSig !== 'ROMPIMENTO_FORCA_SELL') {
-        const roomDown = Number((price - zoneReport.nearestSupport.level).toFixed(2));
-        if (roomDown > 0 && roomDown < minRoomPts) {
-          timingRes = {
-            action: 'WAIT',
-            timingClass: 'SEM_ESPACO_ATE_SUPORTE',
-            setupType: timingRes.setupType || 'NONE',
-            reason: `Venda bloqueada sem espaço livre: suporte em ${zoneReport.nearestSupport.level} a apenas ${roomDown.toFixed(2)} pts (mínimo ${minRoomPts} pts).`
-          };
-        }
-      }
+      // Espaço livre até barreiras (S/R, TR-PD, VAH/VAL, SuperDOM) é arbitrado de forma unificada
+      // pelo MarketLocationIntelligence logo abaixo (mínimo 2.0 pts WDO / 80 pts WIN, sem duplicação).
     }
 
     if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && orderflow && Number.isFinite(Number(orderflow.aggressionBuyPct)) && Number(orderflow.aggressionBuyPct) !== 50) {
