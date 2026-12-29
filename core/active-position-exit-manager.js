@@ -73,29 +73,35 @@ class ActivePositionExitManager {
     if (lostBothEmas) againstSignals.push(`perdeu EMA9 (${ema9}) e EMA21 (${ema21})`);
 
     // =========================================================================
-    // 1. SMART_PROFIT_LOCK — PROTEGE +3.0 A +4.0+ PTS SEM DEIXAR VOLTAR A +1.5!
+    // 1. STOP GAIN MÓVEL (TRAILING GAIN) — PROTEGE +2.5 / +3.0 / +4.0+ PTS!
     // =========================================================================
     const tierHighPts = isWdo ? 4.0 : 160;
     const tierMidPts = isWdo ? 3.0 : 120;
-    const lockFloorPts = isWdo ? 2.0 : 80;
+    const tierEarlyPts = isWdo ? 2.5 : 100;
+    const lockFloorPts = isWdo ? 1.5 : 60;
     const gbTight = isWdo ? 0.5 : 25;
     const gbMid = isWdo ? 0.75 : 35;
 
+    // Degrau 3 (>= +4.0 pts WDO / +160 WIN): Trailing apertado de 0.5 pt (sobe junto com o MFE!)
     if (mfePts >= tierHighPts && curPts >= lockFloorPts) {
-      if (givebackPts >= gbTight || bmAgainstMod || pmAgainstMod) {
+      const trailingFloor = Number((mfePts - gbTight).toFixed(2));
+      if (curPts <= trailingFloor || givebackPts >= gbTight || bmAgainstMod || pmAgainstMod) {
         return {
           action: 'EXIT',
           exitType: 'SMART_PROFIT_LOCK_4PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `SMART_PROFIT_LOCK: atingiu pico +${mfePts.toFixed(1)} pts e perdeu força (atual +${curPts.toFixed(1)} pts, devolução ${givebackPts.toFixed(1)} pts) — realizando lucro no bolso antes de voltar!`
+          trailingFloor,
+          reason: `STOP_GAIN_MOVEL (+4+): pico +${mfePts.toFixed(1)} pts | piso móvel +${trailingFloor.toFixed(1)} pts | atual +${curPts.toFixed(1)} pts — zerando com lucro no bolso!`
         };
       }
     }
 
+    // Degrau 2 (>= +3.0 pts WDO / +120 WIN): Trailing de 0.75 pt ou fluxo contra (não deixa voltar p/ +1.5!)
     if (mfePts >= tierMidPts && curPts >= lockFloorPts) {
-      const stalling = (givebackPts >= gbMid) || (bmAgainstMod && pmAgainstMod) || bmAgainstStrong || pmAgainstStrong;
+      const trailingFloor = Number((mfePts - gbMid).toFixed(2));
+      const stalling = (curPts <= trailingFloor) || (givebackPts >= gbMid) || (bmAgainstMod && pmAgainstMod) || bmAgainstStrong || pmAgainstStrong;
       if (stalling) {
         return {
           action: 'EXIT',
@@ -103,18 +109,47 @@ class ActivePositionExitManager {
           curPts,
           mfePts,
           givebackPts,
-          reason: `SMART_PROFIT_LOCK: pagou +${mfePts.toFixed(1)} pts e mostrou exaustão/fluxo contra (atual +${curPts.toFixed(1)} pts) — garantindo lucro sem deixar voltar para +1.5 pt!`
+          trailingFloor,
+          reason: `STOP_GAIN_MOVEL (+3+): pagou +${mfePts.toFixed(1)} pts e perdeu força (atual +${curPts.toFixed(1)} pts) — realizando antes de voltar para +1.5 pt!`
+        };
+      }
+    }
+
+    // Degrau 1 (>= +2.5 pts WDO / +100 WIN): se fluxo virar FORTE contra + devolução >= 0.5 pt, garante +2.0 pts!
+    if (mfePts >= tierEarlyPts && curPts >= lockFloorPts) {
+      const strongReversal = (bmAgainstStrong || pmAgainstStrong || lostBothEmas) && givebackPts >= gbTight;
+      if (strongReversal) {
+        return {
+          action: 'EXIT',
+          exitType: 'SMART_PROFIT_LOCK_2_5PTS',
+          curPts,
+          mfePts,
+          givebackPts,
+          reason: `STOP_GAIN_MOVEL (+2.5): pagou +${mfePts.toFixed(1)} pts mas fluxo virou forte contra (${againstSignals.join(' + ')}) — travando +${curPts.toFixed(1)} pts!`
         };
       }
     }
 
     // =========================================================================
-    // 2. EARLY_LOSS_CUT — CORTA LOSS CEDO (-2.0 A -3.0 PTS) QUANDO ERROU!
+    // 2. STOP LOSS ANTECIPADO (EARLY_LOSS_CUT) — SAI ANTES DO STOP DE -5.0 PTS!
     // =========================================================================
     // Aguarda 20s após a entrada para não sair por ruído instantâneo de spread
     if (elapsedSec >= 20) {
       const cutSoftPts = isWdo ? -2.0 : -80;
       const cutHardPts = isWdo ? -3.0 : -120;
+      const cutMaxGuardPts = isWdo ? -3.5 : -140;
+
+      // Proteção dura antecipada em -3.5 pts (nunca deixa sangrar até -5.0 pts!)
+      if (elapsedSec >= 25 && curPts <= cutMaxGuardPts) {
+        return {
+          action: 'EXIT',
+          exitType: 'EARLY_LOSS_CUT_GUARD',
+          curPts,
+          mfePts,
+          givebackPts,
+          reason: `STOP_LOSS_ANTECIPADO: operação atingiu ${curPts.toFixed(1)} pts — encerrando antes do stop cheio de -5.0 pts!`
+        };
+      }
 
       // Corte em -3.0 pts com qualquer 1 sinal claro contra (salva 2.0 pts vs stop de -5.0!)
       if (curPts <= cutHardPts && (againstSignals.length >= 1 || bmAgainstMod || pmAgainstMod)) {
