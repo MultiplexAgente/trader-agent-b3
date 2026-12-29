@@ -235,7 +235,8 @@ class MultiAgentDecisionOrchestrator {
       bookMapFlow,
       barriers: mergedBarriers,
       zoneReport,
-      mlPrediction
+      mlPrediction,
+      patternRes
     });
 
     if (patternEdge && patternEdge.paused && patternRes.side === timingRes.action) {

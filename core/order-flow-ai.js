@@ -96,7 +96,7 @@ class InstitutionalFlowAI {
  * Entry Timing AI — distingue entrada antecipada, atrasada, baixa liquidez, confirmada ou sem vantagem (WAIT)
  */
 class EntryTimingAI {
-  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null, barriers = null, zoneReport = null, mlPrediction = null }) {
+  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null, barriers = null, zoneReport = null, mlPrediction = null, patternRes = null }) {
     if (candidateSide !== 'BUY' && candidateSide !== 'SELL') {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: 'Sem direção candidata — WAIT de primeira classe.' };
     }
@@ -104,25 +104,38 @@ class EntryTimingAI {
     const safeAtr = Math.max(isWdo ? 2 : 60, Number(atr || (isWdo ? 4 : 120)));
     const distEma9 = ema9 > 0 ? Math.abs(price - ema9) : 0;
     const colorMatches = (candidateSide === 'BUY' && candleColor === 'GREEN') || (candidateSide === 'SELL' && candleColor === 'RED');
+    const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
     const bookMapStrongMatch = Boolean(bookMapFlow && bookMapFlow.available && (
-      (candidateSide === 'BUY' && bookMapFlow.direction === 'BULLISH' && Number(bookMapFlow.directionalScore || 0) >= 20) ||
-      (candidateSide === 'SELL' && bookMapFlow.direction === 'BEARISH' && Number(bookMapFlow.directionalScore || 0) <= -20)
+      (candidateSide === 'BUY' && bmScore >= 20) ||
+      (candidateSide === 'SELL' && bmScore <= -20)
     ));
+    // Qualquer Mapa de Fluxo contrário (>= 10 pts contra) já veta a entrada (ex.: nunca comprar com MapaFluxo=-17.7!)
     const bookMapOpposes = Boolean(bookMapFlow && bookMapFlow.available && (
-      (candidateSide === 'BUY' && bookMapFlow.direction === 'BEARISH' && Math.abs(bookMapFlow.directionalScore || 0) >= 15) ||
-      (candidateSide === 'SELL' && bookMapFlow.direction === 'BULLISH' && Math.abs(bookMapFlow.directionalScore || 0) >= 15)
+      (candidateSide === 'BUY' && bmScore <= -10) ||
+      (candidateSide === 'SELL' && bmScore >= 10)
     ));
 
-    // Exceção Institucional de Borda de Canal (Toca e Volta em Suporte/Resistência forte com ML + Fluxo + Mapa de Fluxo não contrário)
+    // 0. VETO ABSOLUTO DE PADRÃO PRICE ACTION CONTRÁRIO (nunca vender em Pin Bar/Trap de compra nem comprar em pivô de baixa!)
+    if (patternRes && patternRes.pattern && patternRes.pattern !== 'NONE') {
+      if ((candidateSide === 'SELL' && patternRes.side === 'BUY') || (candidateSide === 'BUY' && patternRes.side === 'SELL')) {
+        return {
+          action: 'WAIT',
+          timingClass: 'PADRAO_PRICE_ACTION_CONTRARIO',
+          reason: `Entrada ${candidateSide} vetada: padrão Price Action formado é contrário (${patternRes.pattern}).`
+        };
+      }
+    }
+
+    // Exceção Institucional de Borda de Canal (Toca e Volta em Suporte/Resistência forte com ML + Fluxo + Mapa de Fluxo favorável)
     const bP = Number((mlPrediction && mlPrediction.buyProb) || 0);
     const sP = Number((mlPrediction && mlPrediction.sellProb) || 0);
     const mlAlignedEdge = Boolean(mlPrediction && mlPrediction.available && (
-      (candidateSide === 'BUY' && bP >= 50 && bP > sP) ||
-      (candidateSide === 'SELL' && sP >= 50 && sP > bP)
+      (candidateSide === 'BUY' && bP >= 55 && bP > sP + 10) ||
+      (candidateSide === 'SELL' && sP >= 55 && sP > bP + 10)
     ));
     const mlHighConviction = Boolean(mlPrediction && mlPrediction.available && (
-      (candidateSide === 'BUY' && bP >= 72 && (bP - sP) >= 35) ||
-      (candidateSide === 'SELL' && sP >= 72 && (sP - bP) >= 35)
+      (candidateSide === 'BUY' && bP >= 75 && (bP - sP) >= 40) ||
+      (candidateSide === 'SELL' && sP >= 75 && (sP - bP) >= 40)
     ));
     const flowAlignedEdge = Boolean(flowReport && (
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
@@ -132,8 +145,15 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && zoneReport.zoneSignal === 'SUPORTE_TOCA_E_VOLTA_BUY') ||
       (candidateSide === 'SELL' && zoneReport.zoneSignal === 'RESISTENCIA_TOCA_E_VOLTA_SELL')
     ));
-    const isInstitutionalRangeBounce = (zoneEdgeBounce && flowAlignedEdge && mlAlignedEdge && !bookMapOpposes)
-      || (mlHighConviction && (flowAlignedEdge || bookMapStrongMatch) && !bookMapOpposes);
+    // Proteção anti "faca caindo": não comprar em AUSENCIA_OPORTUNIDADE > 5 pts abaixo da VWAP sem reversão de EMA9 >= EMA21 e MapaFluxo positivo
+    const fallingKnifeTrap = vwap > 0 && (
+      (candidateSide === 'BUY' && price < vwap - (isWdo ? 5 : 200) && !(ema9 > 0 && ema21 > 0 && ema9 >= ema21 && bmScore >= 10)) ||
+      (candidateSide === 'SELL' && price > vwap + (isWdo ? 5 : 200) && !(ema9 > 0 && ema21 > 0 && ema9 <= ema21 && bmScore <= -10))
+    );
+    const isInstitutionalRangeBounce = !fallingKnifeTrap && !bookMapOpposes && (
+      (zoneEdgeBounce && flowAlignedEdge && mlAlignedEdge) ||
+      (mlHighConviction && flowAlignedEdge && bookMapStrongMatch)
+    );
 
     // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo 100% alinhados
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
