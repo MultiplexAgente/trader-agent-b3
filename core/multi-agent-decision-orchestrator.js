@@ -308,6 +308,54 @@ class MultiAgentDecisionOrchestrator {
       };
     }
 
+    // VETO DE ESPAÇO LIVRE (ROOM TO RUN) E POWERMETER CONTRA:
+    // Impede entradas coladas a < 2.5 pts (WDO) / < 100 pts (WIN) de uma resistência/suporte contrária
+    // (causa direta dos 3 losses de 29/12) e bloqueia entrada contra o PowerMeter Agressor ao vivo.
+    if (timingRes.action === 'BUY' || timingRes.action === 'SELL') {
+      const minRoomPts = ativo === 'WDO' ? 2.5 : 100;
+      const zoneSig = (zoneReport && zoneReport.signal) || 'NONE';
+      if (timingRes.action === 'BUY' && zoneReport && zoneReport.nearestResistance && zoneSig !== 'ROMPIMENTO_FORCA_BUY') {
+        const roomUp = Number((zoneReport.nearestResistance.level - price).toFixed(2));
+        if (roomUp > 0 && roomUp < minRoomPts) {
+          timingRes = {
+            action: 'WAIT',
+            timingClass: 'SEM_ESPACO_ATE_RESISTENCIA',
+            setupType: timingRes.setupType || 'NONE',
+            reason: `Compra bloqueada sem espaço livre: resistência em ${zoneReport.nearestResistance.level} a apenas ${roomUp.toFixed(2)} pts (mínimo ${minRoomPts} pts).`
+          };
+        }
+      } else if (timingRes.action === 'SELL' && zoneReport && zoneReport.nearestSupport && zoneSig !== 'ROMPIMENTO_FORCA_SELL') {
+        const roomDown = Number((price - zoneReport.nearestSupport.level).toFixed(2));
+        if (roomDown > 0 && roomDown < minRoomPts) {
+          timingRes = {
+            action: 'WAIT',
+            timingClass: 'SEM_ESPACO_ATE_SUPORTE',
+            setupType: timingRes.setupType || 'NONE',
+            reason: `Venda bloqueada sem espaço livre: suporte em ${zoneReport.nearestSupport.level} a apenas ${roomDown.toFixed(2)} pts (mínimo ${minRoomPts} pts).`
+          };
+        }
+      }
+    }
+
+    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && orderflow && Number.isFinite(Number(orderflow.aggressionBuyPct)) && Number(orderflow.aggressionBuyPct) !== 50) {
+      const aggrNow = Number(orderflow.aggressionBuyPct);
+      if (timingRes.action === 'BUY' && aggrNow < 50) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'POWERMETER_CONTRA_BUY',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Compra bloqueada: PowerMeter Agressor WDO está vendedor (${aggrNow}% < 50%).`
+        };
+      } else if (timingRes.action === 'SELL' && aggrNow > 50) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'POWERMETER_CONTRA_SELL',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Venda bloqueada: PowerMeter Agressor WDO está comprador (${aggrNow}% > 50%).`
+        };
+      }
+    }
+
     // VETO DE AUTORIDADE DO MACHINE LEARNING (LightGBM + XGBoost + CatBoost):
     // Em tendências limpas com fluxo institucional alinhado e sem oposição do Mapa de Fluxo, o ML não veta continuação de tendência por mean-reversion;
     // em todos os demais casos (lateralidade, reversão, contra-tendência), o veto do ML continua absoluto!
