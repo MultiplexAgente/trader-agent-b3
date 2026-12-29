@@ -69,7 +69,7 @@ public class ProfitPersistentReader {
                         bool isBlackInk = false;
                         if (r < 95 && g < 95 && b < 95) {
                             isBlackInk = true;
-                        } else if (r > 205 && g > 205 && b > 205) {
+                        } else if (r > 185 && g > 185 && b > 185) {
                             int coloredDirs = 0;
                             for (int dy = -18; dy <= -6; dy += 6) {
                                 int ny = y + dy;
@@ -1270,24 +1270,33 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
 
     # TR - Pontos de Decisao (ordem ProfitPro: Abertura, Maxima, Minima, Fechamento, Ajuste)
     $dpObj = @{ available = $false; priorOpen = 0.0; priorHigh = 0.0; priorLow = 0.0; priorClose = 0.0; priorSettlement = 0.0 }
-    $dpLineMatch = [regex]::Match($legendText, "(?im)(?:TR\s*[-–]?\s*)?Pont\S+\s+d\S+[^\d\r\n]{0,20}([^\r\n]+)")
-    if ($dpLineMatch.Success) {
-        $dpNums = [regex]::Matches($dpLineMatch.Groups[1].Value, $pxPat)
-        if ($dpNums.Count -ge 4) {
-            $p0 = Parse-BrPoints $dpNums[0].Value
-            $p1 = Parse-BrPoints $dpNums[1].Value
-            $p2 = Parse-BrPoints $dpNums[2].Value
-            $p3 = Parse-BrPoints $dpNums[3].Value
-            $p4 = if ($dpNums.Count -ge 5) { Parse-BrPoints $dpNums[4].Value } else { 0.0 }
-            if ($p1 -gt 0 -and $p2 -gt 0) {
-                $dpObj = @{
-                    available = $true
-                    priorOpen = $p0
-                    priorHigh = [Math]::Max($p1, $p2)
-                    priorLow = [Math]::Min($p1, $p2)
-                    priorClose = $p3
-                    priorSettlement = $p4
-                }
+    $dpBlockMatch = [regex]::Match($legendText, "(?is)(?:TR\s*[-–]?\s*)?Pont\S+\s+d\S+([\s\S]{0,140})")
+    if ($dpBlockMatch.Success) {
+        $dpChunk = [regex]::Split($dpBlockMatch.Groups[1].Value, "(?i)\b(?:stop\s+ATR|IFR|RSI|Cumulative|Volume|ADX|DI\+|M.{1,3}dia)\b")[0]
+        $dpNums = [regex]::Matches($dpChunk, $pxPat)
+        $dpVals = @()
+        foreach ($m in $dpNums) {
+            $v = Parse-BrPoints $m.Value
+            if ($v -gt 0 -and -not ($dpVals -contains $v)) { $dpVals += $v }
+        }
+        if ($dpVals.Count -ge 5) {
+            $dpObj = @{
+                available = $true
+                priorOpen = $dpVals[0]
+                priorHigh = [Math]::Max($dpVals[1], $dpVals[2])
+                priorLow = [Math]::Min($dpVals[1], $dpVals[2])
+                priorClose = $dpVals[3]
+                priorSettlement = $dpVals[4]
+            }
+        } elseif ($dpVals.Count -ge 3) {
+            $sortedDp = @($dpVals | Sort-Object)
+            $dpObj = @{
+                available = $true
+                priorOpen = $dpVals[0]
+                priorHigh = $sortedDp[$sortedDp.Count - 1]
+                priorLow = $sortedDp[0]
+                priorClose = if ($dpVals.Count -ge 4) { $dpVals[2] } else { $dpVals[0] }
+                priorSettlement = $dpVals[$dpVals.Count - 1]
             }
         }
     }
