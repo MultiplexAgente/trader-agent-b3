@@ -178,8 +178,8 @@ class EntryTimingAI {
     if (volume > 0 && volume < 100000) {
       return { action: 'WAIT', timingClass: 'BAIXA_LIQUIDEZ', reason: 'Volume financeiro abaixo do mínimo de liquidez.' };
     }
-    // 4. Espaço livre mínimo até a próxima resistência/suporte real (evita arriscar 6 pts para ganhar apenas 2 pts!)
-    const minRoomPts = isWdo ? 3.5 : 140;
+    // 4. Espaço livre mínimo até a próxima resistência/suporte (3.5 pts padrão; 2.0 pts quando Mapa de Fluxo forte >= +-20 e Fluxo confirmam rompimento)
+    const minRoomPts = isWdo ? ((bookMapStrongMatch && flowAlignedEdge) ? 2.0 : 3.5) : ((bookMapStrongMatch && flowAlignedEdge) ? 80 : 140);
     const distToRes = (barriers && Number(barriers.nearestResistance) > 0) ? (Number(barriers.nearestResistance) - price) : null;
     const distToSup = (barriers && Number(barriers.nearestSupport) > 0) ? (price - Number(barriers.nearestSupport)) : null;
     if (candidateSide === 'BUY' && distToRes !== null && distToRes >= 0 && distToRes < minRoomPts) {
