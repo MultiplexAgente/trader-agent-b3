@@ -841,9 +841,12 @@ class TradingEngine extends EventEmitter {
         const deltaRef = dHist.length >= 4 ? dHist[Math.max(0, dHist.length - 5)].val : (dHist.length >= 2 ? dHist[0].val : realCumDelta);
         const recentDeltaChange = Number((realCumDelta - deltaRef).toFixed(0));
         const deltaDerivedAggr = recentDeltaChange >= 150 ? 62 : (recentDeltaChange <= -150 ? 38 : 50);
-        const realAggression = (Number(piLive.powerMeterBuyPct) > 0)
-          ? Number(piLive.powerMeterBuyPct)
-          : deltaDerivedAggr;
+        const pmPixelAggr = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
+          ? Number(piLive.powerMeterPixel.aggrBuyPct)
+          : 0;
+        const realAggression = pmPixelAggr > 0
+          ? pmPixelAggr
+          : (Number(piLive.powerMeterBuyPct) > 0 ? Number(piLive.powerMeterBuyPct) : deltaDerivedAggr);
         this.cumulativeDelta = realCumDelta;
         this.aggressionRatio = realAggression;
         const liveCandleObj = (liveSnap && ((liveSnap.marketData && liveSnap.marketData.candle) || liveSnap.candle || liveSnap.candleData)) || {};
@@ -1030,6 +1033,7 @@ class TradingEngine extends EventEmitter {
             bookMapFlow: piLive.bookMapFlow || null,
             candles: liveCandles,
             mlPrediction,
+            peerPowerMeter: piLive.peerPowerMeterPixel || null,
             persist: true
           });
 
@@ -1053,6 +1057,12 @@ class TradingEngine extends EventEmitter {
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
             : '';
+          const pmTag = (piLive.powerMeterPixel && piLive.powerMeterPixel.available)
+            ? ` | PM_${this.ativo}(Aggr=${piLive.powerMeterPixel.aggrBuyPct || '--'}%|Of=${piLive.powerMeterPixel.offersBuyPct || '--'}%)`
+            : '';
+          const peerTag = (piLive.peerPowerMeterPixel && piLive.peerPowerMeterPixel.available)
+            ? ` | PM_${this.ativo === 'WDO' ? 'WIN' : 'WDO'}_INV(Aggr=${piLive.peerPowerMeterPixel.aggrBuyPct || '--'}%)`
+            : '';
           const patName = (quantEval.pattern && quantEval.pattern.pattern) || 'NONE';
           const patEdge = quantEval.patternEdge || {};
           const patTag = patName !== 'NONE'
@@ -1071,7 +1081,7 @@ class TradingEngine extends EventEmitter {
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
                     ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${bmTag}${patTag}${mlTag}${zoneTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${patTag}${mlTag}${zoneTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};

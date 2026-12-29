@@ -662,19 +662,44 @@ public class ProfitPersistentReader {
                 System.IO.File.Delete(ttPath);
             }
 
-            // 5. TPowerMetersForm (Todos os medidores de Agressao e Pressao inferiores)
+            // 5. TPowerMetersForm (Todos os medidores de Agressao e Pressao inferiores — leitura exata por largura de barra em pixels!)
             string pmPath = System.IO.Path.Combine(outDir, "pw_power_2x.png");
             string pmLeftPath = System.IO.Path.Combine(outDir, "pw_power_left_3x.png");
             string pmRightPath = System.IO.Path.Combine(outDir, "pw_power_right_3x.png");
             foreach (string oldP in new string[] { pmPath, pmLeftPath, pmRightPath }) {
                 if (System.IO.File.Exists(oldP)) System.IO.File.Delete(oldP);
             }
+            Func<Bitmap, Dictionary<string, object>> measurePm = (Bitmap srcBmp) => {
+                var m = new Dictionary<string, object>();
+                int w = srcBmp.Width; int h = srcBmp.Height;
+                if (w < 60 || h < 50) return m;
+                int x1 = Math.Max(4, (int)(w * 0.02));
+                int x2 = Math.Min(w - 4, (int)(w * 0.98));
+                int yQty = Math.Min(h - 2, (int)(h * 0.36));
+                int yOf  = Math.Min(h - 2, (int)(h * 0.60));
+                int yAg  = Math.Min(h - 2, (int)(h * 0.85));
+                int qB = 0, qS = 0, oB = 0, oS = 0, aB = 0, aS = 0;
+                for (int x = x1; x < x2; x++) {
+                    Color cq = srcBmp.GetPixel(x, yQty);
+                    if (cq.B > cq.R + 20 && cq.B >= 80) qB++; else if (cq.R > cq.B + 20 && cq.R >= 80) qS++;
+                    Color co = srcBmp.GetPixel(x, yOf);
+                    if (co.B > co.R + 20 && co.B >= 80) oB++; else if (co.R > co.B + 20 && co.R >= 80) oS++;
+                    Color ca = srcBmp.GetPixel(x, yAg);
+                    if (ca.G > ca.R + 20 && ca.G >= 80) aB++; else if (ca.R > ca.G + 20 && ca.R >= 80) aS++;
+                }
+                if (qB + qS > 30) { m["qtyBuyPct"] = (int)Math.Round(100.0 * qB / (qB + qS)); m["qtySellPct"] = 100 - (int)m["qtyBuyPct"]; }
+                if (oB + oS > 30) { m["offersBuyPct"] = (int)Math.Round(100.0 * oB / (oB + oS)); m["offersSellPct"] = 100 - (int)m["offersBuyPct"]; }
+                if (aB + aS > 30) { m["aggrBuyPct"] = (int)Math.Round(100.0 * aB / (aB + aS)); m["aggrSellPct"] = 100 - (int)m["aggrBuyPct"]; }
+                m["available"] = (m.Count > 0);
+                return m;
+            };
             var leftBarColors = new List<string>();
             for (int pi = 0; pi < powerList.Count; pi++) {
                 IntPtr pHwnd = powerList[pi].Item2;
                 string pTitle = powerList[pi].Item3 ?? "";
                 using (Bitmap pmSrc = CaptureWindowBitmap(pHwnd)) {
                     if (pmSrc == null) continue;
+                    if (pi == 0) info["powerMeterPixel"] = measurePm(pmSrc);
                     int pw = pmSrc.Width;
                     int ph = pmSrc.Height;
                     bool isRight = (pi > 0);
@@ -718,6 +743,7 @@ public class ProfitPersistentReader {
             for (int pi = 0; pi < peerPowerList.Count && pi < 2; pi++) {
                 using (Bitmap pmSrc = CaptureWindowBitmap(peerPowerList[pi].Item2)) {
                     if (pmSrc == null) continue;
+                    if (pi == 0) info["peerPowerMeterPixel"] = measurePm(pmSrc);
                     int pw = pmSrc.Width;
                     int ph = pmSrc.Height;
                     if (pw > 40 && ph > 60) {
@@ -1635,6 +1661,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             powerMeterValues = $pmVals
             powerMeters = $powerMetersObj
             peerPowerMeters = $peerPowerMetersObj
+            powerMeterPixel = if ($mdiInfo.ContainsKey("powerMeterPixel")) { $mdiInfo["powerMeterPixel"] } else { @{ available = $false } }
+            peerPowerMeterPixel = if ($mdiInfo.ContainsKey("peerPowerMeterPixel")) { $mdiInfo["peerPowerMeterPixel"] } else { @{ available = $false } }
             bookMapFlow = if ($mdiInfo.ContainsKey("bookMapFlow")) { $mdiInfo["bookMapFlow"] } else { @{ available = $false; direction = "NEUTRAL"; directionalScore = 0 } }
             superDomSummary = $superDomSummaryObj
             orderFlow = @{

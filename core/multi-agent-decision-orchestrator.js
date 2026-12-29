@@ -31,11 +31,26 @@ class MultiAgentDecisionOrchestrator {
     this.zoneEngine = new PriceZonePatternEngine();
   }
 
-  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null }) {
+  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null, peerPowerMeter = null, ativo = 'WDO' }) {
     const bullArgs = [];
     const bearArgs = [];
     let bullScore = 0;
     let bearScore = 0;
+
+    // Correlação Inversa Institucional B3 (WIN x WDO): quando WIN tem Agressor vendedor (<= 45%), reforça COMPRA no WDO (e vice-versa!)
+    if (peerPowerMeter && peerPowerMeter.available && Number(peerPowerMeter.aggrBuyPct) > 0) {
+      const peerAggr = Number(peerPowerMeter.aggrBuyPct);
+      const peerOffers = Number(peerPowerMeter.offersBuyPct || 50);
+      if (peerAggr <= 45) {
+        const pts = (peerAggr <= 42 || peerOffers <= 45) ? 20 : 14;
+        bullScore += pts;
+        bullArgs.push(`Correlação inversa (${ativo === 'WDO' ? 'WIN' : 'WDO'} Agressor=${peerAggr}% Compra / ${100 - peerAggr}% Venda) confirma ALTA.`);
+      } else if (peerAggr >= 55) {
+        const pts = (peerAggr >= 58 || peerOffers >= 55) ? 20 : 14;
+        bearScore += pts;
+        bearArgs.push(`Correlação inversa (${ativo === 'WDO' ? 'WIN' : 'WDO'} Agressor=${peerAggr}% Compra) confirma QUEDA.`);
+      }
+    }
 
     if (mlPrediction && mlPrediction.available) {
       if (mlPrediction.recommendedSide === 'BUY') {
@@ -140,6 +155,7 @@ class MultiAgentDecisionOrchestrator {
     bookMapFlow = null,
     candles = [],
     mlPrediction = null,
+    peerPowerMeter = null,
     persist = true
   }) {
     const oppId = `opp-${ativo}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -216,8 +232,8 @@ class MultiAgentDecisionOrchestrator {
       }
     }
 
-    // 4. Debate Bull vs Bear (Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + ML Ensemble)
-    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction });
+    // 4. Debate Bull vs Bear (Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + ML Ensemble + Correlação Inversa WIN/WDO)
+    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction, peerPowerMeter, ativo });
 
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
     let timingRes = this.timingAI.evaluate({
