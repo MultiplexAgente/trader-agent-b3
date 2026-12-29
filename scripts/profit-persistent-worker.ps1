@@ -492,7 +492,7 @@ public class ProfitPersistentReader {
                         } catch {}
 
                         int ly = Math.Max(0, (int)(contentH * 0.05));
-                        int lw = Math.Min(contentW, (int)(contentW * 0.65));
+                        int lw = Math.Min(contentW, (int)(contentW * 0.76));
                         int lh = Math.Min(contentH - ly, (int)(contentH * 0.90));
                         using (Bitmap leg2x = new Bitmap(lw * 2, lh * 2, PixelFormat.Format32bppArgb)) {
                             using (Graphics gl = Graphics.FromImage(leg2x)) {
@@ -930,12 +930,14 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
     $connectChatLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_connect_chat.png")
     $connectChatText = ($connectChatLines -join "`n").Trim()
     if ($fastConnectMode) {
-        $legBwLines = @(); $legRawLines = @()
+        $legBwLines = @(); $legBwWords = @(); $legRawLines = @()
         $domOcr = @{ lines = @(); words = @() }; $domTopLines = @()
         $vapLines = @(); $ttOcr = @{ lines = @(); words = @() }
         $pmLines = @(); $pmLeftLines = @(); $pmRightLines = @(); $pmPeer0Lines = @(); $pmPeer1Lines = @()
     } else {
-        $legBwLines  = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_bw_2x.png")
+        $legBwOcr    = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_legend_bw_2x.png")
+        $legBwLines  = $legBwOcr.lines
+        $legBwWords  = $legBwOcr.words
         $legRawLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_legend_raw_2x.png")
         $domOcr      = Run-OcrFullOnFile (Join-Path $OutImageDir "pw_dom_2x.png")
         $domTopLines = Run-OcrOnFile (Join-Path $OutImageDir "pw_dom_top_3x.png")
@@ -1268,19 +1270,19 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $diMinusVal = [double]($diMatch.Groups[2].Value -replace ',', '.')
     }
 
-    # TR - Pontos de Decisao (ordem ProfitPro: Abertura, Maxima, Minima, Fechamento, Ajuste)
+    # TR - Pontos de Decisao (extracao geometrica na mesma linha Y, ordem ProfitPro: Abertura, Maxima, Minima, Fechamento, Ajuste)
     $dpObj = @{ available = $false; priorOpen = 0.0; priorHigh = 0.0; priorLow = 0.0; priorClose = 0.0; priorSettlement = 0.0 }
-    $dpAllMatches = [regex]::Matches($legendText, "(?is)(?:TR\s*[-–]?\s*)?Pont\S+\s+d\S+([\s\S]{0,160})")
     $dpVals = @()
-    foreach ($bm in $dpAllMatches) {
-        $dpChunk = [regex]::Split($bm.Groups[1].Value, "(?i)\b(?:stop\s+ATR|IFR|RSI|Cumulative|Volume|ADX|DI\+|M.{1,3}dia)\b")[0]
-        $dpNums = [regex]::Matches($dpChunk, $pxPat)
-        $cand = @()
-        foreach ($m in $dpNums) {
-            $v = Parse-BrPoints $m.Value
-            if ($v -gt 0 -and -not ($cand -contains $v)) { $cand += $v }
+    if ($legBwWords -and $legBwWords.Count -gt 0) {
+        $dpAnchor = $legBwWords | Where-Object { $_.text -match "(?i)^Pont" } | Select-Object -First 1
+        if ($dpAnchor) {
+            $dpRowWords = $legBwWords | Where-Object { [Math]::Abs($_.y - $dpAnchor.y) -le 18 -and $_.x -gt $dpAnchor.x } | Sort-Object x
+            $dpRowStr = (($dpRowWords | ForEach-Object { $_.text }) -join " ") -replace "([0-9])\s*[:;]\s*([0-9]{3})", '$1.$2'
+            foreach ($m in [regex]::Matches($dpRowStr, $pxPat)) {
+                $v = Parse-BrPoints $m.Value
+                if ($v -gt 0) { $dpVals += $v }
+            }
         }
-        if ($cand.Count -gt $dpVals.Count) { $dpVals = $cand }
     }
     if ($dpVals.Count -ge 5) {
         $dpObj = @{
@@ -1298,8 +1300,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
             priorOpen = $dpVals[0]
             priorHigh = $sortedDp[$sortedDp.Count - 1]
             priorLow = $sortedDp[0]
-            priorClose = if ($dpVals.Count -ge 4) { $dpVals[2] } else { $dpVals[0] }
-            priorSettlement = $dpVals[$dpVals.Count - 1]
+            priorClose = if ($dpVals.Count -ge 4) { $dpVals[3] } else { $dpVals[0] }
+            priorSettlement = if ($dpVals.Count -ge 4) { $dpVals[$dpVals.Count - 1] } else { 0.0 }
         }
     }
 
