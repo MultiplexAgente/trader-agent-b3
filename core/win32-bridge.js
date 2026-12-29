@@ -174,6 +174,25 @@ class Win32Bridge {
   }
 
   /**
+   * SAÍDA INTELIGENTE ATIVA NO SIMULADOR (EARLY_LOSS_CUT / SMART_PROFIT_LOCK):
+   * Encerra posição via ALT+Z (Cancelar Ordens + Zerar) EXCLUSIVAMENTE quando SIMULATION está confirmado.
+   */
+  async smartExitPosition(reason = 'Saída Inteligente Ativa', ativo = 'WDO', simulationConfirmed = false) {
+    if (!simulationConfirmed) {
+      return { blocked: true, success: false, reason: 'BLOQUEIO_SIMULADOR_EXCLUSIVO: saída ativa permitida apenas em SIMULATION confirmado.' };
+    }
+    const res = await this.runWorker('click_zerar');
+    this.lastAction = {
+      type: 'SMART_EXIT_SIMULATION',
+      ativo,
+      reason,
+      timestamp: new Date().toISOString(),
+      result: res
+    };
+    return this.lastAction;
+  }
+
+  /**
    * COMANDO DE EMERGÊNCIA: "PARA", "PARE" ou "STOP"
    * Interrompe imediatamente qualquer ação, bloqueia novas ordens e zera posições abertas.
    */

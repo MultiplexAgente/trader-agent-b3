@@ -43,12 +43,14 @@ const intermarketIntelligence = require('./intermarket-intelligence');
 const infrastructureResilience = require('./infrastructure-resilience');
 const marketPerceptionEngine = require('./market-perception-engine');
 const { MultiAgentDecisionOrchestrator } = require('./multi-agent-decision-orchestrator');
+const { ActivePositionExitManager } = require('./active-position-exit-manager');
 const mlInferenceBridge = require('./ml-inference-bridge');
 
 class TradingEngine extends EventEmitter {
   constructor() {
     super();
     this.multiAgentOrchestrator = new MultiAgentDecisionOrchestrator();
+    this.activeExitManager = new ActivePositionExitManager();
     mlInferenceBridge.start();
     this.ativo = 'WDO'; // 'WDO' ou 'WIN'
     this.mode = environmentManager.getEngineMode() || 'SIMULATION'; // 'LIVE', 'REPLAY', 'SIMULATION'
@@ -708,9 +710,48 @@ class TradingEngine extends EventEmitter {
       const pos = riskManager.currentPosition;
       if (!pos) return;
       const curPts = pos.side === 'BUY' ? (this.currentPrice - pos.entryPrice) : (pos.entryPrice - this.currentPrice);
-      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Stop/Gain sob controle exclusivo do operador no ProfitPro.`, 'INFO');
+      const piExit = this.livePlatformIndicators || {};
+      const effIndExit = this.lastEffectiveIndicators || piExit;
+
+      // GESTÃO ATIVA DE SAÍDA INTELIGENTE (EARLY_LOSS_CUT + SMART_PROFIT_LOCK)
+      const exitEval = this.activeExitManager.evaluate({
+        pos,
+        currentPrice: this.currentPrice,
+        indicators: effIndExit,
+        bookMapFlow: piExit.bookMapFlow || null,
+        powerMeterPixel: piExit.powerMeterPixel || null
+      });
+
+      if (exitEval.action === 'EXIT' && !this.exitInFlight) {
+        const envVal = environmentManager.validate(liveMarketFeed.lastValidSnapshot || liveMarketFeed.lastSnapshot);
+        const simOk = Boolean(envVal && envVal.canExecute && (envVal.detectedEnvironment || envVal.detected) === 'SIMULATION');
+        if (simOk) {
+          this.exitInFlight = true;
+          this.activeExitManager.exitCooldownUntil = Date.now() + 8000;
+          try {
+            this.log('SAIDA_INTELIGENTE_ACIONADA', `[${pos.ativo}] ${exitEval.exitType}: ${exitEval.reason}`, exitEval.curPts >= 0 ? 'SUCCESS' : 'WARNING');
+            const zRes = await win32Bridge.smartExitPosition(exitEval.reason, pos.ativo, true);
+            if (zRes && zRes.success !== false && !zRes.blocked) {
+              this.activeExitManager.resetPosition(pos);
+              riskManager.closePosition(this.currentPrice, exitEval.exitType);
+              this.lastPlatformHasOpenPosition = false;
+              if (this.platformOpenByAsset && this.platformOpenByAsset[pos.ativo]) {
+                this.platformOpenByAsset[pos.ativo] = { open: false, flatTicks: 3, since: Date.now() };
+              }
+            }
+          } catch (err) {
+            this.log('SAIDA_INTELIGENTE_ERRO', `Falha ao acionar saída ativa: ${err.message}`, 'ERROR');
+          } finally {
+            this.exitInFlight = false;
+          }
+          this.emit('tick_processed', this.getState());
+          return;
+        }
+      }
+
+      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts | Pico MFE: +${(exitEval.mfePts || 0).toFixed(1)} pts) | Gestão Inteligente Ativa (Early Cut + Profit Lock).`, 'INFO');
       this.emit('tick_processed', this.getState());
-      return; // Já posicionado neste ativo: monitora sem abrir nova ordem e sem mexer no stop/gain
+      return;
     }
     const curAssetLock = this.platformOpenByAsset && this.platformOpenByAsset[this.ativo];
     const isCurAssetLocked = Boolean(curAssetLock && curAssetLock.open);
