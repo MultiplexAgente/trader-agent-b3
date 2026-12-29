@@ -110,10 +110,10 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && bmScore >= 20) ||
       (candidateSide === 'SELL' && bmScore <= -20)
     ));
-    // Qualquer Mapa de Fluxo contrário (>= 10 pts contra) já veta a entrada (ex.: nunca comprar com MapaFluxo=-17.7!)
+    // Mapa de Fluxo realmente contrário (>= 18 pts contra — evita que ruído NEUTRAL de -10 vete sinal forte)
     const bookMapOpposes = Boolean(bookMapFlow && bookMapFlow.available && (
-      (candidateSide === 'BUY' && bmScore <= -10) ||
-      (candidateSide === 'SELL' && bmScore >= 10)
+      (candidateSide === 'BUY' && bmScore <= -18) ||
+      (candidateSide === 'SELL' && bmScore >= 18)
     ));
 
     // 0. VETO ABSOLUTO DE PADRÃO PRICE ACTION CONTRÁRIO (nunca vender em Pin Bar/Trap de compra nem comprar em pivô de baixa!)

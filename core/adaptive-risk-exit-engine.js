@@ -152,13 +152,19 @@ class AdaptiveRiskExitEngine {
 
     let rawStop;
     if (isBuy) {
-      const refLow = Number.isFinite(Number(structuralLow)) && Number(structuralLow) < entryPrice
+      const sLow = (structuralLow != null && Number.isFinite(Number(structuralLow)) && Number(structuralLow) > 0)
         ? Number(structuralLow)
+        : null;
+      const refLow = (sLow !== null && sLow < entryPrice)
+        ? sLow
         : (entryPrice - safeAtr);
       rawStop = roundToTick(refLow - margin, cfg.tickSize);
     } else {
-      const refHigh = Number.isFinite(Number(structuralHigh)) && Number(structuralHigh) > entryPrice
+      const sHigh = (structuralHigh != null && Number.isFinite(Number(structuralHigh)) && Number(structuralHigh) > 0)
         ? Number(structuralHigh)
+        : null;
+      const refHigh = (sHigh !== null && sHigh > entryPrice)
+        ? sHigh
         : (entryPrice + safeAtr);
       rawStop = roundToTick(refHigh + margin, cfg.tickSize);
     }
