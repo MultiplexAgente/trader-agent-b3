@@ -116,8 +116,14 @@ class EntryTimingAI {
       (candidateSide === 'SELL' && bmScore >= 18)
     ));
 
-    // 0. VETO ABSOLUTO DE PADRÃO PRICE ACTION CONTRÁRIO (nunca vender em Pin Bar/Trap de compra nem comprar em pivô de baixa!)
-    if (patternRes && patternRes.pattern && patternRes.pattern !== 'NONE') {
+    // 0. VETO DE PADRÃO PRICE ACTION CONTRÁRIO FORTE (Engolfo ou Falsa Ruptura contra fluxo fraco;
+    // não veta por simples pavio PIN_BAR quando tendência + fluxo institucional + agressão >= 58%/<=42% confirmam!)
+    const strongTrendFlow = (
+      (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && flowReport && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
+      (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && flowReport && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
+    );
+    const isStrongReversalPattern = patternRes && /ENGULFING|FAILED_BREAKOUT_TRAP/.test(String(patternRes.pattern || ''));
+    if (patternRes && patternRes.pattern && patternRes.pattern !== 'NONE' && (isStrongReversalPattern || !strongTrendFlow)) {
       if ((candidateSide === 'SELL' && patternRes.side === 'BUY') || (candidateSide === 'BUY' && patternRes.side === 'SELL')) {
         return {
           action: 'WAIT',
