@@ -178,8 +178,8 @@ class EntryTimingAI {
     if (volume > 0 && volume < 100000) {
       return { action: 'WAIT', timingClass: 'BAIXA_LIQUIDEZ', reason: 'Volume financeiro abaixo do mínimo de liquidez.' };
     }
-    // 4. Proibido comprar colado abaixo da resistência/ATR ou vender colado acima do suporte/ATR (rompimento já superado não bloqueia)
-    const minRoomPts = isWdo ? 2.0 : 80;
+    // 4. Espaço livre mínimo até a próxima resistência/suporte real (evita arriscar 6 pts para ganhar apenas 2 pts!)
+    const minRoomPts = isWdo ? 3.5 : 140;
     const distToRes = (barriers && Number(barriers.nearestResistance) > 0) ? (Number(barriers.nearestResistance) - price) : null;
     const distToSup = (barriers && Number(barriers.nearestSupport) > 0) ? (price - Number(barriers.nearestSupport)) : null;
     if (candidateSide === 'BUY' && distToRes !== null && distToRes >= 0 && distToRes < minRoomPts) {

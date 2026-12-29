@@ -1072,14 +1072,15 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $minValidPx = if ($isWdoAsset) { 1000.0 } else { 50000.0 }
         $maxValidPx = if ($isWdoAsset) { 20000.0 } else { 500000.0 }
         $tickStep = if ($isWdoAsset) { 0.5 } else { 5.0 }
-        # Fallback 1: Etiqueta branca do preco atual na escala direita (funciona mesmo quando o banner 'Vencim.' esconde o Fch!)
+        # Fallback 1: Etiqueta branca do preco atual na escala direita (ESTRITO ao tick do ativo: WDO termina em ,00 ou ,50 — rejeita etiquetas de EMA/VWAP como ,11 ou ,66!)
         $axisPillPath = Join-Path $OutImageDir "pw_axis_price_3x.png"
         if (Test-Path $axisPillPath) {
             $axisLines = Run-OcrOnFile $axisPillPath
+            $axisPat = if ($isWdoAsset) { "([0-9]\.[0-9]{3}[\.,](?:00|50)|[0-9]{4}[\.,](?:00|50))\b" } else { "([12][0-9]{2}\.[0-9]{2}[05])\b" }
             foreach ($al in $axisLines) {
-                $mAx = [regex]::Match($al, "([0-9]\.[0-9]{3}[\.,][0-9]{1,2}|[12][0-9]{2}\.[0-9]{3}|[0-9]{4}[\.,][0-9]{1,2})")
+                $mAx = [regex]::Match($al, $axisPat)
                 if ($mAx.Success) {
-                    $rawAx = $mAx.Groups[1].Value -replace '^([0-9])\.([0-9]{3})\.([0-9]{1,2})$', '$1.$2,$3'
+                    $rawAx = $mAx.Groups[1].Value -replace '^([0-9])\.([0-9]{3})\.([0-9]{2})$', '$1.$2,$3'
                     $candAx = Parse-BrPoints $rawAx
                     if ($candAx -ge $minValidPx -and $candAx -le $maxValidPx) {
                         $closeVal = [Math]::Round($candAx / $tickStep) * $tickStep
