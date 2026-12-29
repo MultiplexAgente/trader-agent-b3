@@ -12,8 +12,9 @@
 
 class AggressionAI {
   analyze({ candleDelta = 0, recentDeltaChange = 0, aggressionBuyPct = 50, priceChangePts = 0 }) {
-    const buyDominant = aggressionBuyPct >= 56 || recentDeltaChange >= 150;
-    const sellDominant = aggressionBuyPct <= 44 || recentDeltaChange <= -150;
+    // Nunca marcar BULLISH com Agressor < 50% (ex.: 30% ou 48% Compra!) nem BEARISH com Agressor > 50%
+    const buyDominant = (aggressionBuyPct >= 55) || (aggressionBuyPct >= 50 && recentDeltaChange >= 200);
+    const sellDominant = (aggressionBuyPct <= 45) || (aggressionBuyPct <= 50 && recentDeltaChange <= -200);
     const effortNoResult = (Math.abs(recentDeltaChange) >= 500 || Math.abs(candleDelta) >= 300) && Math.abs(priceChangePts) <= 0.5;
     return {
       direction: buyDominant ? 'BUY' : (sellDominant ? 'SELL' : 'NEUTRAL'),
@@ -188,6 +189,22 @@ class EntryTimingAI {
     if (candidateSide === 'SELL' && distToSup !== null && distToSup >= 0 && distToSup < minRoomPts) {
       return { action: 'WAIT', timingClass: 'COLADO_NO_SUPORTE', reason: `Venda bloqueada a ${distToSup.toFixed(1)} pts acima do suporte/ATR (${barriers.nearestSupport}).` };
     }
+    // 4.5 Proteção Anti-Caixote Lateral (em dia de range estreito <= 18 pts WDO / <= 800 pts WIN, proibido comprar no topo 25% ou vender no fundo 25%!)
+    if (barriers && Number(barriers.sessionHigh) > 0 && Number(barriers.sessionLow) > 0) {
+      const sRange = Number(barriers.sessionHigh) - Number(barriers.sessionLow);
+      const narrowMax = isWdo ? 18.0 : 800;
+      if (sRange >= (isWdo ? 5.0 : 200) && sRange <= narrowMax) {
+        const topEdge = Number(barriers.sessionHigh) - sRange * 0.25;
+        const botEdge = Number(barriers.sessionLow) + sRange * 0.25;
+        if (candidateSide === 'BUY' && price >= topEdge) {
+          return { action: 'WAIT', timingClass: 'TOPO_DO_CAIXOTE_LATERAL', reason: `Compra bloqueada no topo do caixote do dia (${price} >= ${topEdge.toFixed(1)}, range ${sRange.toFixed(1)} pts).` };
+        }
+        if (candidateSide === 'SELL' && price <= botEdge) {
+          return { action: 'WAIT', timingClass: 'FUNDO_DO_CAIXOTE_LATERAL', reason: `Venda bloqueada no fundo do caixote do dia (${price} <= ${botEdge.toFixed(1)}, range ${sRange.toFixed(1)} pts).` };
+        }
+      }
+    }
+
     if (distEma9 > safeAtr * 1.2) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${distEma9.toFixed(1)} pts da EMA9) — aguardar pullback.` };
     }

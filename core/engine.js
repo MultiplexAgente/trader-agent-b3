@@ -978,7 +978,7 @@ class TradingEngine extends EventEmitter {
           const effEma21 = pickCached('ema21', piLive.ema21, calcEma21, 60000);
           const effEma200 = pickCached('ema200', piLive.ema200, calcEma200, 120000);
           const effRsi = pickCached('rsi', piLive.rsi, calcRsi, 60000);
-          const effAdx = pickCached('adx', piLive.adx, 22, 60000);
+          const effAdx = pickCached('adx', piLive.adx, 15, 60000);
           const effDiPlus = pickCached('diPlus', piLive.diPlus, 0, 60000);
           const effDiMinus = pickCached('diMinus', piLive.diMinus, 0, 60000);
           this.lastValidIndByAsset[this.ativo] = indCache;
@@ -1068,7 +1068,9 @@ class TradingEngine extends EventEmitter {
             barriers: {
               vwap: effVwap,
               nearestResistance: null,
-              nearestSupport: null
+              nearestSupport: null,
+              sessionHigh: liveCandles.length >= 6 ? Math.max(...liveCandles.slice(-80).map(c => Number(c.high || c.close || 0))) : null,
+              sessionLow: liveCandles.length >= 6 ? Math.min(...liveCandles.slice(-80).map(c => Number(c.low || c.close || Infinity))) : null
             },
             hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
             candleColor: cSig.color || 'NEUTRAL',
