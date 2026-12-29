@@ -275,6 +275,13 @@ class MultiAgentDecisionOrchestrator {
     });
 
     if (macroDiag && macroDiag.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
+      const bmScoreNow = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
+      const strongReversalOverride = Boolean(
+        mlPrediction && mlPrediction.available && (
+          (timingRes.action === 'SELL' && Number(mlPrediction.sellProb || 0) >= 68 && bmScoreNow <= -20) ||
+          (timingRes.action === 'BUY' && Number(mlPrediction.buyProb || 0) >= 68 && bmScoreNow >= 20)
+        )
+      );
       if (macroDiag.macroRegime === 'EVENTO_RISCO') {
         timingRes = {
           action: 'WAIT',
@@ -282,7 +289,7 @@ class MultiAgentDecisionOrchestrator {
           setupType: timingRes.setupType || 'NONE',
           reason: `Evento macroeconômico de alto impacto ativo — entrada bloqueada.`
         };
-      } else if (macroDiag.preferredSide !== 'NEUTRAL' && macroDiag.preferredSide !== timingRes.action && macroDiag.confidence >= 72) {
+      } else if (!strongReversalOverride && macroDiag.preferredSide !== 'NEUTRAL' && macroDiag.preferredSide !== timingRes.action && macroDiag.confidence >= 72) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'MACRO_DIRECIONAL_CONTRARIO',

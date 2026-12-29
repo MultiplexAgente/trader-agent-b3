@@ -1124,7 +1124,13 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         if ($mAbr.Success) { $openVal = Parse-BrPoints $mAbr.Groups[1].Value }
         if ($mMax.Success) { $highVal = Parse-BrPoints $mMax.Groups[1].Value }
         if ($mMin.Success) { $lowVal  = Parse-BrPoints $mMin.Groups[1].Value }
-        if ($mFch.Success) { $closeVal = Parse-BrPoints $mFch.Groups[1].Value }
+        if ($mFch.Success) {
+            $candFch = Parse-BrPoints $mFch.Groups[1].Value
+            # WDO so fecha em multiplos de 0.50 (rejeita 'A 5.715,17' caso OCR confunda com Fch!)
+            if (-not ($asset -match "^WD") -or ([Math]::Abs($candFch * 2.0 - [Math]::Round($candFch * 2.0)) -lt 0.001)) {
+                $closeVal = $candFch
+            }
+        }
         if ($mAdj.Success) { $adjustAvgVal = Parse-BrPoints $mAdj.Groups[1].Value }
     }
 
