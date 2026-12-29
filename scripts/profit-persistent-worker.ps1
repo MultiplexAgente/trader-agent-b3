@@ -455,6 +455,42 @@ public class ProfitPersistentReader {
                             hdr.Save(System.IO.Path.Combine(outDir, "pw_header_2x.png"), ImageFormat.Png);
                         }
 
+                        // Isola a etiqueta branca com texto preto do preco atual na escala direita (fallback invencivel quando banner 'Vencim.' esconde o Fch!)
+                        try {
+                            int ax = (int)(contentW * 0.64);
+                            int aw = Math.Max(40, (int)(contentW * 0.14));
+                            int ay = (int)(contentH * 0.08);
+                            int ah = Math.Max(60, (int)(contentH * 0.64));
+                            if (ax + aw <= cw && ay + ah <= chH) {
+                                using (Bitmap pill = new Bitmap(aw, ah, PixelFormat.Format24bppRgb)) {
+                                    using (Graphics gp = Graphics.FromImage(pill)) { gp.Clear(Color.White); }
+                                    for (int py = 2; py < ah - 2; py++) {
+                                        for (int px = 2; px < aw - 2; px++) {
+                                            Color p = chartBmp.GetPixel(ax + px, ay + py);
+                                            if (p.R <= 55 && p.G <= 55 && p.B <= 55) {
+                                                Color p1 = chartBmp.GetPixel(ax + px - 2, ay + py);
+                                                Color p2 = chartBmp.GetPixel(ax + px + 2, ay + py);
+                                                Color p3 = chartBmp.GetPixel(ax + px, ay + py - 2);
+                                                Color p4 = chartBmp.GetPixel(ax + px, ay + py + 2);
+                                                bool nearW = (p1.R >= 240 && p1.G >= 240 && p1.B >= 240)
+                                                    || (p2.R >= 240 && p2.G >= 240 && p2.B >= 240)
+                                                    || (p3.R >= 240 && p3.G >= 240 && p3.B >= 240)
+                                                    || (p4.R >= 240 && p4.G >= 240 && p4.B >= 240);
+                                                if (nearW) pill.SetPixel(px, py, Color.Black);
+                                            }
+                                        }
+                                    }
+                                    using (Bitmap pill3x = new Bitmap(aw * 3, ah * 3, PixelFormat.Format24bppRgb)) {
+                                        using (Graphics gp3 = Graphics.FromImage(pill3x)) {
+                                            gp3.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                                            gp3.DrawImage(pill, new Rectangle(0, 0, aw * 3, ah * 3), new Rectangle(0, 0, aw, ah), GraphicsUnit.Pixel);
+                                        }
+                                        pill3x.Save(System.IO.Path.Combine(outDir, "pw_axis_price_3x.png"), ImageFormat.Png);
+                                    }
+                                }
+                            }
+                        } catch {}
+
                         int ly = Math.Max(0, (int)(contentH * 0.05));
                         int lw = Math.Min(contentW, (int)(contentW * 0.43));
                         int lh = Math.Min(contentH - ly, (int)(contentH * 0.90));
@@ -1036,17 +1072,35 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
         $minValidPx = if ($isWdoAsset) { 1000.0 } else { 50000.0 }
         $maxValidPx = if ($isWdoAsset) { 20000.0 } else { 500000.0 }
         $tickStep = if ($isWdoAsset) { 0.5 } else { 5.0 }
-        if ($domL1Readable -and $null -ne $bestBid -and $null -ne $bestAsk -and $bestBid.price -ge $minValidPx -and $bestAsk.price -le $maxValidPx) {
-            $closeVal = [Math]::Round((($bestBid.price + $bestAsk.price) / 2.0) / $tickStep) * $tickStep
-        } elseif ($domLastPrice -ge $minValidPx -and $domLastPrice -le $maxValidPx) {
-            $closeVal = $domLastPrice
-        } elseif ($openVal -gt 0 -and $highVal -gt 0) {
-            $rawMid = ($openVal + $highVal) / 2.0
-            $fbClose = [Math]::Round($rawMid / $tickStep) * $tickStep
-            if ($lowVal -gt 0 -and $highVal -ge $lowVal) {
-                $fbClose = [Math]::Max($lowVal, [Math]::Min($highVal, $fbClose))
+        # Fallback 1: Etiqueta branca do preco atual na escala direita (funciona mesmo quando o banner 'Vencim.' esconde o Fch!)
+        $axisPillPath = Join-Path $OutImageDir "pw_axis_price_3x.png"
+        if (Test-Path $axisPillPath) {
+            $axisLines = Run-OcrOnFile $axisPillPath
+            foreach ($al in $axisLines) {
+                $mAx = [regex]::Match($al, "([0-9]\.[0-9]{3}[\.,][0-9]{1,2}|[12][0-9]{2}\.[0-9]{3}|[0-9]{4}[\.,][0-9]{1,2})")
+                if ($mAx.Success) {
+                    $rawAx = $mAx.Groups[1].Value -replace '^([0-9])\.([0-9]{3})\.([0-9]{1,2})$', '$1.$2,$3'
+                    $candAx = Parse-BrPoints $rawAx
+                    if ($candAx -ge $minValidPx -and $candAx -le $maxValidPx) {
+                        $closeVal = [Math]::Round($candAx / $tickStep) * $tickStep
+                        break
+                    }
+                }
             }
-            $closeVal = $fbClose
+        }
+        if ($closeVal -le 0) {
+            if ($domL1Readable -and $null -ne $bestBid -and $null -ne $bestAsk -and $bestBid.price -ge $minValidPx -and $bestAsk.price -le $maxValidPx) {
+                $closeVal = [Math]::Round((($bestBid.price + $bestAsk.price) / 2.0) / $tickStep) * $tickStep
+            } elseif ($domLastPrice -ge $minValidPx -and $domLastPrice -le $maxValidPx) {
+                $closeVal = $domLastPrice
+            } elseif ($openVal -gt 0 -and $highVal -gt 0) {
+                $rawMid = ($openVal + $highVal) / 2.0
+                $fbClose = [Math]::Round($rawMid / $tickStep) * $tickStep
+                if ($lowVal -gt 0 -and $highVal -ge $lowVal) {
+                    $fbClose = [Math]::Max($lowVal, [Math]::Min($highVal, $fbClose))
+                }
+                $closeVal = $fbClose
+            }
         }
     }
 
