@@ -181,7 +181,7 @@ class Win32Bridge {
     if (!simulationConfirmed) {
       return { blocked: true, success: false, reason: 'BLOQUEIO_SIMULADOR_EXCLUSIVO: saída ativa permitida apenas em SIMULATION confirmado.' };
     }
-    const res = await this.runWorker('click_zerar');
+    const res = await this.runWorker('click_zerar', { asset: ativo });
     this.lastAction = {
       type: 'SMART_EXIT_SIMULATION',
       ativo,

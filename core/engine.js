@@ -731,13 +731,16 @@ class TradingEngine extends EventEmitter {
           try {
             this.log('SAIDA_INTELIGENTE_ACIONADA', `[${pos.ativo}] ${exitEval.exitType}: ${exitEval.reason}`, exitEval.curPts >= 0 ? 'SUCCESS' : 'WARNING');
             const zRes = await win32Bridge.smartExitPosition(exitEval.reason, pos.ativo, true);
-            if (zRes && zRes.success !== false && !zRes.blocked) {
+            const execOk = Boolean(zRes && !zRes.blocked && (zRes.result ? zRes.result.success !== false : zRes.success !== false));
+            if (execOk) {
               this.activeExitManager.resetPosition(pos);
               riskManager.closePosition(this.currentPrice, exitEval.exitType);
               this.lastPlatformHasOpenPosition = false;
               if (this.platformOpenByAsset && this.platformOpenByAsset[pos.ativo]) {
                 this.platformOpenByAsset[pos.ativo] = { open: false, flatTicks: 3, since: Date.now() };
               }
+            } else {
+              this.log('SAIDA_INTELIGENTE_FALHA', `[${pos.ativo}] ALT+Z não confirmado no ProfitPro: ${JSON.stringify(zRes && zRes.result || zRes)}`, 'WARNING');
             }
           } catch (err) {
             this.log('SAIDA_INTELIGENTE_ERRO', `Falha ao acionar saída ativa: ${err.message}`, 'ERROR');
