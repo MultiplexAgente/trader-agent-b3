@@ -155,17 +155,19 @@ class ActivePositionExitManager {
       }
     }
 
-    // Degrau 1 (>= +2.5 pts WDO / +100 WIN): se fluxo virar FORTE contra + devolução >= 0.5 pt, garante +2.0 pts!
-    if (mfePts >= tierEarlyPts && curPts >= lockFloorPts) {
-      const strongReversal = (bmAgainstStrong || pmAgainstStrong || lostBothEmas) && givebackPts >= gbTight;
-      if (strongReversal) {
+    // Degrau 1 (>= +2.5 pts WDO / +100 WIN): NUNCA DEIXAR TRADE DE +2.5 PTS VIRAR LOSS!
+    // Se devolver >= 0.75 pt (caiu p/ +1.75 pt) OU fluxo virar contra + devolução >= 0.5 pt -> zera no lucro!
+    if (mfePts >= tierEarlyPts && curPts >= (isWdo ? 1.0 : 40)) {
+      const strongReversal = (bmAgainstStrong || pmAgainstStrong || bmAgainstMod || pmAgainstMod || lostBothEmas) && givebackPts >= gbTight;
+      const givebackGuard = givebackPts >= gbMid;
+      if (strongReversal || givebackGuard) {
         return {
           action: 'EXIT',
           exitType: 'SMART_PROFIT_LOCK_2_5PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `STOP_GAIN_MOVEL (+2.5): pagou +${mfePts.toFixed(1)} pts mas fluxo virou forte contra (${againstSignals.join(' + ')}) — travando +${curPts.toFixed(1)} pts!`
+          reason: `STOP_GAIN_MOVEL (+2.5): pagou +${mfePts.toFixed(1)} pts e recuou p/ +${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'devolução de lucro'}) — zerando no positivo sem deixar virar loss!`
         };
       }
     }

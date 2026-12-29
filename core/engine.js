@@ -728,6 +728,27 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
+    // 3.9. AUTO-RECONCILIAÇÃO DE POSIÇÃO ABERTA NA PLATAFORMA:
+    // Se enviamos ordem recentemente (<= 90s) e o ProfitPro confirmou posição aberta, mas o roteador não tinha
+    // confirmado no 1º segundo (riskManager.currentPosition === null), adota a posição imediatamente para que
+    // o ActivePositionExitManager (Stop Gain Móvel +2.5/+3/+4 pts + Early Loss Cut + Meta Diária) monitore tick a tick!
+    if (!riskManager.currentPosition && this.isLiveData() && this.lastPlatformHasOpenPosition) {
+      const lastDisp = this.lastDispatchedOrderByAsset && this.lastDispatchedOrderByAsset[this.ativo];
+      if (lastDisp && (Date.now() - lastDisp.at) <= 90000) {
+        riskManager.currentPosition = {
+          ativo: this.ativo,
+          side: lastDisp.side,
+          entryPrice: lastDisp.price || this.currentPrice,
+          contracts: Math.max(1, Number(this.contracts || 1)),
+          stopLoss: lastDisp.stopLoss || null,
+          takeProfit: lastDisp.takeProfit || null,
+          openedAt: new Date(lastDisp.at).toISOString(),
+          adoptedFromPlatform: true
+        };
+        this.log('POSICAO_ADOTADA_PLATAFORMA', `[${this.ativo}] Posição ${lastDisp.side} @ ${riskManager.currentPosition.entryPrice} adotada automaticamente do ProfitPro — Gestão Inteligente de Saída ATIVADA!`, 'SUCCESS');
+      }
+    }
+
     // 4. REGRA ESTRITA POR ATIVO: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA NO ATIVO ATUAL (WIN e WDO INDEPENDENTES)
     // Gestão de Stop Loss e Gain 100% sob controle exclusivo do usuário no ProfitPro (OCO/manual).
     // O agente NÃO move stop, NÃO faz Break-Even, NÃO faz Trailing e NÃO encerra a posição automaticamente.
@@ -889,6 +910,8 @@ class TradingEngine extends EventEmitter {
           this.lastOrderDispatchAt = Date.now();
           if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
           this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
+          if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
+          this.lastDispatchedOrderByAsset[this.ativo] = { side: sp.side, price: this.currentPrice, stopLoss: sigSn.stopLoss, takeProfit: sigSn.takeProfit, at: this.lastOrderDispatchAt };
           if (this.platformOpenByAsset) {
             this.platformOpenByAsset[this.ativo] = { open: true, flatStreak: 0 };
           }
@@ -1514,6 +1537,8 @@ class TradingEngine extends EventEmitter {
               this.lastOrderDispatchAt = Date.now();
               if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
               this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
+              if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
+              this.lastDispatchedOrderByAsset[this.ativo] = { side: finalSide, price: this.currentPrice, stopLoss: sig.stopLoss, takeProfit: sig.takeProfit, at: this.lastOrderDispatchAt };
               if (this.platformOpenByAsset) {
                 this.platformOpenByAsset[this.ativo] = { open: true, flatStreak: 0 };
               }
