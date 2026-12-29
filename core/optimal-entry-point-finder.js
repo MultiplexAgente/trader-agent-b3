@@ -41,8 +41,8 @@ class OptimalEntryPointFinder {
     const isWdo = ativo === 'WDO';
     const isBuy = side === 'BUY';
     const tick = isWdo ? 0.5 : 5.0;
-    const immediateTol = isWdo ? 1.5 : 60; // Se já está a <= 1.5 pt do apoio, entra agora!
-    const maxPullbackDist = isWdo ? 5.5 : 220; // Só considera apoios dentro de 5.5 pts (pullback realista)
+    const immediateTol = isWdo ? 1.0 : 40; // Só entra na hora se já está colado (<= 1.0 pt) no apoio!
+    const maxPullbackDist = isWdo ? 10.0 : 400; // Considera apoios estruturais até 10 pts atrás
     const frontRunBuffer = isWdo ? 0.5 : 20; // Entra 0.5 pt antes do nível exato para não perder por 1 tick!
 
     const candidates = [];
@@ -74,13 +74,23 @@ class OptimalEntryPointFinder {
     }
 
     if (candidates.length === 0) {
+      // NUNCA persegue o topo do candle em FLUXO_DIRETO! Arma Sniper num recuo técnico mínimo de 2.0 pts (WDO) / 80 pts (WIN).
+      const pullbackStep = isWdo ? 2.0 : 80;
+      const invStep = isWdo ? 4.5 : 180;
+      const optFallback = isBuy
+        ? this._roundTick(currentPrice - pullbackStep, tick)
+        : this._roundTick(currentPrice + pullbackStep, tick);
+      const invFallback = isBuy
+        ? this._roundTick(currentPrice - invStep, tick)
+        : this._roundTick(currentPrice + invStep, tick);
       return {
-        action: 'ENTER_NOW',
-        optimalPrice: currentPrice,
-        triggerPrice: currentPrice,
-        distPts: 0,
-        anchorLabel: 'FLUXO_DIRETO',
-        reason: `Sem apoio estrutural próximo — executando em ${currentPrice}.`
+        action: 'ARM_SNIPER',
+        optimalPrice: optFallback,
+        triggerPrice: optFallback,
+        invalidationPrice: invFallback,
+        distPts: pullbackStep,
+        anchorLabel: 'RECUO_TECNICO',
+        reason: `SNIPER_RECUO_TECNICO: preço esticado em ${currentPrice} sem apoio colado — aguardando recuo de ${pullbackStep} pts até ${optFallback} antes de entrar!`
       };
     }
 

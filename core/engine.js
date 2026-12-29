@@ -1267,6 +1267,7 @@ class TradingEngine extends EventEmitter {
             isReplay: isReplayChart,
             persist: true
           });
+          this.lastQuantEval = quantEval;
 
           const outsidePrimeHours = !isReplayChart && Number.isFinite(brtHour) && (brtHour >= 17 || brtHour < 9);
           // Anti-reentrada no mesmo preço/topo/fundo dentro de 10 min
