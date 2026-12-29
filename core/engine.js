@@ -45,6 +45,7 @@ const marketPerceptionEngine = require('./market-perception-engine');
 const { MultiAgentDecisionOrchestrator } = require('./multi-agent-decision-orchestrator');
 const { ActivePositionExitManager } = require('./active-position-exit-manager');
 const mlInferenceBridge = require('./ml-inference-bridge');
+const selfHealingMonitor = require('./self-healing-monitor');
 
 class TradingEngine extends EventEmitter {
   constructor() {
@@ -680,9 +681,34 @@ class TradingEngine extends EventEmitter {
     if (this.isLiveData() && liveMarketFeed.lastLatencyMs > 0) {
       infrastructureResilience.recordLatency('feedPollMs', liveMarketFeed.lastLatencyMs);
     }
+
+    // 1.5. MONITOR AUTÔNOMO DE AUTO-DIAGNÓSTICO E AUTO-CORREÇÃO (SELF-HEALING)
+    const auditFixes = selfHealingMonitor.runAudit({
+      engine: this,
+      riskManager,
+      candleSignalValidator,
+      liveMarketFeed,
+      mlInferenceBridge
+    });
+    for (const fx of auditFixes) {
+      this.log('AUTO_CURA_SISTEMA', `[${fx.type}] ${fx.detail} -> ${fx.actionTaken}`, 'WARNING');
+    }
+
     if (!hasMarketData) {
       this.emit('tick_processed', this.getState());
       return;
+    }
+
+    // Sanitização contínua de preço e indicadores (impede OCR fora de tick ou indicadores zerados)
+    const pxHeal = selfHealingMonitor.sanitizeTickPrice(this.ativo, this.currentPrice);
+    if (pxHeal.healed) {
+      this.currentPrice = pxHeal.price;
+    }
+    if (this.livePlatformIndicators) {
+      const indHeal = selfHealingMonitor.sanitizeIndicators(this.ativo, this.livePlatformIndicators, this.currentPrice);
+      if (indHeal.healedFields.length > 0) {
+        this.livePlatformIndicators = { ...this.livePlatformIndicators, ...indHeal.indicators };
+      }
     }
 
     // 2. Verificação do Circuit Breaker e Watchdog de Segurança
@@ -1261,6 +1287,16 @@ class TradingEngine extends EventEmitter {
               price: this.currentPrice,
               reason: hardGuard.reason
             });
+            const loopFix = selfHealingMonitor.recordHighConfidenceBlock({
+              ativo: this.ativo,
+              code: hardGuard.code,
+              price: this.currentPrice,
+              probabilityPct: Number((gptMeta && gptMeta.probabilityPct) || finalProb || 0),
+              candleSignalValidator
+            });
+            if (loopFix) {
+              this.log('AUTO_CURA_SISTEMA', `[${loopFix.type}] ${loopFix.detail} -> ${loopFix.actionTaken}`, 'WARNING');
+            }
             this.emit('tick_processed', this.getState());
             return;
           }
@@ -1599,6 +1635,7 @@ class TradingEngine extends EventEmitter {
         scalingEligibility: capacityScaler.evaluateScaleEligibility(agentLearningMemory.getDashboardData())
       },
       watchdogStatus: safetyWatchdog.getStatus(),
+      selfHealingStatus: selfHealingMonitor.getStatus(),
       userStopConfig: this.userStopConfig,
       stopControlMode: this.userStopConfig.stopControlMode,
       lastHypothesis: this.lastHypothesis,
