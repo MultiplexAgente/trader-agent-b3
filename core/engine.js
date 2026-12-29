@@ -44,6 +44,7 @@ const infrastructureResilience = require('./infrastructure-resilience');
 const marketPerceptionEngine = require('./market-perception-engine');
 const { MultiAgentDecisionOrchestrator } = require('./multi-agent-decision-orchestrator');
 const { ActivePositionExitManager } = require('./active-position-exit-manager');
+const { OptimalEntryPointFinder } = require('./optimal-entry-point-finder');
 const mlInferenceBridge = require('./ml-inference-bridge');
 const selfHealingMonitor = require('./self-healing-monitor');
 
@@ -52,6 +53,7 @@ class TradingEngine extends EventEmitter {
     super();
     this.multiAgentOrchestrator = new MultiAgentDecisionOrchestrator();
     this.activeExitManager = new ActivePositionExitManager();
+    this.optimalEntryFinder = new OptimalEntryPointFinder();
     mlInferenceBridge.start();
     this.ativo = 'WDO'; // 'WDO' ou 'WIN'
     this.mode = environmentManager.getEngineMode() || 'SIMULATION'; // 'LIVE', 'REPLAY', 'SIMULATION'
@@ -841,6 +843,65 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
+    // 4.3. SNIPER DE PONTO ÓTIMO (tick a tick: executa assim que o preço recua até o ponto ótimo armado!)
+    const sniperTick = this.optimalEntryFinder.checkPendingTick({
+      ativo: this.ativo,
+      currentPrice: this.currentPrice,
+      bookMapFlow: (this.livePlatformIndicators && this.livePlatformIndicators.bookMapFlow) || null
+    });
+    if (sniperTick.status === 'EXPIRED' || sniperTick.status === 'INVALIDATED') {
+      this.log('SNIPER_PONTO_OTIMO_CANCELADO', `[${this.ativo}] ${sniperTick.reason}`, 'INFO');
+    } else if (sniperTick.status === 'WAITING') {
+      this.throttledLog('SNIPER_PONTO_OTIMO_AGUARDANDO', `[${this.ativo}] ${sniperTick.reason}`, 'INFO');
+    } else if (sniperTick.status === 'TRIGGER_NOW' && sniperTick.pending && sniperTick.pending.signalPayload) {
+      const sp = sniperTick.pending.signalPayload;
+      this.log('SNIPER_PONTO_OTIMO_DISPARADO', `[${this.ativo}] ${sniperTick.reason}`, 'SUCCESS');
+      this.executionInFlight = true;
+      try {
+        const stopDistSn = sp.stopDist || (this.ativo === 'WDO' ? 6.0 : 300);
+        const gainDistSn = sp.gainDist || (this.ativo === 'WDO' ? 10.0 : 450);
+        const sigSn = {
+          ...sp.sig,
+          price: this.currentPrice,
+          entryPrice: this.currentPrice,
+          stopLoss: sp.side === 'BUY' ? Number((this.currentPrice - stopDistSn).toFixed(2)) : Number((this.currentPrice + stopDistSn).toFixed(2)),
+          takeProfit: sp.side === 'BUY' ? Number((this.currentPrice + gainDistSn).toFixed(2)) : Number((this.currentPrice - gainDistSn).toFixed(2))
+        };
+        const resSn = await strategyManager.executeSignal(sigSn, environmentManager.getApprovedContracts(), {
+          dataSource: this.dataSource,
+          router: executionRouter
+        });
+        if (resSn && ((resSn.execution && resSn.execution.dispatched) || /aguardando confirma/i.test(resSn.reason || ''))) {
+          if (sp.bucketKey) candleSignalValidator.markExecuted(sp.bucketKey);
+          candleSignalValidator.appendActionLog({
+            type: 'ORDER_DISPATCHED',
+            ativo: this.ativo,
+            timeframe: sp.tfLabel || '5M',
+            side: sp.side,
+            price: this.currentPrice,
+            stopLoss: sigSn.stopLoss,
+            takeProfit: sigSn.takeProfit,
+            probabilityPct: sp.finalProb || 80,
+            confidenceLevel: sp.finalConf || 'ALTA',
+            source: 'SNIPER_PONTO_OTIMO',
+            patternKey: sp.patternKey || this.lastCandlePatternKey
+          });
+          this.lastOrderDispatchAt = Date.now();
+          if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
+          this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
+          if (this.platformOpenByAsset) {
+            this.platformOpenByAsset[this.ativo] = { open: true, flatStreak: 0 };
+          }
+        }
+      } catch (err) {
+        this.log('SNIPER_ERRO_EXECUCAO', `Falha no disparo do Sniper: ${err.message}`, 'ERROR');
+      } finally {
+        this.executionInFlight = false;
+      }
+      this.emit('tick_processed', this.getState());
+      return;
+    }
+
     const liveSnap = liveMarketFeed.lastValidSnapshot;
     const platformClock = (this.isLiveData() && liveSnap && liveSnap.platformState && liveSnap.platformState.replayClock)
       ? liveSnap.platformState.replayClock
@@ -1355,7 +1416,50 @@ class TradingEngine extends EventEmitter {
               aggr: this.aggressionRatio
             }
           };
-          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo} ${tfLabel}] ${sideText} APROVADA PELA IA | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
+          // BUSCA DE PONTO ÓTIMO DE ENTRADA: se o preço já está na zona ótima (<= 1.5 pt do apoio), executa agora;
+          // se estiver adiantado (> 1.5 pt), arma o Sniper para esperar o recuo até o ponto ótimo sem tomar stop na volta!
+          const piOpt = this.livePlatformIndicators || {};
+          const optPlan = this.optimalEntryFinder.findOptimalEntry({
+            ativo: this.ativo,
+            side: finalSide,
+            currentPrice: this.currentPrice,
+            indicators: this.lastEffectiveIndicators || piOpt,
+            zoneReport: (this.lastQuantEval && this.lastQuantEval.zones) || null,
+            decisionPoints: piOpt.decisionPoints || null,
+            stopAtrLevel: Number(piOpt.stopAtrLevel || 0)
+          });
+          const maxStopPre = this.ativo === 'WDO' ? 6.0 : 300;
+          const stopDistPre = (gptMeta && Number.isFinite(gptMeta.stopPts)) ? Math.min(maxStopPre, gptMeta.stopPts) : maxStopPre;
+          const gainDistPre = (gptMeta && Number.isFinite(gptMeta.targetPts)) ? gptMeta.targetPts : (this.ativo === 'WDO' ? 10.0 : 450);
+
+          if (optPlan.action === 'ARM_SNIPER') {
+            this.optimalEntryFinder.armSniper({
+              ativo: this.ativo,
+              side: finalSide,
+              optimalPlan: optPlan,
+              signalPayload: {
+                side: finalSide,
+                tfLabel,
+                finalProb,
+                finalConf,
+                bucketKey: check.bucketKey,
+                patternKey: this.lastCandlePatternKey,
+                stopDist: stopDistPre,
+                gainDist: gainDistPre,
+                sig: {
+                  side: finalSide,
+                  ativo: this.ativo,
+                  strategyId: gptMeta ? `CHATGPT_AI_${tfLabel}` : 'CANDLE_COLOR_CONFLUENCE',
+                  strategyName: `SNIPER Ponto Ótimo (${optPlan.anchorLabel} ${optPlan.optimalPrice}) [Prob ${finalProb}%]`
+                }
+              }
+            });
+            this.log('SNIPER_PONTO_OTIMO_ARMADO', `[${this.ativo} ${tfLabel}] ${optPlan.reason}`, 'INFO');
+            this.emit('tick_processed', this.getState());
+            return;
+          }
+
+          this.log('CANDLE_COLORIDO_APROVADO', `[${this.ativo} ${tfLabel}] ${sideText} APROVADA NO PONTO ÓTIMO (${optPlan.anchorLabel} ${optPlan.optimalPrice}) | Prob=${finalProb}% | Confiança=${finalConf} | ${finalReason}`, 'SUCCESS');
           this.executionInFlight = true;
           try {
             // Risco máximo rigoroso: R$ 60,00 por contrato (WDO máx 6.0 pts | WIN máx 300 pts)
@@ -1678,6 +1782,7 @@ class TradingEngine extends EventEmitter {
       },
       watchdogStatus: safetyWatchdog.getStatus(),
       selfHealingStatus: selfHealingMonitor.getStatus(),
+      pendingOptimalEntry: this.optimalEntryFinder.getPending(this.ativo),
       userStopConfig: this.userStopConfig,
       stopControlMode: this.userStopConfig.stopControlMode,
       lastHypothesis: this.lastHypothesis,
