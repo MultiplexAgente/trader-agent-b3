@@ -1021,8 +1021,8 @@ class TradingEngine extends EventEmitter {
             structuralHigh: (Number(liveCandleObj.high) > 0 && Math.abs(Number(liveCandleObj.high) - this.currentPrice) <= Math.max(this.ativo === 'WDO' ? 8 : 250, atrEst * 2.5)) ? Number(liveCandleObj.high) : null,
             barriers: {
               vwap: effVwap,
-              nearestResistance: Number(piLive.atrUpper) > 0 ? Number(piLive.atrUpper) : null,
-              nearestSupport: Number(piLive.atrLower) > 0 ? Number(piLive.atrLower) : null
+              nearestResistance: null,
+              nearestSupport: null
             },
             hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
             candleColor: cSig.color || 'NEUTRAL',

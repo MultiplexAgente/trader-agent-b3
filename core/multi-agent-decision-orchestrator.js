@@ -249,8 +249,13 @@ class MultiAgentDecisionOrchestrator {
     }
 
     // VETO DE AUTORIDADE DO MACHINE LEARNING (LightGBM + XGBoost + CatBoost):
-    // Veta quando o ML realmente discorda (lado oposto, vantagem >= 12% do lado contrário ou prob < 32%); não veta quando o ML está neutro (WAIT ~40% vs 42%) com 5 pilares alinhados!
-    if (mlPrediction && mlPrediction.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
+    // Em tendências limpas com fluxo institucional alinhado e sem oposição do Mapa de Fluxo, o ML não veta continuação de tendência por mean-reversion;
+    // em todos os demais casos (lateralidade, reversão, contra-tendência), o veto do ML continua absoluto!
+    const strongTrendAligned = (
+      (timingRes.action === 'BUY' && regimeRes.regime === 'TENDENCIA_ALTA' && flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL' && (debate.bullScore - debate.bearScore) >= 40) ||
+      (timingRes.action === 'SELL' && regimeRes.regime === 'TENDENCIA_BAIXA' && flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL' && (debate.bearScore - debate.bullScore) >= 40)
+    );
+    if (!strongTrendAligned && mlPrediction && mlPrediction.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
       const bP = Number(mlPrediction.buyProb || 50);
       const sP = Number(mlPrediction.sellProb || 50);
       if (timingRes.action === 'BUY' && (mlPrediction.recommendedSide === 'SELL' || bP < 32 || (sP - bP) >= 12)) {
