@@ -492,7 +492,7 @@ public class ProfitPersistentReader {
                         } catch {}
 
                         int ly = Math.Max(0, (int)(contentH * 0.05));
-                        int lw = Math.Min(contentW, (int)(contentW * 0.43));
+                        int lw = Math.Min(contentW, (int)(contentW * 0.65));
                         int lh = Math.Min(contentH - ly, (int)(contentH * 0.90));
                         using (Bitmap leg2x = new Bitmap(lw * 2, lh * 2, PixelFormat.Format32bppArgb)) {
                             using (Graphics gl = Graphics.FromImage(leg2x)) {
@@ -1270,7 +1270,7 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
 
     # TR - Pontos de Decisao (ordem ProfitPro: Abertura, Maxima, Minima, Fechamento, Ajuste)
     $dpObj = @{ available = $false; priorOpen = 0.0; priorHigh = 0.0; priorLow = 0.0; priorClose = 0.0; priorSettlement = 0.0 }
-    $dpLineMatch = [regex]::Match($legendText, "(?im)(?:TR\s*[-–]?\s*)?Pontos\s+de\s+Decis.{1,4}o([^\r\n]+)")
+    $dpLineMatch = [regex]::Match($legendText, "(?im)(?:TR\s*[-–]?\s*)?Pont\S+\s+d\S+[^\d\r\n]{0,20}([^\r\n]+)")
     if ($dpLineMatch.Success) {
         $dpNums = [regex]::Matches($dpLineMatch.Groups[1].Value, $pxPat)
         if ($dpNums.Count -ge 4) {
