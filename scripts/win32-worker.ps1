@@ -360,8 +360,9 @@ public class Win32Worker {
                             int cw = Math.Max(0, cr.Right - cr.Left);
                             int ch = Math.Max(0, cr.Bottom - cr.Top);
                             long a = (long)cw * ch;
-                            int candFx = cr.Left + (int)(cw * 0.45);
-                            int candFy = cr.Top + (int)(ch * 0.55);
+                            int candFx = cr.Left + (int)(cw * 0.35);
+                            // Clica na barra inferior de datas (09/dez | 10/dez) — ZERO linhas de indicadores, ZERO candles, ZERO boleta!
+                            int candFy = Math.Max(cr.Top + 40, cr.Bottom - 45);
                             if (matchesAsset && a > bestMatchArea) {
                                 bestMatchArea = a;
                                 targetChartHwnd = hChild;
@@ -417,7 +418,14 @@ public class Win32Worker {
             mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
             Thread.Sleep(40);
             mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(140);
+            Thread.Sleep(90);
+
+            // Envia ESC (0x1B) para fechar qualquer barra flutuante de edicao de indicador antes do atalho
+            const byte VK_ESCAPE = 0x1B;
+            keybd_event(VK_ESCAPE, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(35);
+            keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            Thread.Sleep(70);
 
             byte targetKey = 0;
             string shortcutLabel = "";
