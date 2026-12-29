@@ -107,10 +107,11 @@ class MarketLocationIntelligence {
     }
 
     if (domStructure) {
-      if (isBuy && domStructure.strongestAskLevel && Number(domStructure.strongestAskLevel.qty) >= 600) {
+      const wallMin = isWdo ? 1200 : 3000;
+      if (isBuy && domStructure.strongestAskLevel && Number(domStructure.strongestAskLevel.qty) >= wallMin) {
         addLevel(`Parede_Ask(${domStructure.strongestAskLevel.qty})`, domStructure.strongestAskLevel.price);
       }
-      if (!isBuy && domStructure.strongestBidLevel && Number(domStructure.strongestBidLevel.qty) >= 600) {
+      if (!isBuy && domStructure.strongestBidLevel && Number(domStructure.strongestBidLevel.qty) >= wallMin) {
         addLevel(`Parede_Bid(${domStructure.strongestBidLevel.qty})`, domStructure.strongestBidLevel.price);
       }
     }

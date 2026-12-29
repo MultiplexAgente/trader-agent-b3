@@ -377,14 +377,15 @@ class MultiAgentDecisionOrchestrator {
         };
       }
 
-      if (timingRes.action === 'BUY' && domStructure && domStructure.strongestAskLevel && Number(domStructure.strongestAskLevel.qty) >= 600 && Number(domStructure.strongestAskLevel.distPts) > 0 && Number(domStructure.strongestAskLevel.distPts) < (ativo === 'WDO' ? 2.0 : 80)) {
+      const wallMinQty = ativo === 'WDO' ? 1200 : 3000;
+      if (timingRes.action === 'BUY' && domStructure && domStructure.strongestAskLevel && Number(domStructure.strongestAskLevel.qty) >= wallMinQty && Number(domStructure.strongestAskLevel.distPts) > 0 && Number(domStructure.strongestAskLevel.distPts) < (ativo === 'WDO' ? 1.5 : 60)) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'SUPERDOM_PAREDE_VENDA_PROXIMA',
           setupType: timingRes.setupType || 'NONE',
           reason: `SuperDOM L1-L10: compra bloqueada diante de parede vendedora (${domStructure.strongestAskLevel.qty} lotes em ${domStructure.strongestAskLevel.price}, a ${domStructure.strongestAskLevel.distPts} pts).`
         };
-      } else if (timingRes.action === 'SELL' && domStructure && domStructure.strongestBidLevel && Number(domStructure.strongestBidLevel.qty) >= 600 && Number(domStructure.strongestBidLevel.distPts) > 0 && Number(domStructure.strongestBidLevel.distPts) < (ativo === 'WDO' ? 2.0 : 80)) {
+      } else if (timingRes.action === 'SELL' && domStructure && domStructure.strongestBidLevel && Number(domStructure.strongestBidLevel.qty) >= wallMinQty && Number(domStructure.strongestBidLevel.distPts) > 0 && Number(domStructure.strongestBidLevel.distPts) < (ativo === 'WDO' ? 1.5 : 60)) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'SUPERDOM_PAREDE_COMPRA_PROXIMA',
