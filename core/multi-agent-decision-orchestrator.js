@@ -399,24 +399,21 @@ class MultiAgentDecisionOrchestrator {
 
     if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && orderflow && Number.isFinite(Number(orderflow.aggressionBuyPct)) && Number(orderflow.aggressionBuyPct) !== 50) {
       const aggrNow = Number(orderflow.aggressionBuyPct);
+      // Só veta PowerMeter se estiver FORTEMENTE contrário (< 42% na compra / > 58% na venda) e sem MapaFluxo confirmando
       const bmScorePm = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
-      const mlBuyP = Number((mlPrediction && mlPrediction.available && mlPrediction.buyProb) || 0);
-      const mlSellP = Number((mlPrediction && mlPrediction.available && mlPrediction.sellProb) || 0);
-      const pullbackBuyOk = timingRes.action === 'BUY' && regimeRes.regime === 'TENDENCIA_ALTA' && bmScorePm >= 25 && mlBuyP >= 60 && aggrNow >= 40;
-      const pullbackSellOk = timingRes.action === 'SELL' && regimeRes.regime === 'TENDENCIA_BAIXA' && bmScorePm <= -25 && mlSellP >= 60 && aggrNow <= 60;
-      if (timingRes.action === 'BUY' && aggrNow < 50 && !pullbackBuyOk) {
+      if (timingRes.action === 'BUY' && aggrNow < 42 && bmScorePm < 20) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'POWERMETER_CONTRA_BUY',
           setupType: timingRes.setupType || 'NONE',
-          reason: `Compra bloqueada: PowerMeter Agressor WDO está vendedor (${aggrNow}% < 50%).`
+          reason: `Compra bloqueada: PowerMeter Agressor WDO fortemente vendedor (${aggrNow}% < 42%).`
         };
-      } else if (timingRes.action === 'SELL' && aggrNow > 50 && !pullbackSellOk) {
+      } else if (timingRes.action === 'SELL' && aggrNow > 58 && bmScorePm > -20) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'POWERMETER_CONTRA_SELL',
           setupType: timingRes.setupType || 'NONE',
-          reason: `Venda bloqueada: PowerMeter Agressor WDO está comprador (${aggrNow}% > 50%).`
+          reason: `Venda bloqueada: PowerMeter Agressor WDO fortemente comprador (${aggrNow}% > 58%).`
         };
       }
     }

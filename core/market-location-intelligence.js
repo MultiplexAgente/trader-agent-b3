@@ -177,13 +177,20 @@ class MarketLocationIntelligence {
       reasons.push(`Fluxo não confirma localização`);
     }
 
-    // 5. Avaliação do Espaço Livre até o próximo obstáculo
+    // 5. Avaliação do Espaço Livre até o próximo obstáculo:
+    // Bloqueia APENAS diante de obstáculo MAIOR (Máxima/Mínima/Ajuste anterior ou Parede SuperDOM >= 600) a < 1.5 pts;
+    // micro-zonas intraday apenas reduzem pontuação sem congelar o agente!
+    const isMajorObstacle = nearestObstacle && /^(Max_Anterior|Min_Anterior|Ajuste_Anterior|Parede_)/.test(nearestObstacle.label);
+    const majorBlockDist = isWdo ? 1.5 : 60;
     if (nearestObstacle) {
-      if (nearestObstacle.distPts < minBlockRoom && regionBehavior !== 'ROMPENDO') {
+      if (isMajorObstacle && nearestObstacle.distPts < majorBlockDist && regionBehavior !== 'ROMPENDO') {
         blocked = true;
         score = Math.min(score, 20);
-        blockReason = `Localização BLOQUEADA: obstáculo ${nearestObstacle.label} (${nearestObstacle.level}) a apenas ${nearestObstacle.distPts} pts (mínimo ${minBlockRoom} pts).`;
+        blockReason = `Localização BLOQUEADA: obstáculo maior ${nearestObstacle.label} (${nearestObstacle.level}) a apenas ${nearestObstacle.distPts} pts (mínimo ${majorBlockDist} pts).`;
         reasons.push(blockReason);
+      } else if (nearestObstacle.distPts < minBlockRoom && regionBehavior !== 'ROMPENDO') {
+        score -= 10;
+        reasons.push(`Micro-obstáculo próximo: ${nearestObstacle.label} (${nearestObstacle.level}) a ${nearestObstacle.distPts} pts`);
       } else if (nearestObstacle.distPts >= goodRoom) {
         score += 12;
         reasons.push(`Espaço livre excelente: ${nearestObstacle.distPts} pts até ${nearestObstacle.label} (${nearestObstacle.level})`);

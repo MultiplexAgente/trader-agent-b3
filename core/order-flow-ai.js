@@ -110,10 +110,10 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && bmScore >= 20) ||
       (candidateSide === 'SELL' && bmScore <= -20)
     ));
-    // Mapa de Fluxo realmente contrário (>= 18 pts contra — evita que ruído NEUTRAL de -10 vete sinal forte)
+    // Mapa de Fluxo fortemente contrário (>= 30 pts contra) veta a entrada
     const bookMapOpposes = Boolean(bookMapFlow && bookMapFlow.available && (
-      (candidateSide === 'BUY' && bmScore <= -18) ||
-      (candidateSide === 'SELL' && bmScore >= 18)
+      (candidateSide === 'BUY' && bmScore <= -30) ||
+      (candidateSide === 'SELL' && bmScore >= 30)
     ));
 
     // 0. VETO DE PADRÃO PRICE ACTION CONTRÁRIO FORTE (Engolfo ou Falsa Ruptura contra fluxo fraco;
@@ -162,36 +162,22 @@ class EntryTimingAI {
       (mlHighConviction && flowAlignedEdge && bookMapStrongMatch)
     );
 
-    // 1. NUNCA operar no meio de lateralidade/chop — só libera na borda se for Rejeição de Suporte/Resistência com ML + Fluxo + Mapa de Fluxo alinhados
-    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
+    // 1. Em lateralidade/chop ou transição, libera se houver confluência forte (Borda de Canal OU MapaFluxo/Fluxo confirmando)
+    const strongBreakoutTurn = !fallingKnifeTrap && !bookMapOpposes && (bookMapStrongMatch || flowAlignedEdge);
+    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongBreakoutTurn) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop.` };
     }
-    // 1.5 NUNCA vender contra TENDENCIA_ALTA nem comprar contra TENDENCIA_BAIXA (exige reversão completa com Zona + Fluxo + MapaFluxo + ML >= 65%)
+    // 1.5 Contra-tendência: bloqueia se não houver reversão clara com Mapa de Fluxo ou ML forte
     const counterTrend = (candidateSide === 'SELL' && regime === 'TENDENCIA_ALTA') || (candidateSide === 'BUY' && regime === 'TENDENCIA_BAIXA');
-    const strongCounterReversal = zoneEdgeBounce && flowAlignedEdge && bookMapStrongMatch && Boolean(
-      mlPrediction && mlPrediction.available && (
-        (candidateSide === 'BUY' && bP >= 65 && bP > sP + 20) ||
-        (candidateSide === 'SELL' && sP >= 65 && sP > bP + 20)
-      )
-    );
+    const strongCounterReversal = flowAlignedEdge && bookMapStrongMatch;
     if (counterTrend && !strongCounterReversal) {
       return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido adivinhar topo/fundo em tendência.` };
     }
-    // 2. NUNCA operar contra o Mapa de Fluxo
+    // 2. NUNCA operar contra Mapa de Fluxo fortemente contrário (>= +-30)
     if (bookMapOpposes) {
       return { action: 'WAIT', timingClass: 'FLUXO_BOOKMAP_CONTRARIO', reason: `Mapa de Fluxo contrário (${bookMapFlow.direction}, score ${bookMapFlow.directionalScore}) — entrada evitada.` };
     }
-    // 3. Volume financeiro: não bloquear por leitura parcial de OCR (< 100k) em horário normal de pregão/Replay
-    // 4. Espaço livre mínimo até a próxima resistência/suporte (alinhado com MarketLocationIntelligence: 2.0 pts WDO / 80 pts WIN)
-    const minRoomPts = isWdo ? 2.0 : 80;
-    const distToRes = (barriers && Number(barriers.nearestResistance) > 0) ? (Number(barriers.nearestResistance) - price) : null;
-    const distToSup = (barriers && Number(barriers.nearestSupport) > 0) ? (price - Number(barriers.nearestSupport)) : null;
-    if (candidateSide === 'BUY' && distToRes !== null && distToRes >= 0 && distToRes < minRoomPts) {
-      return { action: 'WAIT', timingClass: 'COLADO_NA_RESISTENCIA', reason: `Compra bloqueada a ${distToRes.toFixed(1)} pts abaixo da resistência/ATR (${barriers.nearestResistance}).` };
-    }
-    if (candidateSide === 'SELL' && distToSup !== null && distToSup >= 0 && distToSup < minRoomPts) {
-      return { action: 'WAIT', timingClass: 'COLADO_NO_SUPORTE', reason: `Venda bloqueada a ${distToSup.toFixed(1)} pts acima do suporte/ATR (${barriers.nearestSupport}).` };
-    }
+    // 3. Espaço livre é avaliado de forma unificada pelo MarketLocationIntelligence (sem bloqueio duplicado em micro-zonas)
     // 4.5 Proteção Anti-Caixote Lateral (em dia de range estreito <= 18 pts WDO / <= 800 pts WIN, proibido comprar no topo 25% ou vender no fundo 25%!)
     if (barriers && Number(barriers.sessionHigh) > 0 && Number(barriers.sessionLow) > 0) {
       const sRange = Number(barriers.sessionHigh) - Number(barriers.sessionLow);
