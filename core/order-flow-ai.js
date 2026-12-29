@@ -221,8 +221,18 @@ class EntryTimingAI {
       }
     }
 
-    // 6. NUNCA operar contra o fluxo institucional (Delta/Agressão)
-    const opposingFlow = flowReport && (
+    // 6. NUNCA operar contra o fluxo institucional — EXCETO em pullback a favor da tendência
+    // quando Mapa de Fluxo forte (>= +-25) + ML forte (>= 60%) já confirmam virada no fundo/topo do pullback
+    // (pois o PowerMeter 5Min carrega resíduo dos minutos anteriores da correção).
+    const pullbackTurnOverride = Boolean(
+      bookMapStrongMatch &&
+      Math.abs(bmScore) >= 25 &&
+      mlPrediction && mlPrediction.available && (
+        (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && bP >= 60 && bP > sP + 15) ||
+        (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && sP >= 60 && sP > bP + 15)
+      )
+    );
+    const opposingFlow = !pullbackTurnOverride && flowReport && (
       (candidateSide === 'BUY' && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL')
     );
