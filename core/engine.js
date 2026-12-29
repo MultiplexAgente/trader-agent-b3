@@ -178,6 +178,14 @@ class TradingEngine extends EventEmitter {
           this.lastQuantContext.pattern,
           Number(trade.closedPoints || 0)
         );
+        if (this.lastQuantContext.macroRegime && this.lastQuantContext.macroRegime !== 'NEUTRO_REPLAY') {
+          this.multiAgentOrchestrator.macroAI.recordOutcome({
+            ativo: trade.ativo || this.ativo,
+            macroRegime: this.lastQuantContext.macroRegime,
+            alignedWithMacro: Boolean(this.lastQuantContext.alignedWithMacro),
+            pnlPoints: Number(trade.closedPoints || 0)
+          });
+        }
         try {
           if (this.lastQuantContext.opportunityId) {
             this.multiAgentOrchestrator.db.recordOutcome({
@@ -1069,6 +1077,8 @@ class TradingEngine extends EventEmitter {
             candles: liveCandles,
             mlPrediction,
             peerPowerMeter: piLive.peerPowerMeterPixel || null,
+            macroReport: isReplayChart ? null : macroReport,
+            isReplay: isReplayChart,
             persist: true
           });
 
@@ -1109,6 +1119,9 @@ class TradingEngine extends EventEmitter {
           const zoneTag = (quantEval.zones && quantEval.zones.available)
             ? ` | Zona(Sup=${quantEval.zones.nearestSupport ? quantEval.zones.nearestSupport.level : '--'}|Res=${quantEval.zones.nearestResistance ? quantEval.zones.nearestResistance.level : '--'}${quantEval.zones.zoneSignal !== 'NONE' ? '|' + quantEval.zones.zoneSignal : ''})`
             : '';
+          const macroTag = (quantEval.macro && quantEval.macro.available)
+            ? ` | Macro=${quantEval.macro.macroRegime}:${quantEval.macro.preferredSide}(${quantEval.macro.confidence}%|${quantEval.macro.dominantDriverLabel})`
+            : '';
           const blockExtra = outsidePrimeHours
             ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
             : (samePriceTrap
@@ -1116,7 +1129,7 @@ class TradingEngine extends EventEmitter {
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
                     ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
-          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${patTag}${mlTag}${zoneTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
+          const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${patTag}${mlTag}${zoneTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
             if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
@@ -1125,6 +1138,8 @@ class TradingEngine extends EventEmitter {
               opportunityId: quantEval.opportunityId || null,
               pattern: patName !== 'NONE' ? patName : (quantEval.timing.setupType || 'TREND_FLOW'),
               regime: quantEval.regime.regime,
+              macroRegime: (quantEval.macro && quantEval.macro.macroRegime) || 'NEUTRO_REPLAY',
+              alignedWithMacro: Boolean(quantEval.macro && quantEval.macro.preferredSide === quantEval.finalAction),
               hourBrt: Number.isFinite(brtHour) ? brtHour : 10,
               indicators: {
                 vwap: effVwap,

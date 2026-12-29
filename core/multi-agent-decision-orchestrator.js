@@ -19,9 +19,11 @@ const { AdaptiveRiskExitEngine } = require('./adaptive-risk-exit-engine');
 const { ExperienceDatabase } = require('./experience-database');
 const { PatternLearningAI } = require('./pattern-learning-ai');
 const { PriceZonePatternEngine } = require('./price-zone-pattern-engine');
+const { MacroIntelligenceEngine } = require('./macro-intelligence-engine');
 
 class MultiAgentDecisionOrchestrator {
   constructor(experienceDb = null) {
+    this.macroAI = new MacroIntelligenceEngine();
     this.regimeAI = new MarketRegimeAI();
     this.flowAI = new InstitutionalFlowAI();
     this.timingAI = new EntryTimingAI();
@@ -31,11 +33,23 @@ class MultiAgentDecisionOrchestrator {
     this.zoneEngine = new PriceZonePatternEngine();
   }
 
-  _runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null, peerPowerMeter = null, ativo = 'WDO' }) {
+  _runBullBearDebate({ macroDiag = null, regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null, peerPowerMeter = null, ativo = 'WDO' }) {
     const bullArgs = [];
     const bearArgs = [];
     let bullScore = 0;
     let bearScore = 0;
+
+    // PILAR 1 (MÉTODO MACRO — Diagnóstico de Direção Global): DXY + S&P/Nasdaq + Brent + US10Y + USD/BRL + IBOV
+    if (macroDiag && macroDiag.available && macroDiag.preferredSide !== 'NEUTRAL') {
+      const mPts = macroDiag.confidence >= 70 ? 24 : (macroDiag.confidence >= 55 ? 16 : 10);
+      if (macroDiag.preferredSide === 'BUY') {
+        bullScore += mPts;
+        bullArgs.push(`Macro ${macroDiag.macroRegime} favorável a BUY (${macroDiag.confidence}%, Driver: ${macroDiag.dominantDriverLabel}).`);
+      } else if (macroDiag.preferredSide === 'SELL') {
+        bearScore += mPts;
+        bearArgs.push(`Macro ${macroDiag.macroRegime} favorável a SELL (${macroDiag.confidence}%, Driver: ${macroDiag.dominantDriverLabel}).`);
+      }
+    }
 
     // Correlação Inversa Institucional B3 (WIN x WDO): quando WIN tem Agressor vendedor (<= 45%), reforça COMPRA no WDO (e vice-versa!)
     if (peerPowerMeter && peerPowerMeter.available && Number(peerPowerMeter.aggrBuyPct) > 0) {
@@ -156,9 +170,14 @@ class MultiAgentDecisionOrchestrator {
     candles = [],
     mlPrediction = null,
     peerPowerMeter = null,
+    macroReport = null,
+    isReplay = false,
     persist = true
   }) {
     const oppId = `opp-${ativo}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+    // 0. Macro Intelligence Engine (Pilar 1: Diagnóstico de Direção Global — antes da decisão direcional)
+    const macroDiag = this.macroAI.analyze({ ativo, macroReport, isReplay });
 
     // 1. Market Regime AI
     const regimeRes = this.regimeAI.classify({
@@ -232,8 +251,8 @@ class MultiAgentDecisionOrchestrator {
       }
     }
 
-    // 4. Debate Bull vs Bear (Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + ML Ensemble + Correlação Inversa WIN/WDO)
-    const debate = this._runBullBearDebate({ regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction, peerPowerMeter, ativo });
+    // 4. Debate Bull vs Bear (Macro + Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + ML Ensemble + Correlação Inversa WIN/WDO)
+    const debate = this._runBullBearDebate({ macroDiag, regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction, peerPowerMeter, ativo });
 
     // 5. Entry Timing AI (WAIT como ação de primeira classe)
     let timingRes = this.timingAI.evaluate({
@@ -254,6 +273,24 @@ class MultiAgentDecisionOrchestrator {
       mlPrediction,
       patternRes
     });
+
+    if (macroDiag && macroDiag.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
+      if (macroDiag.macroRegime === 'EVENTO_RISCO') {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'EVENTO_MACRO_LOCKOUT',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Evento macroeconômico de alto impacto ativo — entrada bloqueada.`
+        };
+      } else if (macroDiag.preferredSide !== 'NEUTRAL' && macroDiag.preferredSide !== timingRes.action && macroDiag.confidence >= 72) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'MACRO_DIRECIONAL_CONTRARIO',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Cenário Macro (${macroDiag.macroRegime}, ${macroDiag.confidence}%, Driver: ${macroDiag.dominantDriverLabel}) favorece ${macroDiag.preferredSide} — bloqueada entrada contrária ${timingRes.action}.`
+        };
+      }
+    }
 
     if (patternEdge && patternEdge.paused && patternRes.side === timingRes.action) {
       timingRes = {
@@ -320,6 +357,7 @@ class MultiAgentDecisionOrchestrator {
       ativo,
       contract,
       finalAction,
+      macro: macroDiag,
       regime: regimeRes,
       orderFlow: flowRes,
       pattern: patternRes,
