@@ -545,6 +545,12 @@ public class ProfitPersistentReader {
                         }
                     }
                 }
+            } else {
+                try {
+                    string oldDom = System.IO.Path.Combine(outDir, "pw_dom_2x.png");
+                    if (System.IO.File.Exists(oldDom)) System.IO.File.Delete(oldDom);
+                    if (System.IO.File.Exists(domTopPath)) System.IO.File.Delete(domTopPath);
+                } catch {}
             }
 
             // 2.5 TBookMapForm (Mapa de Fluxo: Bolas de Agressao + Histograma de Ofertas Bid/Ask + Volume/Renovacao)
@@ -1187,7 +1193,8 @@ function Invoke-SingleCaptureCycle([string]$activeTarget = "WIN") {
 
     # 3. Extracao completa dos indicadores do grafico (Fase 4)
     $pxPat = "[0-9]\.[0-9]{3},[0-9]{1,2}|[0-9]{2,3}\.[0-9]{3}|[0-9]{4},[0-9]{1,2}"
-    $vwapDailyMatch = [regex]::Match($legendText, "(?m)VWAP\s*D\b[^\d\n]{0,15}($pxPat)")
+    $vwapText = $legendText + "`n" + ($hdrLines -join "`n")
+    $vwapDailyMatch = [regex]::Match($vwapText, "(?im)VWAP\s*D\b[^\d\n]{0,15}($pxPat)")
     $vwapDailyVal = if ($vwapDailyMatch.Success) { Parse-BrPoints $vwapDailyMatch.Groups[1].Value } else { 0.0 }
 
     $anchoredVwapMatch = [regex]::Match($legendText, "(?m)VWAP\s*-\s*A\s*partir\s*de\s*([0-3][0-9]/[0-1][0-9]/20[2-3][0-9](?:\s+[0-2][0-9]:[0-5][0-9](?::[0-5][0-9])?)?)[^\d\n]{1,15}($pxPat)")

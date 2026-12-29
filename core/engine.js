@@ -925,7 +925,22 @@ class TradingEngine extends EventEmitter {
             (chartClockMatch && clockDiffHours >= 1)
           );
           const brtHour = isReplayChart ? chartHour : wallBrtHour;
-          const liveCandles = liveMarketFeed.getCandles(this.ativo) || [];
+          const rawLiveCandles = liveMarketFeed.getCandles(this.ativo) || [];
+          // Filtra apenas candles da sessão contínua atual (descarta candles antigos de Replay em outra faixa de preço)
+          const maxJump = this.ativo === 'WDO' ? 35 : 1500;
+          let sessionStartIdx = 0;
+          for (let i = rawLiveCandles.length - 1; i > 0; i--) {
+            const cA = Number(rawLiveCandles[i].close || 0);
+            const cB = Number(rawLiveCandles[i - 1].close || 0);
+            if (cA > 0 && cB > 0 && Math.abs(cA - cB) > maxJump) {
+              sessionStartIdx = i;
+              break;
+            }
+          }
+          const liveCandles = rawLiveCandles.slice(sessionStartIdx).filter(c => {
+            const cl = Number(c.close || 0);
+            return cl > 0 && (!(this.currentPrice > 0) || Math.abs(cl - this.currentPrice) <= (this.ativo === 'WDO' ? 60 : 2500));
+          });
           const closes = liveCandles.map(c => Number(c.close)).filter(v => Number.isFinite(v) && v > 0);
           if (this.currentPrice > 0 && (closes.length === 0 || closes[closes.length - 1] !== this.currentPrice)) {
             closes.push(this.currentPrice);
@@ -934,15 +949,32 @@ class TradingEngine extends EventEmitter {
           const calcEma21 = closes.length >= 21 ? technicalMatrix.calculateEMA(closes, 21) : 0;
           const calcEma200 = closes.length >= 50 ? technicalMatrix.calculateEMA(closes, Math.min(200, closes.length)) : 0;
           const calcRsi = closes.length >= 10 ? technicalMatrix.calculateRSI(closes, 9) : 50;
-          const rawVwap = Number(piLive.vwapDaily || piLive.vwap || 0);
-          if (!this.lastValidVwapByAsset) this.lastValidVwapByAsset = {};
-          if (rawVwap > 0) this.lastValidVwapByAsset[this.ativo] = rawVwap;
-          const effVwap = rawVwap > 0 ? rawVwap : Number(this.lastValidVwapByAsset[this.ativo] || 0);
-          const effEma9 = Number(piLive.ema9) > 0 ? Number(piLive.ema9) : Number(calcEma9 || 0);
-          const effEma21 = Number(piLive.ema21) > 0 ? Number(piLive.ema21) : Number(calcEma21 || 0);
-          const effEma200 = Number(piLive.ema200) > 0 ? Number(piLive.ema200) : Number(calcEma200 || 0);
-          const effRsi = Number(piLive.rsi) > 0 ? Number(piLive.rsi) : Number(calcRsi || 50);
-          const effAdx = Number(piLive.adx) > 0 ? Number(piLive.adx) : 22;
+
+          // Cache resiliente de 60s para todos os indicadores OCR (impede que 1 tick piscando zero quebre Regime, Fluxo ou Travas!)
+          if (!this.lastValidIndByAsset) this.lastValidIndByAsset = {};
+          const indCache = this.lastValidIndByAsset[this.ativo] || {};
+          const nowCacheMs = Date.now();
+          const pickCached = (key, rawVal, fallbackVal = 0, ttlMs = 60000) => {
+            const v = Number(rawVal);
+            if (Number.isFinite(v) && v > 0) {
+              indCache[key] = { v, at: nowCacheMs };
+              return v;
+            }
+            if (indCache[key] && (nowCacheMs - indCache[key].at) <= ttlMs) {
+              return indCache[key].v;
+            }
+            return Number(fallbackVal || 0);
+          };
+          const effVwap = pickCached('vwap', Number(piLive.vwapDaily || piLive.vwap || 0), 0, 120000);
+          const effEma9 = pickCached('ema9', piLive.ema9, calcEma9, 60000);
+          const effEma21 = pickCached('ema21', piLive.ema21, calcEma21, 60000);
+          const effEma200 = pickCached('ema200', piLive.ema200, calcEma200, 120000);
+          const effRsi = pickCached('rsi', piLive.rsi, calcRsi, 60000);
+          const effAdx = pickCached('adx', piLive.adx, 22, 60000);
+          const effDiPlus = pickCached('diPlus', piLive.diPlus, 0, 60000);
+          const effDiMinus = pickCached('diMinus', piLive.diMinus, 0, 60000);
+          this.lastValidIndByAsset[this.ativo] = indCache;
+          this.lastEffectiveIndicators = { vwapDaily: effVwap, vwap: effVwap, ema9: effEma9, ema21: effEma21, ema200: effEma200, rsi: effRsi, adx: effAdx, diPlus: effDiPlus, diMinus: effDiMinus };
 
           // ATR real de curto prazo calculado pelos últimos 14 candles (não a largura total da banda Frasson ATR!)
           const recentRanges = liveCandles.slice(-14)
@@ -983,8 +1015,8 @@ class TradingEngine extends EventEmitter {
               ema200: effEma200,
               atr: atrEst,
               adx: effAdx,
-              diPlus: Number(piLive.diPlus || 0),
-              diMinus: Number(piLive.diMinus || 0),
+              diPlus: effDiPlus,
+              diMinus: effDiMinus,
               rsi: effRsi
             },
             orderflow: { aggressionBuyPct: realAggression, recentDeltaChange },
@@ -1009,8 +1041,8 @@ class TradingEngine extends EventEmitter {
               atr: atrEst,
               avgAtr: atrEst,
               adx: effAdx,
-              diPlus: Number(piLive.diPlus || 0),
-              diMinus: Number(piLive.diMinus || 0),
+              diPlus: effDiPlus,
+              diMinus: effDiMinus,
               rsi: effRsi,
               volume: Number(piLive.financialVolume || 0)
             },
@@ -1154,7 +1186,7 @@ class TradingEngine extends EventEmitter {
             ativo: this.ativo,
             side: finalSide,
             currentPrice: this.currentPrice,
-            platformIndicators: this.livePlatformIndicators || {},
+            platformIndicators: this.lastEffectiveIndicators || this.livePlatformIndicators || {},
             mlHighConviction
           });
           if (hardGuard.blocked) {
