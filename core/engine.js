@@ -750,8 +750,9 @@ class TradingEngine extends EventEmitter {
     }
 
     // 4. REGRA ESTRITA POR ATIVO: VERIFICAÇÃO SE JÁ HÁ POSIÇÃO ABERTA NO ATIVO ATUAL (WIN e WDO INDEPENDENTES)
-    // Gestão de Stop Loss, Trailing Stop e Gain 100% sob controle exclusivo do usuário no ProfitPro (OCO/manual).
-    // O agente NÃO envia ALT+Z, NÃO move stop, NÃO faz Break-Even, NÃO faz Trailing e NÃO encerra a posição automaticamente.
+    // GAIN / TRAILING STOP: 100% sob controle do usuário no ProfitPro (OCO) — o agente NUNCA encerra posição positiva!
+    // STOP LOSS ANTECIPADO (earlyLossOnly=true): se o trade ficar negativo (-2.0 / -2.5 / -3.5 pts) com fluxo contra,
+    // encerra via ALT+Z antes de tomar o stop cheio de -5.0 pts!
     if (riskManager.currentPosition && riskManager.currentPosition.ativo === this.ativo) {
       riskManager.updatePosition(this.currentPrice, {
         aggressionRatio: this.aggressionRatio
@@ -759,7 +760,55 @@ class TradingEngine extends EventEmitter {
       const pos = riskManager.currentPosition;
       if (!pos) return;
       const curPts = pos.side === 'BUY' ? (this.currentPrice - pos.entryPrice) : (pos.entryPrice - this.currentPrice);
-      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Stop/Trailing/Gain 100% sob controle do usuário no ProfitPro.`, 'INFO');
+      const piExit = this.livePlatformIndicators || {};
+      const effIndExit = this.lastEffectiveIndicators || piExit;
+      const activeQty = Math.max(1, Number(pos.contracts || this.contracts || 1));
+      const snapDayPnlText = String((liveMarketFeed.lastValidSnapshot && liveMarketFeed.lastValidSnapshot.platformState && liveMarketFeed.lastValidSnapshot.platformState.dayPnlText) || '');
+      const parsedDayMatch = snapDayPnlText.match(/(-?\s*[0-9\.]+,[0-9]{2})/);
+      const platformDayBRL = parsedDayMatch ? Number(parsedDayMatch[1].replace(/\s+/g, '').replace(/\./g, '').replace(',', '.')) : null;
+      const realizedDayBRL = Number.isFinite(platformDayBRL) ? platformDayBRL : Number(riskManager.dailyPnl || 0);
+
+      const exitEval = this.activeExitManager.evaluate({
+        pos,
+        currentPrice: this.currentPrice,
+        indicators: effIndExit,
+        bookMapFlow: piExit.bookMapFlow || null,
+        powerMeterPixel: piExit.powerMeterPixel || null,
+        domStructure: piExit.domStructure || null,
+        realizedDayBRL,
+        contracts: activeQty,
+        earlyLossOnly: true
+      });
+
+      if (exitEval.action === 'EXIT' && !this.exitInFlight) {
+        const envVal = environmentManager.validate(liveMarketFeed.lastValidSnapshot || liveMarketFeed.lastSnapshot);
+        const simOk = Boolean(envVal && envVal.canExecute && (envVal.detectedEnvironment || envVal.detected) === 'SIMULATION');
+        if (simOk) {
+          this.exitInFlight = true;
+          this.activeExitManager.exitCooldownUntil = Date.now() + 8000;
+          try {
+            this.log('SAIDA_INTELIGENTE_ACIONADA', `[${pos.ativo}] ${exitEval.exitType}: ${exitEval.reason}`, 'WARNING');
+            const zRes = await win32Bridge.smartExitPosition(exitEval.reason, pos.ativo, true);
+            const execOk = Boolean(zRes && !zRes.blocked && (zRes.result ? zRes.result.success !== false : zRes.success !== false));
+            if (execOk) {
+              this.activeExitManager.resetPosition(pos);
+              riskManager.closePosition(this.currentPrice, exitEval.exitType);
+              this.lastPlatformHasOpenPosition = false;
+              if (this.platformOpenByAsset && this.platformOpenByAsset[pos.ativo]) {
+                this.platformOpenByAsset[pos.ativo] = { open: false, flatTicks: 3, since: Date.now() };
+              }
+            }
+          } catch (err) {
+            this.log('SAIDA_INTELIGENTE_ERRO', `Falha ao acionar Early Loss Cut: ${err.message}`, 'ERROR');
+          } finally {
+            this.exitInFlight = false;
+          }
+          this.emit('tick_processed', this.getState());
+          return;
+        }
+      }
+
+      this.throttledLog('ACOMPANHAMENTO_POSICAO', `Posição ${pos.ativo} ${pos.side} @ ${pos.entryPrice} | Atual: ${this.currentPrice} (${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts) | Gain: OCO usuário | Stop Antecipado (-2/-2.5/-3.5 pts): ATIVO.`, 'INFO');
       this.emit('tick_processed', this.getState());
       return;
     }

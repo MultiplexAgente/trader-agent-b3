@@ -26,10 +26,12 @@ class ActivePositionExitManager {
   }
 
   /**
-   * Avalia a posição aberta tick a tick e decide: HOLD ou EXIT
-   * (DAILY_STOP_GAIN_HIT / DAILY_STOP_LOSS_HIT / SMART_PROFIT_LOCK / EARLY_LOSS_CUT).
+   * Avalia a posição aberta tick a tick.
+   * Quando earlyLossOnly = true (regra atual do usuário):
+   *  - NUNCA toca em operações positivas (Gain/Trailing Stop 100% sob controle do ProfitPro OCO do usuário!).
+   *  - Atua EXCLUSIVAMENTE para cortar prejuízo cedo (EARLY_LOSS_CUT em -2.0 / -2.5 / -3.5 pts e Stop Loss Diário -R$ 120/c).
    */
-  evaluate({ pos, currentPrice, indicators = {}, bookMapFlow = null, powerMeterPixel = null, realizedDayBRL = 0, contracts = null, nowMs = Date.now() }) {
+  evaluate({ pos, currentPrice, indicators = {}, bookMapFlow = null, powerMeterPixel = null, domStructure = null, realizedDayBRL = 0, contracts = null, earlyLossOnly = true, nowMs = Date.now() }) {
     if (!pos || !(currentPrice > 0) || !(pos.entryPrice > 0)) {
       return { action: 'HOLD', reason: 'Posição inválida.' };
     }
@@ -49,9 +51,6 @@ class ActivePositionExitManager {
     this.mfeByPosKey[key] = mfePts;
     const givebackPts = Number((mfePts - curPts).toFixed(2));
 
-    // =========================================================================
-    // 0. PRIORIDADE MÁXIMA: STOP GAIN DIÁRIO (+R$ 90/contrato) E STOP LOSS DIÁRIO (-R$ 120/contrato)
-    // =========================================================================
     const qty = Math.max(1, Number(contracts || pos.contracts || 1));
     const pointValueBRL = isWdo ? 10.0 : 0.20;
     const openPnlBRL = Number((curPts * pointValueBRL * qty).toFixed(2));
@@ -60,20 +59,7 @@ class ActivePositionExitManager {
     const dailyGainLimitBRL = Number((90.0 * qty).toFixed(2));
     const dailyLossLimitBRL = Number((-120.0 * qty).toFixed(2));
 
-    if (openPnlBRL >= dailyGainLimitBRL || projectedDayBRL >= dailyGainLimitBRL) {
-      return {
-        action: 'EXIT',
-        exitType: 'DAILY_STOP_GAIN_HIT',
-        curPts,
-        mfePts,
-        givebackPts,
-        openPnlBRL,
-        projectedDayBRL,
-        dailyGainLimitBRL,
-        reason: `STOP_GAIN_DIARIO_ATINGIDO (${qty}c): operação pagando R$ ${openPnlBRL.toFixed(2)} | Dia projetado R$ ${projectedDayBRL.toFixed(2)} >= Meta +R$ ${dailyGainLimitBRL.toFixed(2)} — zerando imediatamente com GAIN!`
-      };
-    }
-
+    // Stop Loss Diário (-R$ 120/contrato) sempre ativo para proteção patrimonial
     if (openPnlBRL <= dailyLossLimitBRL || projectedDayBRL <= dailyLossLimitBRL) {
       return {
         action: 'EXIT',
@@ -84,7 +70,32 @@ class ActivePositionExitManager {
         openPnlBRL,
         projectedDayBRL,
         dailyLossLimitBRL,
-        reason: `STOP_LOSS_DIARIO_ATINGIDO (${qty}c): operação em R$ ${openPnlBRL.toFixed(2)} | Dia projetado R$ ${projectedDayBRL.toFixed(2)} <= Limite R$ ${dailyLossLimitBRL.toFixed(2)} — zerando imediatamente por proteção diária!`
+        reason: `STOP_LOSS_DIARIO_ATINGIDO (${qty}c): operação em R$ ${openPnlBRL.toFixed(2)} | Dia projetado R$ ${projectedDayBRL.toFixed(2)} <= Limite R$ ${dailyLossLimitBRL.toFixed(2)} — zerando por proteção diária!`
+      };
+    }
+
+    // MODO EARLY_LOSS_ONLY: se a operação está positiva ou no 0x0, NÃO MEXE (Trailing Stop do usuário no ProfitPro comanda!)
+    if (earlyLossOnly && curPts >= 0) {
+      return {
+        action: 'HOLD',
+        curPts,
+        mfePts,
+        givebackPts,
+        reason: `Operação positiva (+${curPts.toFixed(1)} pts) — Gain/Trailing 100% sob controle do usuário no ProfitPro.`
+      };
+    }
+
+    if (!earlyLossOnly && (openPnlBRL >= dailyGainLimitBRL || projectedDayBRL >= dailyGainLimitBRL)) {
+      return {
+        action: 'EXIT',
+        exitType: 'DAILY_STOP_GAIN_HIT',
+        curPts,
+        mfePts,
+        givebackPts,
+        openPnlBRL,
+        projectedDayBRL,
+        dailyGainLimitBRL,
+        reason: `STOP_GAIN_DIARIO_ATINGIDO (${qty}c): operação pagando R$ ${openPnlBRL.toFixed(2)} | Dia projetado R$ ${projectedDayBRL.toFixed(2)} >= Meta +R$ ${dailyGainLimitBRL.toFixed(2)} — zerando com GAIN!`
       };
     }
 
@@ -192,10 +203,14 @@ class ActivePositionExitManager {
     // =========================================================================
     // 2. STOP LOSS ANTECIPADO (EARLY_LOSS_CUT) — SAI ANTES DO STOP DE -5.0 PTS!
     // =========================================================================
+    const domImbNow = Number((domStructure && domStructure.weightedImbalancePct) || 50);
+    const domAgainst = isBuy ? (domImbNow <= 45) : (domImbNow >= 55);
+    if (domAgainst) againstSignals.push(`SuperDOM contrário (${domImbNow}%)`);
+
     // Aguarda 20s após a entrada para não sair por ruído instantâneo de spread
     if (elapsedSec >= 20) {
       const cutSoftPts = isWdo ? -2.0 : -80;
-      const cutHardPts = isWdo ? -3.0 : -120;
+      const cutMidPts = isWdo ? -2.5 : -100;
       const cutMaxGuardPts = isWdo ? -3.5 : -140;
 
       // Proteção dura antecipada em -3.5 pts (nunca deixa sangrar até -5.0 pts!)
@@ -206,19 +221,19 @@ class ActivePositionExitManager {
           curPts,
           mfePts,
           givebackPts,
-          reason: `STOP_LOSS_ANTECIPADO: operação atingiu ${curPts.toFixed(1)} pts — encerrando antes do stop cheio de -5.0 pts!`
+          reason: `STOP_LOSS_ANTECIPADO (-3.5): operação atingiu ${curPts.toFixed(1)} pts — encerrando antes do stop cheio de -5.0 pts!`
         };
       }
 
-      // Corte em -3.0 pts com qualquer 1 sinal claro contra (salva 2.0 pts vs stop de -5.0!)
-      if (curPts <= cutHardPts && (againstSignals.length >= 1 || bmAgainstMod || pmAgainstMod)) {
+      // Corte em -2.5 pts com qualquer 1 sinal claro contra (salva 2.5 pts vs stop de -5.0!)
+      if (curPts <= cutMidPts && (againstSignals.length >= 1 || bmAgainstMod || pmAgainstMod)) {
         return {
           action: 'EXIT',
-          exitType: 'EARLY_LOSS_CUT_3PTS',
+          exitType: 'EARLY_LOSS_CUT_2_5PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `EARLY_LOSS_CUT: operação em ${curPts.toFixed(1)} pts com confirmação contra (${againstSignals.join(' + ') || 'fluxo contrário'}) — saindo com stop menor antes de -5.0 pts!`
+          reason: `EARLY_LOSS_CUT (-2.5): operação em ${curPts.toFixed(1)} pts com confirmação contra (${againstSignals.join(' + ') || 'fluxo contrário'}) — saindo com stop menor antes de -5.0 pts!`
         };
       }
 
@@ -230,7 +245,7 @@ class ActivePositionExitManager {
           curPts,
           mfePts,
           givebackPts,
-          reason: `EARLY_LOSS_CUT: erro confirmado em ${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'sem reação em 8min'}) — cortando loss cedo!`
+          reason: `EARLY_LOSS_CUT (-2.0): erro confirmado em ${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'sem reação em 8min'}) — cortando loss cedo!`
         };
       }
     }
