@@ -124,8 +124,10 @@ class ActivePositionExitManager {
     if (lostBothEmas) againstSignals.push(`perdeu EMA9 (${ema9}) e EMA21 (${ema21})`);
 
     // =========================================================================
-    // 1. STOP GAIN MÓVEL (TRAILING GAIN) — DEIXA O TRADE RESPIRAR E PROTEGE O LUCRO!
+    // 1. STOP GAIN MÓVEL (TRAILING GAIN) — SÓ EXECUTA SE earlyLossOnly === false!
+    // Quando earlyLossOnly === true (regra do usuário), o Gain/Trailing/0x0 fica 100% no OCO do ProfitPro.
     // =========================================================================
+    if (!earlyLossOnly) {
     const tierHighPts = isWdo ? 4.5 : 180;
     const tierMidPts = isWdo ? 3.5 : 140;
     const tierEarlyPts = isWdo ? 2.5 : 100;
@@ -199,12 +201,17 @@ class ActivePositionExitManager {
         };
       }
     }
+    } // fim if (!earlyLossOnly)
 
     // =========================================================================
     // 2. STOP LOSS ANTECIPADO (EARLY_LOSS_CUT) — SAI ANTES DO STOP DE -5.0 PTS!
     // =========================================================================
     const domImbNow = Number((domStructure && domStructure.weightedImbalancePct) || 50);
-    const domAgainst = isBuy ? (domImbNow <= 45) : (domImbNow >= 55);
+    const domTotalL10 = domStructure
+      ? (Number(domStructure.bidL1L10Total || 0) + Number(domStructure.askL1L10Total || 0))
+      : 0;
+    const domReliable = domTotalL10 >= (isWdo ? 200 : 120);
+    const domAgainst = domReliable && (isBuy ? (domImbNow <= 45) : (domImbNow >= 55));
     if (domAgainst) againstSignals.push(`SuperDOM contrário (${domImbNow}%)`);
 
     // Aguarda 20s após a entrada para não sair por ruído instantâneo de spread
