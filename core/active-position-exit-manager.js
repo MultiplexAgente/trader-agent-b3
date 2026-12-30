@@ -113,19 +113,19 @@ class ActivePositionExitManager {
     if (lostBothEmas) againstSignals.push(`perdeu EMA9 (${ema9}) e EMA21 (${ema21})`);
 
     // =========================================================================
-    // 1. STOP GAIN MÓVEL (TRAILING GAIN) — PROTEGE +2.5 / +3.0 / +4.0+ PTS!
+    // 1. STOP GAIN MÓVEL (TRAILING GAIN) — DEIXA O TRADE RESPIRAR E PROTEGE O LUCRO!
     // =========================================================================
-    const tierHighPts = isWdo ? 4.0 : 160;
-    const tierMidPts = isWdo ? 3.0 : 120;
+    const tierHighPts = isWdo ? 4.5 : 180;
+    const tierMidPts = isWdo ? 3.5 : 140;
     const tierEarlyPts = isWdo ? 2.5 : 100;
     const lockFloorPts = isWdo ? 1.5 : 60;
-    const gbTight = isWdo ? 0.5 : 25;
-    const gbMid = isWdo ? 0.75 : 35;
+    const gbTight = isWdo ? 0.75 : 30;
+    const gbMid = isWdo ? 1.0 : 40;
 
-    // Degrau 3 (>= +4.0 pts WDO / +160 WIN): Trailing apertado de 0.5 pt (sobe junto com o MFE!)
+    // Degrau 3 (>= +4.5 pts WDO / +180 WIN): Trailing de 0.75 pt (sobe junto com o MFE: +4.5 -> piso +3.75!)
     if (mfePts >= tierHighPts && curPts >= lockFloorPts) {
       const trailingFloor = Number((mfePts - gbTight).toFixed(2));
-      if (curPts <= trailingFloor || givebackPts >= gbTight || bmAgainstMod || pmAgainstMod) {
+      if (curPts <= trailingFloor || (bmAgainstStrong && pmAgainstStrong)) {
         return {
           action: 'EXIT',
           exitType: 'SMART_PROFIT_LOCK_4PTS',
@@ -133,16 +133,16 @@ class ActivePositionExitManager {
           mfePts,
           givebackPts,
           trailingFloor,
-          reason: `STOP_GAIN_MOVEL (+4+): pico +${mfePts.toFixed(1)} pts | piso móvel +${trailingFloor.toFixed(1)} pts | atual +${curPts.toFixed(1)} pts — zerando com lucro no bolso!`
+          reason: `STOP_GAIN_MOVEL (+4.5+): pico +${mfePts.toFixed(1)} pts | piso móvel +${trailingFloor.toFixed(1)} pts | atual +${curPts.toFixed(1)} pts — zerando com lucro cheio!`
         };
       }
     }
 
-    // Degrau 2 (>= +3.0 pts WDO / +120 WIN): Trailing de 0.75 pt ou fluxo contra (não deixa voltar p/ +1.5!)
+    // Degrau 2 (>= +3.5 pts WDO / +140 WIN): Trailing de 1.0 pt (trava +2.5+ pts, deixa tendência saudável continuar!)
     if (mfePts >= tierMidPts && curPts >= lockFloorPts) {
       const trailingFloor = Number((mfePts - gbMid).toFixed(2));
-      const stalling = (curPts <= trailingFloor) || (givebackPts >= gbMid) || (bmAgainstMod && pmAgainstMod) || bmAgainstStrong || pmAgainstStrong;
-      if (stalling) {
+      const strongReversal = (bmAgainstStrong && pmAgainstStrong) || (lostBothEmas && (bmAgainstMod || pmAgainstMod));
+      if (curPts <= trailingFloor || strongReversal) {
         return {
           action: 'EXIT',
           exitType: 'SMART_PROFIT_LOCK_3PTS',
@@ -150,44 +150,41 @@ class ActivePositionExitManager {
           mfePts,
           givebackPts,
           trailingFloor,
-          reason: `STOP_GAIN_MOVEL (+3+): pagou +${mfePts.toFixed(1)} pts e perdeu força (atual +${curPts.toFixed(1)} pts) — realizando antes de voltar para +1.5 pt!`
+          reason: `STOP_GAIN_MOVEL (+3.5+): pagou +${mfePts.toFixed(1)} pts e recuou p/ +${curPts.toFixed(1)} pts — garantindo +${curPts.toFixed(1)} pts no bolso!`
         };
       }
     }
 
-    // Degrau 1 (>= +2.5 pts WDO / +100 WIN): NUNCA DEIXAR TRADE DE +2.5 PTS VIRAR LOSS!
-    // Se devolver >= 0.75 pt (caiu p/ +1.75 pt) OU fluxo virar contra + devolução >= 0.5 pt -> zera no lucro!
-    if (mfePts >= tierEarlyPts && curPts >= (isWdo ? 1.0 : 40)) {
-      const strongReversal = (bmAgainstStrong || pmAgainstStrong || bmAgainstMod || pmAgainstMod || lostBothEmas) && givebackPts >= gbTight;
-      const givebackGuard = givebackPts >= gbMid;
-      if (strongReversal || givebackGuard) {
+    // Degrau 1 (>= +2.5 pts WDO / +100 WIN): Trava piso de +1.5 pt (permite respiro normal de 1.0 pt sem enforcar!)
+    if (mfePts >= tierEarlyPts) {
+      const floor25 = isWdo ? 1.5 : 60;
+      const strongReversal = (bmAgainstStrong && pmAgainstStrong && curPts <= (isWdo ? 2.0 : 80));
+      if (curPts <= floor25 || strongReversal) {
         return {
           action: 'EXIT',
           exitType: 'SMART_PROFIT_LOCK_2_5PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `STOP_GAIN_MOVEL (+2.5): pagou +${mfePts.toFixed(1)} pts e recuou p/ +${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'devolução de lucro'}) — zerando no positivo sem deixar virar loss!`
+          reason: `STOP_GAIN_MOVEL (+2.5): pagou +${mfePts.toFixed(1)} pts e voltou ao piso +${curPts.toFixed(1)} pts — garantindo lucro sem virar loss!`
         };
       }
     }
 
-    // Degrau 0 — ESCUDO ABSOLUTO +1.5 PT (WDO) / +60 PTS (WIN):
-    // NUNCA MAIS DEIXAR UM TRADE QUE JÁ PAGOU +1.5 PT VIRAR PREJUÍZO!
-    // Se o preço voltar para <= +0.5 pt (ou <= +1.0 pt com fluxo virando contra) -> zera IMEDIATAMENTE via ALT+Z!
+    // Degrau 0 — ESCUDO 0x0 APÓS +1.5 PT (WDO) / +60 PTS (WIN):
+    // Deixa o trade respirar normalmente (+1.5 -> +0.5 NÃO sai por ruído!),
+    // mas se realmente voltar ao 0x0 (curPts <= 0.0) OU perder EMA9+EMA21 com fluxo forte contra -> zera no 0x0 sem tomar loss!
     const shieldTriggerMfe = isWdo ? 1.5 : 60;
-    const shieldHardFloor = isWdo ? 0.5 : 20;
-    const shieldFlowFloor = isWdo ? 1.0 : 40;
     if (mfePts >= shieldTriggerMfe) {
-      const flowTurningAgainst = bmAgainstMod || pmAgainstMod || lostBothEmas;
-      if (curPts <= shieldHardFloor || (flowTurningAgainst && curPts <= shieldFlowFloor)) {
+      const confirmedReversal = lostBothEmas && (bmAgainstStrong || pmAgainstStrong) && curPts <= (isWdo ? 0.5 : 20);
+      if (curPts <= 0 || confirmedReversal) {
         return {
           action: 'EXIT',
           exitType: 'BREAKEVEN_PROFIT_SHIELD_1_5PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `ESCUDO_ANTI_LOSS (+1.5): operação já pagou +${mfePts.toFixed(1)} pts e voltou p/ ${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'mercado virando'}) — zerando para NUNCA virar loss!`
+          reason: `ESCUDO_0X0 (+1.5): operação já pagou +${mfePts.toFixed(1)} pts e voltou p/ ${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts — zerando no 0x0 para não tomar loss!`
         };
       }
     }
