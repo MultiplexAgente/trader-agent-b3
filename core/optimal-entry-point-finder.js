@@ -108,12 +108,13 @@ class OptimalEntryPointFinder {
 
     return {
       action: 'ARM_SNIPER',
+      armedPrice: currentPrice,
       optimalPrice: chosenLevel,
       triggerPrice,
       invalidationPrice,
       distPts: chosenDist,
       anchorLabel: chosenLabel,
-      reason: `SNIPER_CIRURGICO: sinal ${side} em ${currentPrice} NÃO executado no susto — aguardando melhor ponto em ${triggerPrice} (${chosenLabel}, ${chosenDist} pts melhor) + virada de confirmação!`
+      reason: `SNIPER_CIRURGICO: sinal ${side} em ${currentPrice} NÃO executado no susto — aguardando melhor ponto em ${triggerPrice} (${chosenLabel}, ${chosenDist} pts melhor) ou rompimento confirmado!`
     };
   }
 
@@ -121,6 +122,7 @@ class OptimalEntryPointFinder {
     this.pendingByAsset[ativo] = {
       ativo,
       side,
+      armedPrice: Number(optimalPlan.armedPrice || 0),
       optimalPrice: optimalPlan.optimalPrice,
       triggerPrice: optimalPlan.triggerPrice,
       invalidationPrice: optimalPlan.invalidationPrice,
@@ -164,6 +166,10 @@ class OptimalEntryPointFinder {
       ? Number(powerMeterPixel.aggrBuyPct)
       : 50;
     const domImb = Number((domStructure && domStructure.weightedImbalancePct) || 50);
+    const domTotalL10 = domStructure
+      ? (Number(domStructure.bidL1L10Total || 0) + Number(domStructure.askL1L10Total || 0))
+      : 0;
+    const domReliable = domTotalL10 >= (isWdo ? 200 : 120);
     const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
 
     // 1. Invalidação estrutural: rompeu invalidação OU perdeu EMA21 (proibido comprar faca caindo abaixo da EMA21!)
@@ -186,7 +192,7 @@ class OptimalEntryPointFinder {
       };
     }
 
-    // 3. FASE 1 — Verifica se o preço tocou o Ponto Ótimo
+    // 3. FASE 1 — Verifica se o preço tocou o Ponto Ótimo OU confirmou rompimento forte a favor
     if (!p.zoneTouched) {
       if ((isBuy && currentPrice <= p.triggerPrice) || (!isBuy && currentPrice >= p.triggerPrice)) {
         p.zoneTouched = true;
@@ -199,6 +205,31 @@ class OptimalEntryPointFinder {
           reason: `PONTO ÓTIMO TOCADO (${p.side} @ ${currentPrice} em ${p.anchorLabel} ${p.optimalPrice}) — aguardando virada de +${turnConfirmPts} pt a favor para disparo cirúrgico!`
         };
       }
+
+      // GATILHO DE CONTINUAÇÃO/ROMPIMENTO CONFIRMADO:
+      // Se o sinal for de alta convicção (>= 74%) e o mercado NÃO recuar mas romper a favor (+45 pts WIN / +1.5 pt WDO)
+      // com fluxo real (PowerMeter + Bookmap) confirmado, dispara no rompimento para não perder pernadas de 500–900 pts!
+      const probNow = Number((p.signalPayload && p.signalPayload.finalProb) || 0);
+      const favorMove = p.armedPrice > 0
+        ? (isBuy ? (currentPrice - p.armedPrice) : (p.armedPrice - currentPrice))
+        : 0;
+      const minBreakoutPts = isWdo ? 1.5 : 45;
+      const maxBreakoutPts = isWdo ? 5.0 : 200;
+      if (probNow >= 74 && favorMove >= minBreakoutPts && favorMove <= maxBreakoutPts) {
+        const pmConfirmed = isBuy ? pmAggr >= 51 : pmAggr <= 49;
+        const bmConfirmed = isBuy ? bmScore >= -10 : bmScore <= 10;
+        const domConfirmed = !domReliable || (isBuy ? domImb > 45 : domImb < 55);
+        if (pmConfirmed && bmConfirmed && domConfirmed) {
+          const triggered = { ...p };
+          delete this.pendingByAsset[ativo];
+          return {
+            status: 'TRIGGER_NOW',
+            pending: triggered,
+            reason: `SNIPER_ROMPIMENTO_CONFIRMADO: ${triggered.side} em ${currentPrice} (+${Number(favorMove.toFixed(1))} pts a favor do sinal ${triggered.armedPrice} | Prob ${probNow}% | PM=${pmAggr}% | Bookmap=${bmScore})!`
+          };
+        }
+      }
+
       const distRemaining = Number(Math.abs(currentPrice - p.triggerPrice).toFixed(2));
       const remSec = Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000));
       return {
@@ -224,7 +255,7 @@ class OptimalEntryPointFinder {
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores!
-        if (pmAggr < 46 || domImb <= 45 || bmScore <= -20) {
+        if (pmAggr < 46 || (domReliable && domImb <= 45) || bmScore <= -20) {
           return {
             status: 'WAITING',
             pending: p,
@@ -254,7 +285,7 @@ class OptimalEntryPointFinder {
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores!
-        if (pmAggr > 54 || domImb >= 55 || bmScore >= 20) {
+        if (pmAggr > 54 || (domReliable && domImb >= 55) || bmScore >= 20) {
           return {
             status: 'WAITING',
             pending: p,
