@@ -1,21 +1,22 @@
 /**
  * optimal-entry-point-finder.js
- * Motor de Pontos Ótimos de Entrada (Sniper de Pullback — Trader Agent B3)
+ * Motor Cirúrgico de Pontos Ótimos de Entrada (Sniper 2 Fases — Trader Agent B3)
  *
- * Resolve o erro clássico de entrar "caro" na direção certa e tomar stop no recuo antes do mercado andar:
- *  1. Calcula o Ponto Ótimo Estrutural de Compra (abaixo do preço: EMA9, VWAP, Suporte, StopATR, TR-PD)
- *     ou de Venda (acima do preço: EMA9, VWAP, Resistência, StopATR, TR-PD).
- *  2. Se o preço atual JÁ está dentro da Zona Ótima (<= 1.5 pt WDO / <= 60 pts WIN do apoio):
- *     -> ENTER_NOW (executa imediatamente no ponto ótimo!).
- *  3. Se o preço está esticado (> 1.5 pt do apoio):
- *     -> ARM_SNIPER (arma espera tick-a-tick de até 3 min pelo recuo até o ponto ótimo!).
- *  4. Tick a tick (a cada 3-5s), assim que o preço toca o Ponto Ótimo sem romper/invalidar o nível:
- *     -> TRIGGER_NOW (dispara a entrada exatamente no ponto ótimo!).
+ * REGRA CENTRAL (solicitada pelo usuário):
+ *  - NUNCA entra no exato segundo em que o sinal aparece!
+ *  - Assim que o sinal (BUY ou SELL) chega, analisa TODOS os níveis estruturais
+ *    (EMA9, VWAP, EMA21, StopATR, Suporte/Resistência, TR - Pontos de Decisão)
+ *    e escolhe o MELHOR PONTO DE ENTRADA (sempre >= 1.5 pt melhor que o preço do sinal no WDO / >= 60 pts no WIN):
+ *      * BUY:  espera recuo para comprar MAIS BARATO (mínimo -1.5 a -2.0 pts abaixo do sinal, ou no suporte/EMA9/VWAP).
+ *      * SELL: espera repique para vender MAIS CARO (mínimo +1.5 a +2.0 pts acima do sinal, ou na resistência/EMA9/VWAP).
+ *  - FASE 1 (REACHED_ZONE): aguarda tick a tick o preço tocar o Ponto Ótimo (até 4 minutos).
+ *  - FASE 2 (REJECTION_CONFIRM): após tocar o Ponto Ótimo, aguarda confirmação de virada de 0.5 pt (WDO) / 20 pts (WIN)
+ *    a favor da direção — disparando exatamente na rejeição do topo/fundo do pullback!
  */
 
 class OptimalEntryPointFinder {
   constructor() {
-    this.pendingByAsset = {}; // { WDO: { side, optimalPrice, triggerPrice, invalidationPrice, armedAt, expiresAt, signal, context } }
+    this.pendingByAsset = {};
   }
 
   _roundTick(price, tickSize) {
@@ -23,7 +24,7 @@ class OptimalEntryPointFinder {
   }
 
   /**
-   * Calcula o ponto ótimo estrutural de entrada para BUY ou SELL.
+   * Analisa o melhor ponto de entrada quando o sinal chega — SEMPRE retorna ARM_SNIPER (nunca entra no susto).
    */
   findOptimalEntry({
     ativo = 'WDO',
@@ -35,24 +36,31 @@ class OptimalEntryPointFinder {
     stopAtrLevel = 0
   }) {
     if ((side !== 'BUY' && side !== 'SELL') || !(currentPrice > 0)) {
-      return { action: 'ENTER_NOW', optimalPrice: currentPrice, distPts: 0, anchorLabel: 'PRECO_ATUAL', reason: 'Preço atual.' };
+      return { action: 'ENTER_NOW', optimalPrice: currentPrice, triggerPrice: currentPrice, distPts: 0, anchorLabel: 'PRECO_ATUAL', reason: 'Preço inválido.' };
     }
 
     const isWdo = ativo === 'WDO';
     const isBuy = side === 'BUY';
     const tick = isWdo ? 0.5 : 5.0;
-    const immediateTol = isWdo ? 1.5 : 60; // Entra na hora se já está colado (<= 1.5 pt) no apoio (evita perder entrada por 0.01 pt!)
-    const maxPullbackDist = isWdo ? 10.0 : 400; // Considera apoios estruturais até 10 pts atrás
-    const frontRunBuffer = isWdo ? 0.5 : 20; // Entra 0.5 pt antes do nível exato para não perder por 1 tick!
+    const minBetterDist = isWdo ? 1.5 : 60;   // Exige pelo menos 1.5 pt melhor que o preço do sinal!
+    const defaultBetterDist = isWdo ? 2.0 : 80; // Recuo/repique técnico padrão se não houver apoio entre 1.5 e 5.5 pts
+    const maxPullbackDist = isWdo ? 6.0 : 240;  // Máximo de recuo realista para não perder o movimento
+    const invalidationExtra = isWdo ? 3.0 : 120;
 
     const candidates = [];
     const addCand = (label, lvl, weight = 1) => {
       const lv = Number(lvl || 0);
       if (!(lv > 0)) return;
-      const dist = isBuy ? (currentPrice - lv) : (lv - currentPrice);
-      // Apoio válido: atrás do preço (dist >= -0.5 pt) e dentro do pullback realista (<= 5.5 pts)
-      if (dist >= -tick && dist <= maxPullbackDist) {
-        candidates.push({ label, level: this._roundTick(lv, tick), distPts: Number(Math.max(0, dist).toFixed(2)), weight });
+      // Para BUY: melhor ponto é ABAIXO do preço atual (dist > 0)
+      // Para SELL: melhor ponto é ACIMA do preço atual (dist > 0)
+      const betterDist = isBuy ? (currentPrice - lv) : (lv - currentPrice);
+      if (betterDist >= minBetterDist && betterDist <= maxPullbackDist) {
+        candidates.push({
+          label,
+          level: this._roundTick(lv, tick),
+          distPts: Number(betterDist.toFixed(2)),
+          weight
+        });
       }
     };
 
@@ -73,64 +81,43 @@ class OptimalEntryPointFinder {
       addCand('Abertura_Ant', decisionPoints.priorOpen, 1);
     }
 
-    if (candidates.length === 0) {
-      // NUNCA persegue o topo do candle em FLUXO_DIRETO! Arma Sniper num recuo técnico mínimo de 2.0 pts (WDO) / 80 pts (WIN).
-      const pullbackStep = isWdo ? 2.0 : 80;
-      const invStep = isWdo ? 4.5 : 180;
-      const optFallback = isBuy
-        ? this._roundTick(currentPrice - pullbackStep, tick)
-        : this._roundTick(currentPrice + pullbackStep, tick);
-      const invFallback = isBuy
-        ? this._roundTick(currentPrice - invStep, tick)
-        : this._roundTick(currentPrice + invStep, tick);
-      return {
-        action: 'ARM_SNIPER',
-        optimalPrice: optFallback,
-        triggerPrice: optFallback,
-        invalidationPrice: invFallback,
-        distPts: pullbackStep,
-        anchorLabel: 'RECUO_TECNICO',
-        reason: `SNIPER_RECUO_TECNICO: preço esticado em ${currentPrice} sem apoio colado — aguardando recuo de ${pullbackStep} pts até ${optFallback} antes de entrar!`
-      };
+    let chosenLevel;
+    let chosenLabel;
+    let chosenDist;
+
+    if (candidates.length > 0) {
+      // Escolhe o nível mais próximo que garanta pelo menos 1.5 pt de melhoria real (priorizando peso em empate)
+      candidates.sort((a, b) => (a.distPts - b.distPts) || (b.weight - a.weight));
+      const best = candidates[0];
+      chosenLevel = best.level;
+      chosenLabel = best.label;
+      chosenDist = best.distPts;
+    } else {
+      // Nenhum apoio estrutural entre 1.5 e 6.0 pts: aguarda recuo/repique técnico cirúrgico de 2.0 pts!
+      chosenLevel = isBuy
+        ? this._roundTick(currentPrice - defaultBetterDist, tick)
+        : this._roundTick(currentPrice + defaultBetterDist, tick);
+      chosenLabel = isBuy ? 'RECUO_OTIMO' : 'REPIQUE_OTIMO';
+      chosenDist = defaultBetterDist;
     }
 
-    // Escolhe o apoio mais próximo e forte (priorizando níveis dentro de 0.5 a 3.5 pts)
-    candidates.sort((a, b) => (a.distPts - b.distPts) || (b.weight - a.weight));
-    const best = candidates[0];
-
-    // Se já estamos em cima do ponto ótimo (<= 1.5 pt WDO / <= 60 pts WIN), executa IMEDIATAMENTE!
-    if (best.distPts <= immediateTol) {
-      return {
-        action: 'ENTER_NOW',
-        optimalPrice: best.level,
-        triggerPrice: currentPrice,
-        distPts: best.distPts,
-        anchorLabel: best.label,
-        reason: `PONTO_OTIMO_ATINGIDO: preço (${currentPrice}) já está a ${best.distPts} pts de ${best.label} (${best.level}) — executando agora!`
-      };
-    }
-
-    // Caso contrário, preço está adiantado (> 1.5 pt do apoio): ARMA SNIPER para pegar o recuo no ponto ótimo!
-    const triggerPrice = isBuy
-      ? this._roundTick(best.level + frontRunBuffer, tick)
-      : this._roundTick(best.level - frontRunBuffer, tick);
-    const invalidationDist = isWdo ? 2.5 : 100;
+    const triggerPrice = chosenLevel;
     const invalidationPrice = isBuy
-      ? this._roundTick(best.level - invalidationDist, tick)
-      : this._roundTick(best.level + invalidationDist, tick);
+      ? this._roundTick(chosenLevel - invalidationExtra, tick)
+      : this._roundTick(chosenLevel + invalidationExtra, tick);
 
     return {
       action: 'ARM_SNIPER',
-      optimalPrice: best.level,
+      optimalPrice: chosenLevel,
       triggerPrice,
       invalidationPrice,
-      distPts: best.distPts,
-      anchorLabel: best.label,
-      reason: `SNIPER_PONTO_OTIMO: ${side} adiantada em ${currentPrice} (${best.distPts} pts de ${best.label} ${best.level}) — aguardando recuo até ${triggerPrice} (invalidação ${invalidationPrice})!`
+      distPts: chosenDist,
+      anchorLabel: chosenLabel,
+      reason: `SNIPER_CIRURGICO: sinal ${side} em ${currentPrice} NÃO executado no susto — aguardando melhor ponto em ${triggerPrice} (${chosenLabel}, ${chosenDist} pts melhor) + virada de confirmação!`
     };
   }
 
-  armSniper({ ativo, side, optimalPlan, signalPayload, ttlMs = 180000, nowMs = Date.now() }) {
+  armSniper({ ativo, side, optimalPlan, signalPayload, ttlMs = 240000, nowMs = Date.now() }) {
     this.pendingByAsset[ativo] = {
       ativo,
       side,
@@ -140,6 +127,8 @@ class OptimalEntryPointFinder {
       anchorLabel: optimalPlan.anchorLabel,
       armedAt: nowMs,
       expiresAt: nowMs + ttlMs,
+      zoneTouched: false,
+      extremeInZone: null,
       signalPayload
     };
     return this.pendingByAsset[ativo];
@@ -154,7 +143,9 @@ class OptimalEntryPointFinder {
   }
 
   /**
-   * Avalia tick a tick se o preço tocou o Ponto Ótimo armado.
+   * Monitora tick a tick as 2 fases do Sniper Cirúrgico:
+   *  - Fase 1: aguarda o preço tocar o Ponto Ótimo (triggerPrice).
+   *  - Fase 2: após tocar, acompanha o extremo no pullback e dispara assim que vira 0.5 pt (WDO) / 20 pts (WIN) a favor!
    */
   checkPendingTick({ ativo, currentPrice, bookMapFlow = null, nowMs = Date.now() }) {
     const p = this.pendingByAsset[ativo];
@@ -162,21 +153,23 @@ class OptimalEntryPointFinder {
 
     if (nowMs > p.expiresAt) {
       delete this.pendingByAsset[ativo];
-      return { status: 'EXPIRED', reason: `Sniper ${p.side} @ ${p.triggerPrice} (${p.anchorLabel}) expirou sem recuar até o ponto ótimo.` };
+      return { status: 'EXPIRED', reason: `Sniper ${p.side} @ ${p.triggerPrice} (${p.anchorLabel}) expirou (4 min) sem atingir o ponto ótimo.` };
     }
 
+    const isWdo = ativo === 'WDO';
     const isBuy = p.side === 'BUY';
+    const turnConfirmPts = isWdo ? 0.5 : 20;
 
-    // Se rompeu com força além da invalidação (estrutura perdida), cancela o sniper!
+    // 1. Invalidação estrutural (rompeu demais contra o ponto ótimo -> cancela sem entrar em faca caindo!)
     if ((isBuy && currentPrice <= p.invalidationPrice) || (!isBuy && currentPrice >= p.invalidationPrice)) {
       delete this.pendingByAsset[ativo];
       return {
         status: 'INVALIDATED',
-        reason: `Sniper ${p.side} cancelado: preço (${currentPrice}) perdeu invalidação ${p.invalidationPrice} (${p.anchorLabel} ${p.optimalPrice}).`
+        reason: `Sniper ${p.side} cancelado: preço (${currentPrice}) rompeu invalidação ${p.invalidationPrice} (${p.anchorLabel} ${p.optimalPrice}).`
       };
     }
 
-    // Se Mapa de Fluxo virou fortemente contra (>= 35 contra), cancela o sniper!
+    // 2. Mapa de Fluxo virou fortemente contra (>= 35 contra) -> cancela
     const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
     if ((isBuy && bmScore <= -35) || (!isBuy && bmScore >= 35)) {
       delete this.pendingByAsset[ativo];
@@ -186,25 +179,79 @@ class OptimalEntryPointFinder {
       };
     }
 
-    // GATILHO DO PONTO ÓTIMO ATINGIDO!
-    if ((isBuy && currentPrice <= p.triggerPrice) || (!isBuy && currentPrice >= p.triggerPrice)) {
-      const triggered = { ...p };
-      delete this.pendingByAsset[ativo];
+    // 3. FASE 1 — Verifica se o preço tocou o Ponto Ótimo
+    if (!p.zoneTouched) {
+      if ((isBuy && currentPrice <= p.triggerPrice) || (!isBuy && currentPrice >= p.triggerPrice)) {
+        p.zoneTouched = true;
+        p.extremeInZone = currentPrice;
+        return {
+          status: 'WAITING',
+          pending: p,
+          distRemaining: 0,
+          remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
+          reason: `PONTO ÓTIMO TOCADO (${p.side} @ ${currentPrice} em ${p.anchorLabel} ${p.optimalPrice}) — aguardando virada de +${turnConfirmPts} pt a favor para disparo cirúrgico!`
+        };
+      }
+      const distRemaining = Number(Math.abs(currentPrice - p.triggerPrice).toFixed(2));
+      const remSec = Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000));
       return {
-        status: 'TRIGGER_NOW',
-        pending: triggered,
-        reason: `PONTO_OTIMO_DISPARADO: ${triggered.side} em ${currentPrice} (alvo ótimo ${triggered.triggerPrice} em ${triggered.anchorLabel} ${triggered.optimalPrice}) — executando no ponto exato!`
+        status: 'WAITING',
+        pending: p,
+        distRemaining,
+        remSec,
+        reason: `Aguardando melhor ponto ${p.side} @ ${p.triggerPrice} (${p.anchorLabel}) | Atual: ${currentPrice} (faltam ${distRemaining} pts | ${remSec}s).`
       };
     }
 
-    const distRemaining = Number(Math.abs(currentPrice - p.triggerPrice).toFixed(2));
-    const remSec = Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000));
+    // 4. FASE 2 — Já tocou o Ponto Ótimo! Atualiza o extremo e dispara na virada de 0.5 pt a favor!
+    if (isBuy) {
+      if (currentPrice < p.extremeInZone) {
+        p.extremeInZone = currentPrice;
+        return {
+          status: 'WAITING',
+          pending: p,
+          distRemaining: 0,
+          remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
+          reason: `BUY no ponto ótimo buscando melhor fundo (${currentPrice}) — aguardando virada +${turnConfirmPts} pt para entrar no fundo exato!`
+        };
+      }
+      if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
+        const triggered = { ...p };
+        delete this.pendingByAsset[ativo];
+        return {
+          status: 'TRIGGER_NOW',
+          pending: triggered,
+          reason: `SNIPER_CIRURGICO_DISPARADO: BUY em ${currentPrice} após rejeição confirmada no fundo ${triggered.extremeInZone} (${triggered.anchorLabel} ${triggered.optimalPrice})!`
+        };
+      }
+    } else {
+      if (currentPrice > p.extremeInZone) {
+        p.extremeInZone = currentPrice;
+        return {
+          status: 'WAITING',
+          pending: p,
+          distRemaining: 0,
+          remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
+          reason: `SELL no ponto ótimo buscando melhor topo (${currentPrice}) — aguardando virada -${turnConfirmPts} pt para entrar no topo exato!`
+        };
+      }
+      if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
+        const triggered = { ...p };
+        delete this.pendingByAsset[ativo];
+        return {
+          status: 'TRIGGER_NOW',
+          pending: triggered,
+          reason: `SNIPER_CIRURGICO_DISPARADO: SELL em ${currentPrice} após rejeição confirmada no topo ${triggered.extremeInZone} (${triggered.anchorLabel} ${triggered.optimalPrice})!`
+        };
+      }
+    }
+
     return {
       status: 'WAITING',
       pending: p,
-      distRemaining,
-      remSec,
-      reason: `Aguardando ponto ótimo ${p.side} @ ${p.triggerPrice} (${p.anchorLabel} ${p.optimalPrice}) | Atual: ${currentPrice} (faltam ${distRemaining} pts | ${remSec}s).`
+      distRemaining: 0,
+      remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
+      reason: `Na zona ótima ${p.side} (extremo ${p.extremeInZone}) — aguardando virada de ${turnConfirmPts} pt a favor.`
     };
   }
 }
