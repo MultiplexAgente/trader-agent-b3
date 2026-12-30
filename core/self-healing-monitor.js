@@ -25,6 +25,7 @@ class SelfHealingMonitor {
   constructor() {
     this.lastAuditMs = 0;
     this.lastValidPriceByAsset = {};
+    this.consecutiveJumpByAsset = {};
     this.lastValidIndicatorsByAsset = {};
     this.lastFeedRestartMs = 0;
     this.lastMlRestartMs = 0;
@@ -91,8 +92,8 @@ class SelfHealingMonitor {
     const offTick = isWdo && tickRemainder > 0.02;
     const absurdJump = lastValid > 0 && Math.abs(px - lastValid) > maxSingleJump;
 
-    if (outOfRange || offTick || absurdJump) {
-      const reason = outOfRange ? 'OUT_OF_RANGE' : (offTick ? 'OFF_TICK_0.50' : 'ABSURD_JUMP');
+    if (outOfRange || offTick) {
+      const reason = outOfRange ? 'OUT_OF_RANGE' : 'OFF_TICK_0.50';
       if (lastValid > 0) {
         this._recordFix(
           'BAD_TICK_PRICE',
@@ -104,6 +105,37 @@ class SelfHealingMonitor {
       }
     }
 
+    if (absurdJump) {
+      // Se 3 ticks consecutivos vierem na mesma nova faixa de preço, é troca de data no Replay ou gap de abertura real!
+      const prevJ = this.consecutiveJumpByAsset[ativo];
+      if (prevJ && Math.abs(px - prevJ.lastPx) <= maxSingleJump) {
+        prevJ.count += 1;
+        prevJ.lastPx = px;
+      } else {
+        this.consecutiveJumpByAsset[ativo] = { count: 1, lastPx: px };
+      }
+      if (this.consecutiveJumpByAsset[ativo].count >= 3) {
+        this._recordFix(
+          'REPLAY_DATE_REANCHOR',
+          'INFO',
+          `${ativo} nova faixa confirmada (${lastValid} -> ${px} em 3 ticks consecutivos — troca de data/gap real)`,
+          `Reancorado preço e limpo cache de indicadores para ${px}`
+        );
+        this.lastValidPriceByAsset[ativo] = px;
+        this.lastValidIndicatorsByAsset[ativo] = {};
+        delete this.consecutiveJumpByAsset[ativo];
+        return { price: px, healed: false, reanchored: true };
+      }
+      this._recordFix(
+        'BAD_TICK_PRICE',
+        'WARNING',
+        `${ativo} salto isolado detectado (${px} vs anterior ${lastValid} | confirmação ${this.consecutiveJumpByAsset[ativo].count}/3)`,
+        `Mantido último preço válido ${lastValid} aguardando confirmação`
+      );
+      return { price: lastValid, healed: true, reason: 'ABSURD_JUMP' };
+    }
+
+    delete this.consecutiveJumpByAsset[ativo];
     this.lastValidPriceByAsset[ativo] = px;
     return { price: px, healed: false };
   }
