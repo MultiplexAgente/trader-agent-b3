@@ -1269,7 +1269,12 @@ class TradingEngine extends EventEmitter {
           });
           this.lastQuantEval = quantEval;
 
-          const outsidePrimeHours = !isReplayChart && Number.isFinite(brtHour) && (brtHour >= 17 || brtHour < 9);
+          // JANELA DE OURO OPERACIONAL (regra do usuário): operar APENAS entre 09:00 e 13:00 BRT
+          // (no Replay usa o relógio do Replay; no pregão ao vivo usa o relógio BRT real).
+          const clockStrWin = platformClock || '';
+          const mClkWin = clockStrWin.match(/^(\d{1,2}):(\d{2})/);
+          const marketHour = isReplayChart && mClkWin ? Number(mClkWin[1]) : brtHour;
+          const outsidePrimeHours = Number.isFinite(marketHour) && (marketHour < 9 || marketHour >= 13);
           // Anti-reentrada no mesmo preço/topo/fundo dentro de 10 min
           const nowTs = Date.now();
           const lastSame = this.lastQuantEntryBySide && this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`];
@@ -1322,7 +1327,7 @@ class TradingEngine extends EventEmitter {
             ? ` | Loc=${quantEval.location.classification}(${quantEval.location.score}|${quantEval.location.regionBehavior}${quantEval.location.roomToObstaclePts !== null ? '|Esp=' + quantEval.location.roomToObstaclePts + 'pts' : ''})`
             : '';
           const blockExtra = outsidePrimeHours
-            ? 'Horário fora da janela de liquidez B3 (após 17:00 BRT — fim de pregão bloqueado).'
+            ? `Fora da janela operacional 09:00–13:00 BRT (hora atual do pregão: ${String(marketHour).padStart(2, '0')}h — novas entradas pausadas à tarde).`
             : (samePriceTrap
                 ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 10 min.`
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved

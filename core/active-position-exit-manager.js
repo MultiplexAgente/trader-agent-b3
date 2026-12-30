@@ -172,6 +172,26 @@ class ActivePositionExitManager {
       }
     }
 
+    // Degrau 0 — ESCUDO ABSOLUTO +1.5 PT (WDO) / +60 PTS (WIN):
+    // NUNCA MAIS DEIXAR UM TRADE QUE JÁ PAGOU +1.5 PT VIRAR PREJUÍZO!
+    // Se o preço voltar para <= +0.5 pt (ou <= +1.0 pt com fluxo virando contra) -> zera IMEDIATAMENTE via ALT+Z!
+    const shieldTriggerMfe = isWdo ? 1.5 : 60;
+    const shieldHardFloor = isWdo ? 0.5 : 20;
+    const shieldFlowFloor = isWdo ? 1.0 : 40;
+    if (mfePts >= shieldTriggerMfe) {
+      const flowTurningAgainst = bmAgainstMod || pmAgainstMod || lostBothEmas;
+      if (curPts <= shieldHardFloor || (flowTurningAgainst && curPts <= shieldFlowFloor)) {
+        return {
+          action: 'EXIT',
+          exitType: 'BREAKEVEN_PROFIT_SHIELD_1_5PTS',
+          curPts,
+          mfePts,
+          givebackPts,
+          reason: `ESCUDO_ANTI_LOSS (+1.5): operação já pagou +${mfePts.toFixed(1)} pts e voltou p/ ${curPts >= 0 ? '+' : ''}${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'mercado virando'}) — zerando para NUNCA virar loss!`
+        };
+      }
+    }
+
     // =========================================================================
     // 2. STOP LOSS ANTECIPADO (EARLY_LOSS_CUT) — SAI ANTES DO STOP DE -5.0 PTS!
     // =========================================================================
