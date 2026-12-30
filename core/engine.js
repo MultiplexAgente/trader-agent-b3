@@ -1280,12 +1280,12 @@ class TradingEngine extends EventEmitter {
           const mClkWin = clockStrWin.match(/^(\d{1,2}):(\d{2})/);
           const marketHour = isReplayChart && mClkWin ? Number(mClkWin[1]) : brtHour;
           const outsidePrimeHours = Number.isFinite(marketHour) && (marketHour < 9 || marketHour >= 13);
-          // Anti-reentrada no mesmo preço/topo/fundo dentro de 10 min
+          // Anti-reentrada no mesmo preço/topo/fundo dentro de 4 min (evita duplicidade sem travar continuação forte na janela 09-13h)
           const nowTs = Date.now();
           const lastSame = this.lastQuantEntryBySide && this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`];
           const samePriceTrap = Boolean(
             lastSame &&
-            (nowTs - lastSame.at) < 10 * 60 * 1000 &&
+            (nowTs - lastSame.at) < 4 * 60 * 1000 &&
             Math.abs(this.currentPrice - lastSame.price) <= (this.ativo === 'WDO' ? 2.0 : 80)
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
@@ -1293,8 +1293,8 @@ class TradingEngine extends EventEmitter {
           const qApproved = !outsidePrimeHours
             && !samePriceTrap
             && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
-            && qProb >= 70
-            && qDominance >= 35;
+            && qProb >= 68
+            && qDominance >= 22;
           const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 68 ? 'MEDIA' : 'BAIXA');
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
@@ -1334,20 +1334,20 @@ class TradingEngine extends EventEmitter {
           const blockExtra = outsidePrimeHours
             ? `Fora da janela operacional 09:00–13:00 BRT (hora atual do pregão: ${String(marketHour).padStart(2, '0')}h — novas entradas pausadas à tarde).`
             : (samePriceTrap
-                ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 10 min.`
+                ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 4 min.`
                 : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
-                    ? `Confluência insuficiente (Prob=${qProb}% < 70% ou diff=${qDominance} < 30).`
+                    ? `Confluência insuficiente (Prob=${qProb}% < 68% ou diff=${qDominance} < 22).`
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
-          // Só arma se o esticamento for moderado (<= 11 pts da EMA9 no WDO / <= 350 pts no WIN) e PowerMeter não estiver contra;
+          // Só arma se o esticamento for moderado (<= 11 pts da EMA9 no WDO / <= 550 pts no WIN) e PowerMeter não estiver contra;
           // NUNCA arma compra parabólica a +18 pts acima da EMA9!
           const stretchedCandidate = quantEval.debate && quantEval.debate.candidateSide;
           const stretchFromEma9 = (effEma9 > 0 && this.currentPrice > 0)
             ? (stretchedCandidate === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
             : 0;
-          const maxSniperStretch = this.ativo === 'WDO' ? 11.0 : 350;
+          const maxSniperStretch = this.ativo === 'WDO' ? 11.0 : 550;
           const pmNowStretch = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
             ? Number(piLive.powerMeterPixel.aggrBuyPct)
             : 50;

@@ -399,7 +399,12 @@ class MultiAgentDecisionOrchestrator {
     }
 
     // VETO DE SUPERDOM L1-L10 CONTRA E MAPA DE FLUXO NEGATIVO (causa direta dos 3 losses no topo duplo 5767/5772/5773):
-    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && domStructure && Number(domStructure.weightedImbalancePct) > 0) {
+    // Exige profundidade mínima no L1-L10 (200 lotes WDO / 120 lotes WIN) para evitar ruído de book fino (ex: Bid 9 vs Ask 8).
+    const domTotalL10 = domStructure
+      ? (Number(domStructure.bidL1L10Total || 0) + Number(domStructure.askL1L10Total || 0))
+      : 0;
+    const minDomDepthForVeto = ativo === 'WDO' ? 200 : 120;
+    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && domStructure && Number(domStructure.weightedImbalancePct) > 0 && domTotalL10 >= minDomDepthForVeto) {
       const domImbNow = Number(domStructure.weightedImbalancePct);
       if (timingRes.action === 'BUY' && domImbNow <= 45) {
         timingRes = {
