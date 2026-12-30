@@ -41,7 +41,7 @@ class OptimalEntryPointFinder {
     const isWdo = ativo === 'WDO';
     const isBuy = side === 'BUY';
     const tick = isWdo ? 0.5 : 5.0;
-    const immediateTol = isWdo ? 1.0 : 40; // Só entra na hora se já está colado (<= 1.0 pt) no apoio!
+    const immediateTol = isWdo ? 1.5 : 60; // Entra na hora se já está colado (<= 1.5 pt) no apoio (evita perder entrada por 0.01 pt!)
     const maxPullbackDist = isWdo ? 10.0 : 400; // Considera apoios estruturais até 10 pts atrás
     const frontRunBuffer = isWdo ? 0.5 : 20; // Entra 0.5 pt antes do nível exato para não perder por 1 tick!
 
