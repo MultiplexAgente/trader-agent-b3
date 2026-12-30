@@ -116,13 +116,24 @@ class SelfHealingMonitor {
     const prev = this.lastValidIndicatorsByAsset[ativo] || {};
     const healedFields = [];
     const criticalKeys = ['vwap', 'vwapDaily', 'ema9', 'ema21', 'adx'];
+    const priceKeys = new Set(['vwap', 'vwapDaily', 'ema9', 'ema21']);
+    const maxPriceDev = ativo === 'WDO' ? 80 : 3000;
 
     for (const k of criticalKeys) {
       const v = Number(out[k] || 0);
       const pv = Number(prev[k] || 0);
-      if (v > 0 && Number.isFinite(v)) {
+      const implausible = priceKeys.has(k) && currentPrice > 0 && v > 0 && Math.abs(v - currentPrice) > maxPriceDev;
+      if (implausible) {
+        if (pv > 0 && Math.abs(pv - currentPrice) <= maxPriceDev) {
+          out[k] = pv;
+          healedFields.push(`${k}=${pv}(rejeitado ${v})`);
+        } else {
+          out[k] = 0;
+          healedFields.push(`${k}=0(rejeitado ${v})`);
+        }
+      } else if (v > 0 && Number.isFinite(v)) {
         prev[k] = v;
-      } else if (pv > 0 && Number.isFinite(pv)) {
+      } else if (pv > 0 && Number.isFinite(pv) && (!priceKeys.has(k) || !(currentPrice > 0) || Math.abs(pv - currentPrice) <= maxPriceDev)) {
         out[k] = pv;
         healedFields.push(`${k}=${pv}`);
       }
