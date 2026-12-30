@@ -1280,7 +1280,7 @@ class TradingEngine extends EventEmitter {
           const mClkWin = clockStrWin.match(/^(\d{1,2}):(\d{2})/);
           const marketHour = isReplayChart && mClkWin ? Number(mClkWin[1]) : brtHour;
           const outsidePrimeHours = Number.isFinite(marketHour) && (marketHour < 9 || marketHour >= 13);
-          const riskNow = this.riskManager.getTelemetryStats();
+          const riskNow = riskManager.getTelemetryStats();
           const totalTradesToday = Number(riskNow.totalTrades || 0);
           const maxDailyTrades = Number(riskNow.maxDailyTrades || 5);
           const minDailyTradesTarget = Number(riskNow.minDailyTradesTarget || 3);
