@@ -31,19 +31,26 @@ class MarketRegimeAI {
     const hasVwap = Number(vwap) > 0;
     const aboveVwap = !hasVwap || price >= vwap;
     const belowVwap = !hasVwap || price <= vwap;
+    const hasAdx = Number.isFinite(Number(adx)) && Number(adx) > 0;
+    const safeAdx = hasAdx ? Number(adx) : 20;
+    // Se o OCR não ler o ADX (adx null/0), usa o afastamento real entre EMA9 e EMA21 (>= 0.45 ATR) + preço alinhado
+    const adxTrendOk = hasAdx ? (safeAdx >= 18) : (absSpread >= safeAtr * 0.45);
+    const strongEmaAlignmentBull = ema9 > 0 && ema21 > 0 && ema9 > ema21 && price > ema9 && absSpread >= safeAtr * 0.55;
+    const strongEmaAlignmentBear = ema9 > 0 && ema21 > 0 && ema9 < ema21 && price < ema9 && absSpread >= safeAtr * 0.55;
+
     if (!(price > 0) || volume < 0) {
       regime = 'MERCADO_IRREGULAR';
       confidence = 0.9;
-    } else if (volRatio >= 1.8 && adx < 18) {
+    } else if (volRatio >= 1.8 && hasAdx && safeAdx < 18) {
       regime = 'ALTA_VOLATILIDADE';
       confidence = 0.8;
     } else if (volRatio <= 0.55 && absSpread < safeAtr * 0.25) {
       regime = 'COMPRESSAO';
       confidence = 0.78;
-    } else if (volRatio >= 1.4 && adx >= 22) {
+    } else if (volRatio >= 1.4 && hasAdx && safeAdx >= 22) {
       regime = 'EXPANSAO';
       confidence = 0.76;
-    } else if (adx < 18 && absSpread < safeAtr * 0.35) {
+    } else if (hasAdx && safeAdx < 18 && absSpread < safeAtr * 0.35) {
       regime = 'LATERALIZACAO';
       confidence = 0.82;
     } else if (ema9 > ema21 && aboveVwap && (rsi >= 78 && cumDeltaSlope < 0)) {
@@ -52,16 +59,16 @@ class MarketRegimeAI {
     } else if (ema9 < ema21 && belowVwap && (rsi <= 22 && cumDeltaSlope > 0)) {
       regime = 'REVERSAO';
       confidence = 0.72;
-    } else if (ema9 > ema21 && aboveVwap && adx >= 18 && diBull) {
+    } else if (ema9 > ema21 && aboveVwap && (adxTrendOk || strongEmaAlignmentBull) && diBull) {
       regime = 'TENDENCIA_ALTA';
-      confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
-    } else if (ema9 < ema21 && belowVwap && adx >= 18 && diBear) {
+      confidence = Math.min(0.95, 0.65 + Math.max(0, safeAdx - 18) * 0.015);
+    } else if (ema9 < ema21 && belowVwap && (adxTrendOk || strongEmaAlignmentBear) && diBear) {
       regime = 'TENDENCIA_BAIXA';
-      confidence = Math.min(0.95, 0.65 + (adx - 18) * 0.015);
-    } else if (hasVwap && ema9 > 0 && ((price < vwap && price < ema9) || (price > vwap && price > ema9)) && adx >= 18) {
+      confidence = Math.min(0.95, 0.65 + Math.max(0, safeAdx - 18) * 0.015);
+    } else if (hasVwap && ema9 > 0 && ((price < vwap && price < ema9) || (price > vwap && price > ema9)) && safeAdx >= 18) {
       // Virada limpa de preço rompendo VWAP + EMA9 com ADX forte antes do cruzamento atrasado da EMA9/EMA21
       regime = 'REVERSAO';
-      confidence = Math.min(0.88, 0.68 + (adx - 18) * 0.01);
+      confidence = Math.min(0.88, 0.68 + Math.max(0, safeAdx - 18) * 0.01);
     } else if (volatilityState === 'BAIXA_VOLATILIDADE') {
       regime = 'BAIXA_VOLATILIDADE';
       confidence = 0.7;
