@@ -162,10 +162,10 @@ class EntryTimingAI {
       (mlHighConviction && flowAlignedEdge && bookMapStrongMatch)
     );
 
-    // 1. Em lateralidade/chop ou transição, libera se houver confluência forte (Borda de Canal OU MapaFluxo/Fluxo confirmando)
-    const strongBreakoutTurn = !fallingKnifeTrap && !bookMapOpposes && (bookMapStrongMatch || flowAlignedEdge);
-    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongBreakoutTurn) {
-      return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop.` };
+    // 1. Em lateralidade/chop/ausência de oportunidade: BLOQUEIO RÍGIDO (causa direta de losses em mercado travado!).
+    // Só libera se for um verdadeiro Institutional Range Bounce (borda clara de suporte/resistência + fluxo + ML alinhados).
+    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
+      return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop sem borda institucional confirmada.` };
     }
     // 1.5 Contra-tendência: bloqueia se não houver reversão clara com Mapa de Fluxo ou ML forte
     const counterTrend = (candidateSide === 'SELL' && regime === 'TENDENCIA_ALTA') || (candidateSide === 'BUY' && regime === 'TENDENCIA_BAIXA');
