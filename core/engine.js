@@ -1287,6 +1287,54 @@ class TradingEngine extends EventEmitter {
                     : (quantEval.riskVetoReason || quantEval.timing.reason)));
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
+          // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
+          // Quando o sinal é forte (>=75%, diff>=40) mas foi barrado APENAS porque o preço esticou da EMA9,
+          // em vez de descartar com WAIT, arma automaticamente o Sniper Cirúrgico no Ponto Ótimo de pullback!
+          const stretchedCandidate = quantEval.debate && quantEval.debate.candidateSide;
+          const canArmStretchedSniper = Boolean(
+            !qApproved &&
+            !outsidePrimeHours &&
+            !samePriceTrap &&
+            quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
+            (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&
+            qProb >= 75 &&
+            qDominance >= 40 &&
+            !this.optimalEntryFinder.getPending(this.ativo)
+          );
+          if (canArmStretchedSniper) {
+            const optStretch = this.optimalEntryFinder.findOptimalEntry({
+              ativo: this.ativo,
+              side: stretchedCandidate,
+              currentPrice: this.currentPrice,
+              indicators: this.lastEffectiveIndicators || piLive,
+              zoneReport: quantEval.zones || null,
+              decisionPoints: piLive.decisionPoints || null,
+              stopAtrLevel: Number(piLive.stopAtrLevel || 0)
+            });
+            this.optimalEntryFinder.armSniper({
+              ativo: this.ativo,
+              side: stretchedCandidate,
+              optimalPlan: optStretch,
+              signalPayload: {
+                side: stretchedCandidate,
+                tfLabel,
+                finalProb: qProb,
+                finalConf: qConf,
+                bucketKey: check.bucketKey,
+                patternKey: `${this.ativo}_${tfLabel}_${stretchedCandidate}_SNIPER`,
+                stopDist: this.ativo === 'WDO' ? 6.0 : 300,
+                gainDist: this.ativo === 'WDO' ? 10.0 : 450,
+                sig: {
+                  side: stretchedCandidate,
+                  ativo: this.ativo,
+                  strategyId: `SNIPER_PULLBACK_${tfLabel}`,
+                  strategyName: `SNIPER Cirúrgico (${optStretch.anchorLabel} ${optStretch.optimalPrice}) [Prob ${qProb}%]`
+                }
+              }
+            });
+            this.log('SNIPER_PONTO_OTIMO_ARMADO', `[${this.ativo} ${tfLabel}] Sinal esticado (${qProb}%) -> ${optStretch.reason}`, 'INFO');
+          }
+
           if (qApproved) {
             this.lastQuantContext = {
               opportunityId: quantEval.opportunityId || null,
