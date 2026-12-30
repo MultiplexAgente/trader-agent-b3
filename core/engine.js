@@ -1280,6 +1280,11 @@ class TradingEngine extends EventEmitter {
           const mClkWin = clockStrWin.match(/^(\d{1,2}):(\d{2})/);
           const marketHour = isReplayChart && mClkWin ? Number(mClkWin[1]) : brtHour;
           const outsidePrimeHours = Number.isFinite(marketHour) && (marketHour < 9 || marketHour >= 13);
+          const riskNow = this.riskManager.getTelemetryStats();
+          const totalTradesToday = Number(riskNow.totalTrades || 0);
+          const maxDailyTrades = Number(riskNow.maxDailyTrades || 5);
+          const minDailyTradesTarget = Number(riskNow.minDailyTradesTarget || 3);
+          const maxTradesReached = totalTradesToday >= maxDailyTrades;
           // Anti-reentrada no mesmo preço/topo/fundo dentro de 4 min (evita duplicidade sem travar continuação forte na janela 09-13h)
           const nowTs = Date.now();
           const lastSame = this.lastQuantEntryBySide && this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`];
@@ -1290,11 +1295,26 @@ class TradingEngine extends EventEmitter {
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
+          // Garimpo Inteligente (regra do usuário: mínimo 3 e máximo 5 entradas certeiras na manhã 09:00–13:00):
+          // Se ainda não atingiu 3 entradas a partir das 10h e o fluxo (PowerMeter + MapaFluxo) está alinhado,
+          // aceita faixa secundária limpa (Prob >= 64%, diff >= 18) sem abrir mão da proteção contra fluxo contrário.
+          const needMoreMorningSetups = !outsidePrimeHours && totalTradesToday < minDailyTradesTarget && Number.isFinite(marketHour) && marketHour >= 10;
+          const pmAggrGate = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
+            ? Number(piLive.powerMeterPixel.aggrBuyPct)
+            : 50;
+          const bmGate = (piLive.bookMapFlow && piLive.bookMapFlow.available) ? Number(piLive.bookMapFlow.directionalScore || 0) : 0;
+          const flowAlignedForHunt = (
+            (quantEval.finalAction === 'BUY' && pmAggrGate >= 50 && bmGate >= -5) ||
+            (quantEval.finalAction === 'SELL' && pmAggrGate <= 50 && bmGate <= 5)
+          );
+          const reqProb = (needMoreMorningSetups && flowAlignedForHunt) ? 64 : 68;
+          const reqDiff = (needMoreMorningSetups && flowAlignedForHunt) ? 18 : 22;
           const qApproved = !outsidePrimeHours
+            && !maxTradesReached
             && !samePriceTrap
             && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
-            && qProb >= 68
-            && qDominance >= 22;
+            && qProb >= reqProb
+            && qDominance >= reqDiff;
           const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 68 ? 'MEDIA' : 'BAIXA');
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
@@ -1333,11 +1353,13 @@ class TradingEngine extends EventEmitter {
             : '';
           const blockExtra = outsidePrimeHours
             ? `Fora da janela operacional 09:00–13:00 BRT (hora atual do pregão: ${String(marketHour).padStart(2, '0')}h — novas entradas pausadas à tarde).`
-            : (samePriceTrap
-                ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 4 min.`
-                : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
-                    ? `Confluência insuficiente (Prob=${qProb}% < 68% ou diff=${qDominance} < 22).`
-                    : (quantEval.riskVetoReason || quantEval.timing.reason)));
+            : (maxTradesReached
+                ? `Limite máximo de ${maxDailyTrades} entradas no período atingido (${totalTradesToday}/${maxDailyTrades}) — novas entradas encerradas para preservar o resultado.`
+                : (samePriceTrap
+                    ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 4 min.`
+                    : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
+                        ? `Confluência insuficiente (Prob=${qProb}% < ${reqProb}% ou diff=${qDominance} < ${reqDiff}).`
+                        : (quantEval.riskVetoReason || quantEval.timing.reason))));
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
@@ -1355,6 +1377,7 @@ class TradingEngine extends EventEmitter {
           const canArmStretchedSniper = Boolean(
             !qApproved &&
             !outsidePrimeHours &&
+            !maxTradesReached &&
             !samePriceTrap &&
             quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
             (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&

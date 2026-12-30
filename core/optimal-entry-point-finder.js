@@ -261,7 +261,7 @@ class OptimalEntryPointFinder {
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores!
-        if (pmAggr < 46 || (domReliable && domImb <= 45) || bmScore <= -20) {
+        if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5) {
           return {
             status: 'WAITING',
             pending: p,
@@ -291,7 +291,7 @@ class OptimalEntryPointFinder {
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores!
-        if (pmAggr > 54 || (domReliable && domImb >= 55) || bmScore >= 20) {
+        if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5) {
           return {
             status: 'WAITING',
             pending: p,

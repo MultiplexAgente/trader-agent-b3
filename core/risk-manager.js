@@ -43,6 +43,8 @@ class RiskManager extends EventEmitter {
     this.dailyPnl = 0.00;
     this.winCount = 0;
     this.lossCount = 0;
+    this.minDailyTradesTarget = 3;
+    this.maxDailyTrades = 5;
 
     // Trava de Execução: Exatamente 1 posição aberta por vez
     this.currentPosition = null;
@@ -312,6 +314,9 @@ class RiskManager extends EventEmitter {
       winCount: this.winCount,
       lossCount: this.lossCount,
       totalTrades,
+      minDailyTradesTarget: this.minDailyTradesTarget,
+      maxDailyTrades: this.maxDailyTrades,
+      maxTradesReached: totalTrades >= this.maxDailyTrades,
       currentPosition: this.currentPosition,
       cooldown: {
         active: this.isCooldownActive(),
