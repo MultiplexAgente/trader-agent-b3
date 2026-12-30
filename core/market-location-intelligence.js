@@ -71,14 +71,11 @@ class MarketLocationIntelligence {
       if (favorableDist >= -0.35 && favorableDist <= 0.9) {
         score += 12;
         reasons.push(`VWAP ideal (${distVwapPts >= 0 ? '+' : ''}${distVwapPts} pts | ${distVwapAtr} ATR)`);
-      } else if (favorableDist > 4.5) {
-        score = Math.min(score, 20);
-        blocked = true;
-        blockReason = `Localização BLOQUEADA: preço ultra-esticado da VWAP (${distVwapAtr} ATR > máx 4.5 ATR) — proibido comprar topo/vender fundo extremo!`;
-        reasons.push(blockReason);
       } else if (favorableDist > 2.3) {
-        score -= 18;
-        reasons.push(`Esticado da VWAP (${distVwapAtr} ATR)`);
+        // Em dia de tendência forte (+1%+), o preço trabalha acima da VWAP a tarde toda;
+        // penaliza pontuação sem bloquear pullbacks limpos na EMA9/EMA21/StopATR.
+        score -= 12;
+        reasons.push(`Afastado da VWAP (${distVwapAtr} ATR)`);
       } else if (favorableDist < -1.5) {
         score -= 12;
         reasons.push(`Contra lado da VWAP (${distVwapPts} pts)`);
