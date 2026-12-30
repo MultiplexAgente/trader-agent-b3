@@ -168,15 +168,16 @@ class CandleSignalValidator {
     const ema21 = Number(pi.ema21 || 0);
 
     if (px > 0 && ema9 > 0 && ema21 > 0) {
-      // Permite reversão/retorno à VWAP quando o preço já rompeu claramente ambas as médias (EMA9 e EMA21)
-      if (side === 'BUY' && ema9 < ema21 && px < ema21) {
+      // Exige separação real entre EMA9 e EMA21 (>= 1.5 pt WDO / >= 40 pts WIN) — não bloqueia no cruzamento colado!
+      const minEmaSep = ativo === 'WDO' ? 1.5 : 40;
+      if (side === 'BUY' && ema9 < (ema21 - minEmaSep) && px < (ema21 - minEmaSep)) {
         return {
           blocked: true,
           code: 'TRAVA_EMA9_ABAIXO_EMA21',
           reason: `Aprendizado rígido: BUY bloqueado em ${px} — preço e EMA9 (${ema9}) estão ABAIXO da EMA21 (${ema21}).`
         };
       }
-      if (side === 'SELL' && ema9 > ema21 && px > ema21) {
+      if (side === 'SELL' && ema9 > (ema21 + minEmaSep) && px > (ema21 + minEmaSep)) {
         return {
           blocked: true,
           code: 'TRAVA_EMA9_ACIMA_EMA21',
