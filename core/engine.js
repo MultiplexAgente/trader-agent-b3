@@ -1351,7 +1351,7 @@ class TradingEngine extends EventEmitter {
           const pmNowStretch = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
             ? Number(piLive.powerMeterPixel.aggrBuyPct)
             : 50;
-          const pmOkStretch = (stretchedCandidate === 'BUY' && pmNowStretch >= 50) || (stretchedCandidate === 'SELL' && pmNowStretch <= 50);
+          const pmOkStretch = (stretchedCandidate === 'BUY' && pmNowStretch >= 45) || (stretchedCandidate === 'SELL' && pmNowStretch <= 55);
           const canArmStretchedSniper = Boolean(
             !qApproved &&
             !outsidePrimeHours &&

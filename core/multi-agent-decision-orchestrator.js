@@ -510,13 +510,21 @@ class MultiAgentDecisionOrchestrator {
     // Em tendências limpas com fluxo institucional alinhado e sem oposição do Mapa de Fluxo, o ML não veta continuação de tendência por mean-reversion;
     // em todos os demais casos (lateralidade, reversão, contra-tendência), o veto do ML continua absoluto!
     const strongTrendAligned = (
-      (timingRes.action === 'BUY' && regimeRes.regime === 'TENDENCIA_ALTA' && flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL' && (debate.bullScore - debate.bearScore) >= 40) ||
-      (timingRes.action === 'SELL' && regimeRes.regime === 'TENDENCIA_BAIXA' && flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL' && (debate.bearScore - debate.bullScore) >= 40)
+      (timingRes.action === 'BUY' && regimeRes.regime === 'TENDENCIA_ALTA' && (
+        (flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL' && (debate.bullScore - debate.bearScore) >= 40) ||
+        (flowRes.flowVerdict !== 'BEARISH_INSTITUTIONAL' && (debate.bullScore - debate.bearScore) >= 60)
+      )) ||
+      (timingRes.action === 'SELL' && regimeRes.regime === 'TENDENCIA_BAIXA' && (
+        (flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL' && (debate.bearScore - debate.bullScore) >= 40) ||
+        (flowRes.flowVerdict !== 'BULLISH_INSTITUTIONAL' && (debate.bearScore - debate.bullScore) >= 60)
+      ))
     );
     if (mlPrediction && mlPrediction.available && (timingRes.action === 'BUY' || timingRes.action === 'SELL')) {
       const bP = Number(mlPrediction.buyProb || 50);
       const sP = Number(mlPrediction.sellProb || 50);
-      const mlStronglyOpposes = (timingRes.action === 'BUY' && (sP - bP) >= 30) || (timingRes.action === 'SELL' && (bP - sP) >= 30);
+      const isWinSellLowAuc = ativo === 'WIN' && timingRes.action === 'SELL';
+      const mlStronglyOpposes = (timingRes.action === 'BUY' && (sP - bP) >= 30)
+        || (timingRes.action === 'SELL' && (bP - sP) >= (isWinSellLowAuc ? 38 : 30));
       if ((!strongTrendAligned || mlStronglyOpposes) && timingRes.action === 'BUY' && (mlPrediction.recommendedSide === 'SELL' || bP < 32 || (sP - bP) >= 12)) {
         timingRes = {
           action: 'WAIT',
@@ -524,7 +532,13 @@ class MultiAgentDecisionOrchestrator {
           setupType: timingRes.setupType || 'NONE',
           reason: `ML Ensemble vetou BUY: probabilidade de compra baixa (${bP}% vs SELL ${sP}%).`
         };
-      } else if ((!strongTrendAligned || mlStronglyOpposes) && timingRes.action === 'SELL' && (mlPrediction.recommendedSide === 'BUY' || sP < 32 || (bP - sP) >= 12)) {
+      } else if (
+        (!strongTrendAligned || mlStronglyOpposes)
+        && timingRes.action === 'SELL'
+        && (isWinSellLowAuc
+          ? (mlPrediction.recommendedSide === 'BUY' && (bP - sP) >= 35)
+          : (mlPrediction.recommendedSide === 'BUY' || sP < 32 || (bP - sP) >= 12))
+      ) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'ML_VETO_CONTRA_PROBABILIDADE',
