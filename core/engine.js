@@ -1238,8 +1238,8 @@ class TradingEngine extends EventEmitter {
           const qApproved = !outsidePrimeHours
             && !samePriceTrap
             && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
-            && qProb >= 70
-            && qDominance >= 30;
+            && qProb >= 75
+            && qDominance >= 40;
           const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 68 ? 'MEDIA' : 'BAIXA');
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
