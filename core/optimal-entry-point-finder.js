@@ -147,7 +147,7 @@ class OptimalEntryPointFinder {
    *  - Fase 1: aguarda o preço tocar o Ponto Ótimo (triggerPrice).
    *  - Fase 2: após tocar, acompanha o extremo no pullback e dispara assim que vira 0.5 pt (WDO) / 20 pts (WIN) a favor!
    */
-  checkPendingTick({ ativo, currentPrice, bookMapFlow = null, nowMs = Date.now() }) {
+  checkPendingTick({ ativo, currentPrice, indicators = {}, bookMapFlow = null, powerMeterPixel = null, domStructure = null, nowMs = Date.now() }) {
     const p = this.pendingByAsset[ativo];
     if (!p || !(currentPrice > 0)) return { status: 'NONE' };
 
@@ -159,10 +159,25 @@ class OptimalEntryPointFinder {
     const isWdo = ativo === 'WDO';
     const isBuy = p.side === 'BUY';
     const turnConfirmPts = isWdo ? 0.5 : 20;
+    const ema21 = Number((indicators && indicators.ema21) || 0);
+    const pmAggr = (powerMeterPixel && powerMeterPixel.available && Number(powerMeterPixel.aggrBuyPct) > 0)
+      ? Number(powerMeterPixel.aggrBuyPct)
+      : 50;
+    const domImb = Number((domStructure && domStructure.weightedImbalancePct) || 50);
+    const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
 
-    // 1. Invalidação estrutural (rompeu demais contra o ponto ótimo -> cancela sem entrar em faca caindo!)
-    // Obs.: NÃO cancela por bolha vermelha/verde momentânea no Mapa de Fluxo durante o pullback,
-    // pois todo recuo naturalmente gera fluxo contrário antes da virada da Fase 2 (+0.5 pt a favor)!
+    // 1. Invalidação estrutural: rompeu invalidação OU perdeu EMA21 (proibido comprar faca caindo abaixo da EMA21!)
+    const lostEma21 = ema21 > 0 && (
+      (isBuy && currentPrice < ema21 - (isWdo ? 0.5 : 20)) ||
+      (!isBuy && currentPrice > ema21 + (isWdo ? 0.5 : 20))
+    );
+    if (lostEma21) {
+      delete this.pendingByAsset[ativo];
+      return {
+        status: 'INVALIDATED',
+        reason: `Sniper ${p.side} cancelado: preço (${currentPrice}) perdeu EMA21 (${ema21}) — estrutura invalidada (proteção anti-faca caindo)!`
+      };
+    }
     if ((isBuy && currentPrice <= p.invalidationPrice) || (!isBuy && currentPrice >= p.invalidationPrice)) {
       delete this.pendingByAsset[ativo];
       return {
@@ -208,12 +223,22 @@ class OptimalEntryPointFinder {
         };
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
+        // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores!
+        if (pmAggr < 46 || domImb <= 45 || bmScore <= -20) {
+          return {
+            status: 'WAITING',
+            pending: p,
+            distRemaining: 0,
+            remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
+            reason: `Virada BUY em ${currentPrice} segurada: fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore}) — aguardando compradores assumirem!`
+          };
+        }
         const triggered = { ...p };
         delete this.pendingByAsset[ativo];
         return {
           status: 'TRIGGER_NOW',
           pending: triggered,
-          reason: `SNIPER_CIRURGICO_DISPARADO: BUY em ${currentPrice} após rejeição confirmada no fundo ${triggered.extremeInZone} (${triggered.anchorLabel} ${triggered.optimalPrice})!`
+          reason: `SNIPER_CIRURGICO_DISPARADO: BUY em ${currentPrice} após rejeição confirmada no fundo ${triggered.extremeInZone} (${triggered.anchorLabel} ${triggered.optimalPrice}) + fluxo comprador!`
         };
       }
     } else {
@@ -228,12 +253,22 @@ class OptimalEntryPointFinder {
         };
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
+        // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores!
+        if (pmAggr > 54 || domImb >= 55 || bmScore >= 20) {
+          return {
+            status: 'WAITING',
+            pending: p,
+            distRemaining: 0,
+            remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
+            reason: `Virada SELL em ${currentPrice} segurada: fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore}) — aguardando vendedores assumirem!`
+          };
+        }
         const triggered = { ...p };
         delete this.pendingByAsset[ativo];
         return {
           status: 'TRIGGER_NOW',
           pending: triggered,
-          reason: `SNIPER_CIRURGICO_DISPARADO: SELL em ${currentPrice} após rejeição confirmada no topo ${triggered.extremeInZone} (${triggered.anchorLabel} ${triggered.optimalPrice})!`
+          reason: `SNIPER_CIRURGICO_DISPARADO: SELL em ${currentPrice} após rejeição confirmada no topo ${triggered.extremeInZone} (${triggered.anchorLabel} ${triggered.optimalPrice}) + fluxo vendedor!`
         };
       }
     }

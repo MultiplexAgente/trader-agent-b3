@@ -814,11 +814,15 @@ class TradingEngine extends EventEmitter {
       return;
     }
 
-    // 4.3. SNIPER DE PONTO ÓTIMO (tick a tick: executa assim que o preço recua até o ponto ótimo armado!)
+    // 4.3. SNIPER DE PONTO ÓTIMO (tick a tick: executa assim que o preço recua até o ponto ótimo armado + re-validação EMA21/Fluxo!)
+    const piSniper = this.livePlatformIndicators || {};
     const sniperTick = this.optimalEntryFinder.checkPendingTick({
       ativo: this.ativo,
       currentPrice: this.currentPrice,
-      bookMapFlow: (this.livePlatformIndicators && this.livePlatformIndicators.bookMapFlow) || null
+      indicators: this.lastEffectiveIndicators || piSniper,
+      bookMapFlow: piSniper.bookMapFlow || null,
+      powerMeterPixel: piSniper.powerMeterPixel || null,
+      domStructure: piSniper.domStructure || null
     });
     if (sniperTick.status === 'EXPIRED' || sniperTick.status === 'INVALIDATED') {
       this.log('SNIPER_PONTO_OTIMO_CANCELADO', `[${this.ativo}] ${sniperTick.reason}`, 'INFO');
