@@ -161,21 +161,13 @@ class OptimalEntryPointFinder {
     const turnConfirmPts = isWdo ? 0.5 : 20;
 
     // 1. Invalidação estrutural (rompeu demais contra o ponto ótimo -> cancela sem entrar em faca caindo!)
+    // Obs.: NÃO cancela por bolha vermelha/verde momentânea no Mapa de Fluxo durante o pullback,
+    // pois todo recuo naturalmente gera fluxo contrário antes da virada da Fase 2 (+0.5 pt a favor)!
     if ((isBuy && currentPrice <= p.invalidationPrice) || (!isBuy && currentPrice >= p.invalidationPrice)) {
       delete this.pendingByAsset[ativo];
       return {
         status: 'INVALIDATED',
         reason: `Sniper ${p.side} cancelado: preço (${currentPrice}) rompeu invalidação ${p.invalidationPrice} (${p.anchorLabel} ${p.optimalPrice}).`
-      };
-    }
-
-    // 2. Mapa de Fluxo virou fortemente contra (>= 35 contra) -> cancela
-    const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
-    if ((isBuy && bmScore <= -35) || (!isBuy && bmScore >= 35)) {
-      delete this.pendingByAsset[ativo];
-      return {
-        status: 'INVALIDATED',
-        reason: `Sniper ${p.side} cancelado: Mapa de Fluxo virou forte contra (${bmScore}).`
       };
     }
 
