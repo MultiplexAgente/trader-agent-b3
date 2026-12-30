@@ -235,6 +235,9 @@ class RiskManager extends EventEmitter {
   closePosition(exitPrice, reason = 'Normal', platformConfirmed = true) {
     if (!this.currentPosition) return null;
 
+    // Cooldown obrigatório de 120s começa a contar no ENCERRAMENTO da operação (evita reentrada 20s após o gain!)
+    this.lastTradeTime = Date.now();
+
     const pos = this.currentPosition;
     const cfg = this.config[pos.ativo] || this.config.WIN;
 

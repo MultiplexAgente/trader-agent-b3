@@ -1316,8 +1316,8 @@ class TradingEngine extends EventEmitter {
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
-          // Máximo 1 entrada por hora (exceto na última hora 12h se ainda < 3 entradas no dia e surgir setup A+ >= 78%)
-          const hourlyQuotaReached = tradesThisHour >= 1 && !(marketHour === 12 && totalTradesToday < minDailyTradesTarget && qProb >= 78);
+          // Máximo rígido de 1 entrada por hora (nunca reentra 20s depois de bater o gain na mesma pernada!)
+          const hourlyQuotaReached = tradesThisHour >= 1;
           // Garimpo Inteligente por Hora:
           // - Primeiros 34 min da hora (:00–:34): exige padrão máximo (Prob >= 68%, diff >= 22).
           // - Últimos 25 min da hora (:35–:59) SE ainda 0 entradas nesta hora (ou >= 10h com < 3 entradas) e fluxo alinhado:
