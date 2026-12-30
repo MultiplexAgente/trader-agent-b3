@@ -1240,8 +1240,8 @@ class TradingEngine extends EventEmitter {
           const qApproved = !outsidePrimeHours
             && !samePriceTrap
             && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
-            && qProb >= 75
-            && qDominance >= 40;
+            && qProb >= 70
+            && qDominance >= 35;
           const qConf = qProb >= 78 ? 'ALTA' : (qProb >= 68 ? 'MEDIA' : 'BAIXA');
           const bmTag = (piLive.bookMapFlow && piLive.bookMapFlow.available)
             ? ` | MapaFluxo=${piLive.bookMapFlow.direction}(${piLive.bookMapFlow.directionalScore})`
@@ -1297,8 +1297,8 @@ class TradingEngine extends EventEmitter {
             !samePriceTrap &&
             quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
             (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&
-            qProb >= 75 &&
-            qDominance >= 40 &&
+            qProb >= 70 &&
+            qDominance >= 35 &&
             !this.optimalEntryFinder.getPending(this.ativo)
           );
           if (canArmStretchedSniper) {
