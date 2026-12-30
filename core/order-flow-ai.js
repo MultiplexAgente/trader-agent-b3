@@ -162,9 +162,16 @@ class EntryTimingAI {
       (mlHighConviction && flowAlignedEdge && bookMapStrongMatch)
     );
 
-    // 1. Em lateralidade/chop/ausência de oportunidade: BLOQUEIO RÍGIDO (causa direta de losses em mercado travado!).
-    // Só libera se for um verdadeiro Institutional Range Bounce (borda clara de suporte/resistência + fluxo + ML alinhados).
-    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce) {
+    // 1. Em lateralidade/chop/ausência de oportunidade: BLOQUEIO RÍGIDO contra mercado travado.
+    // Só libera se for Institutional Range Bounce OU (em transição AUSENCIA_OPORTUNIDADE) se houver
+    // ignição de tendência de altíssima convicção (Fluxo + MapaFluxo forte AMBOS alinhados + domínio >= 80 pts).
+    const strongTrendIgnition = regime === 'AUSENCIA_OPORTUNIDADE'
+      && !fallingKnifeTrap
+      && !bookMapOpposes
+      && flowAlignedEdge
+      && bookMapStrongMatch
+      && Math.abs((debate.bullScore || 0) - (debate.bearScore || 0)) >= 80;
+    if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongTrendIgnition) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop sem borda institucional confirmada.` };
     }
     // 1.5 Contra-tendência: bloqueia se não houver reversão clara com Mapa de Fluxo ou ML forte

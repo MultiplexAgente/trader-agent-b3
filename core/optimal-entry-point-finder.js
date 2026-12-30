@@ -172,10 +172,14 @@ class OptimalEntryPointFinder {
     const domReliable = domTotalL10 >= (isWdo ? 200 : 120);
     const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
 
-    // 1. Invalidação estrutural: rompeu invalidação OU perdeu EMA21 (proibido comprar faca caindo abaixo da EMA21!)
+    // 1. Invalidação estrutural: rompeu invalidação OU perdeu EMA21 com folga real (nunca cancela no próprio toque da EMA21!)
+    const ema21BreakMargin = isWdo ? 2.5 : 100;
+    const minTriggerBuffer = isWdo ? 1.5 : 60;
+    const ema21InvalidBuy = Math.min(ema21 - ema21BreakMargin, p.triggerPrice - minTriggerBuffer);
+    const ema21InvalidSell = Math.max(ema21 + ema21BreakMargin, p.triggerPrice + minTriggerBuffer);
     const lostEma21 = ema21 > 0 && (
-      (isBuy && currentPrice < ema21 - (isWdo ? 0.5 : 20)) ||
-      (!isBuy && currentPrice > ema21 + (isWdo ? 0.5 : 20))
+      (isBuy && currentPrice < ema21InvalidBuy) ||
+      (!isBuy && currentPrice > ema21InvalidSell)
     );
     if (lostEma21) {
       delete this.pendingByAsset[ativo];
