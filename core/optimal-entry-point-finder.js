@@ -207,15 +207,21 @@ class OptimalEntryPointFinder {
       }
 
       // GATILHO DE CONTINUAÇÃO/ROMPIMENTO CONFIRMADO:
-      // Se o sinal for de alta convicção (>= 74%) e o mercado NÃO recuar mas romper a favor (+45 pts WIN / +1.5 pt WDO)
-      // com fluxo real (PowerMeter + Bookmap) confirmado, dispara no rompimento para não perder pernadas de 500–900 pts!
+      // PROIBIDO em sinal já esticado (SNIPER_PULLBACK_5M ou > 250 pts da EMA9 no WIN / > 6 pts no WDO) — nunca vender fundo ou comprar topo!
+      // Só dispara no rompimento quando o sinal nasceu PERTO da EMA9 (início da pernada) com fluxo real confirmado.
       const probNow = Number((p.signalPayload && p.signalPayload.finalProb) || 0);
+      const isStretchedPullbackOnly = Boolean(p.signalPayload && p.signalPayload.sig && p.signalPayload.sig.strategyId === 'SNIPER_PULLBACK_5M');
+      const ema9Now = Number((indicators && indicators.ema9) || 0);
+      const distFromEma9 = (ema9Now > 0)
+        ? (isBuy ? (currentPrice - ema9Now) : (ema9Now - currentPrice))
+        : 0;
+      const maxBreakoutEma9Dist = isWdo ? 6.0 : 250;
       const favorMove = p.armedPrice > 0
         ? (isBuy ? (currentPrice - p.armedPrice) : (p.armedPrice - currentPrice))
         : 0;
       const minBreakoutPts = isWdo ? 1.5 : 45;
       const maxBreakoutPts = isWdo ? 5.0 : 200;
-      if (probNow >= 74 && favorMove >= minBreakoutPts && favorMove <= maxBreakoutPts) {
+      if (!isStretchedPullbackOnly && distFromEma9 <= maxBreakoutEma9Dist && probNow >= 74 && favorMove >= minBreakoutPts && favorMove <= maxBreakoutPts) {
         const pmConfirmed = isBuy ? pmAggr >= 51 : pmAggr <= 49;
         const bmConfirmed = isBuy ? bmScore >= -10 : bmScore <= 10;
         const domConfirmed = !domReliable || (isBuy ? domImb > 45 : domImb < 55);
