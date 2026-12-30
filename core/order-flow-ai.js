@@ -194,9 +194,14 @@ class EntryTimingAI {
       }
     }
 
+    // Esticado APENAS na direção da entrada (comprar muito ACIMA da EMA9 ou vender muito ABAIXO da EMA9;
+    // vender acima da EMA9 ou comprar abaixo da EMA9 é retorno à média, NÃO é entrada atrasada!)
+    const directionalStretch = ema9 > 0
+      ? (candidateSide === 'BUY' ? Math.max(0, price - ema9) : Math.max(0, ema9 - price))
+      : 0;
     const maxDistEma9 = Math.max(safeAtr * 1.85, ativo === 'WDO' ? 7.5 : 220);
-    if (distEma9 > maxDistEma9) {
-      return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${distEma9.toFixed(1)} pts da EMA9 > máx ${maxDistEma9.toFixed(1)}) — aguardar pullback.` };
+    if (directionalStretch > maxDistEma9) {
+      return { action: 'WAIT', timingClass: 'ENTRADA_ATRASADA', reason: `Preço esticado (${directionalStretch.toFixed(1)} pts na direção de ${candidateSide} da EMA9 > máx ${maxDistEma9.toFixed(1)}) — aguardar pullback.` };
     }
     if (flowReport && flowReport.exhaustion) {
       return { action: 'WAIT', timingClass: 'EXAUSTAO_DETECTADA', reason: `Exaustão/absorção contrária detectada (${flowReport.flowVerdict}).` };

@@ -860,6 +860,8 @@ class TradingEngine extends EventEmitter {
           this.lastOrderDispatchAt = Date.now();
           if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
           this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
+          if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
+          this.lastQuantEntryBySide[`${this.ativo}_${sp.side}`] = { price: this.currentPrice, at: this.lastOrderDispatchAt };
           if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
           this.lastDispatchedOrderByAsset[this.ativo] = { side: sp.side, price: this.currentPrice, stopLoss: sigSn.stopLoss, takeProfit: sigSn.takeProfit, at: this.lastOrderDispatchAt };
           if (this.platformOpenByAsset) {
@@ -1286,8 +1288,6 @@ class TradingEngine extends EventEmitter {
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           if (qApproved) {
-            if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
-            this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`] = { price: this.currentPrice, at: nowTs };
             this.lastQuantContext = {
               opportunityId: quantEval.opportunityId || null,
               pattern: patName !== 'NONE' ? patName : (quantEval.timing.setupType || 'TREND_FLOW'),
@@ -1493,6 +1493,8 @@ class TradingEngine extends EventEmitter {
               this.lastOrderDispatchAt = Date.now();
               if (!this.lastOrderDispatchByAsset) this.lastOrderDispatchByAsset = {};
               this.lastOrderDispatchByAsset[this.ativo] = this.lastOrderDispatchAt;
+              if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
+              this.lastQuantEntryBySide[`${this.ativo}_${finalSide}`] = { price: this.currentPrice, at: this.lastOrderDispatchAt };
               if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
               this.lastDispatchedOrderByAsset[this.ativo] = { side: finalSide, price: this.currentPrice, stopLoss: sig.stopLoss, takeProfit: sig.takeProfit, at: this.lastOrderDispatchAt };
               if (this.platformOpenByAsset) {
