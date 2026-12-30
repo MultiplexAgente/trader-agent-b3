@@ -214,25 +214,26 @@ class ActivePositionExitManager {
     const domAgainst = domReliable && (isBuy ? (domImbNow <= 45) : (domImbNow >= 55));
     if (domAgainst) againstSignals.push(`SuperDOM contrário (${domImbNow}%)`);
 
-    // Aguarda 20s após a entrada para não sair por ruído instantâneo de spread
-    if (elapsedSec >= 20) {
-      const cutSoftPts = isWdo ? -2.0 : -80;
-      const cutMidPts = isWdo ? -2.5 : -100;
-      const cutMaxGuardPts = isWdo ? -3.5 : -140;
+    // Aguarda 20s no WDO / 45s no WIN após a entrada para não ser violinado pelo ruído normal do 5Min
+    const minCutElapsedSec = isWdo ? 20 : 45;
+    if (elapsedSec >= minCutElapsedSec) {
+      const cutSoftPts = isWdo ? -2.0 : -150;
+      const cutMidPts = isWdo ? -2.5 : -180;
+      const cutMaxGuardPts = isWdo ? -3.5 : -220;
 
-      // Proteção dura antecipada em -3.5 pts (nunca deixa sangrar até -5.0 pts!)
-      if (elapsedSec >= 25 && curPts <= cutMaxGuardPts) {
+      // Proteção dura antecipada (-3.5 pts WDO / -220 pts WIN — nunca deixa sangrar até o stop cheio!)
+      if (elapsedSec >= (isWdo ? 25 : 60) && curPts <= cutMaxGuardPts) {
         return {
           action: 'EXIT',
           exitType: 'EARLY_LOSS_CUT_GUARD',
           curPts,
           mfePts,
           givebackPts,
-          reason: `STOP_LOSS_ANTECIPADO (-3.5): operação atingiu ${curPts.toFixed(1)} pts — encerrando antes do stop cheio de -5.0 pts!`
+          reason: `STOP_LOSS_ANTECIPADO (${cutMaxGuardPts}): operação atingiu ${curPts.toFixed(1)} pts — encerrando antes do stop cheio!`
         };
       }
 
-      // Corte em -2.5 pts com qualquer 1 sinal claro contra (salva 2.5 pts vs stop de -5.0!)
+      // Corte em -2.5 pts (WDO) / -180 pts (WIN) com qualquer 1 sinal claro contra
       if (curPts <= cutMidPts && (againstSignals.length >= 1 || bmAgainstMod || pmAgainstMod)) {
         return {
           action: 'EXIT',
@@ -240,11 +241,11 @@ class ActivePositionExitManager {
           curPts,
           mfePts,
           givebackPts,
-          reason: `EARLY_LOSS_CUT (-2.5): operação em ${curPts.toFixed(1)} pts com confirmação contra (${againstSignals.join(' + ') || 'fluxo contrário'}) — saindo com stop menor antes de -5.0 pts!`
+          reason: `EARLY_LOSS_CUT (${cutMidPts}): operação em ${curPts.toFixed(1)} pts com confirmação contra (${againstSignals.join(' + ') || 'fluxo contrário'}) — saindo com stop menor antes do stop cheio!`
         };
       }
 
-      // Corte em -2.0 pts quando >= 2 sinais fortes confirmam erro OU preso >= 8 min no prejuízo
+      // Corte em -2.0 pts (WDO) / -150 pts (WIN) quando >= 2 sinais fortes confirmam erro OU preso >= 8 min no prejuízo
       if (curPts <= cutSoftPts && (againstSignals.length >= 2 || (elapsedSec >= 480 && (againstSignals.length >= 1 || bmAgainstMod)))) {
         return {
           action: 'EXIT',
@@ -252,7 +253,7 @@ class ActivePositionExitManager {
           curPts,
           mfePts,
           givebackPts,
-          reason: `EARLY_LOSS_CUT (-2.0): erro confirmado em ${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'sem reação em 8min'}) — cortando loss cedo!`
+          reason: `EARLY_LOSS_CUT (${cutSoftPts}): erro confirmado em ${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'sem reação em 8min'}) — cortando loss cedo!`
         };
       }
     }

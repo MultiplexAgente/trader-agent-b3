@@ -207,8 +207,8 @@ class OptimalEntryPointFinder {
       }
 
       // GATILHO DE CONTINUAÇÃO/ROMPIMENTO CONFIRMADO:
-      // PROIBIDO em sinal já esticado (SNIPER_PULLBACK_5M ou > 250 pts da EMA9 no WIN / > 6 pts no WDO) — nunca vender fundo ou comprar topo!
-      // Só dispara no rompimento quando o sinal nasceu PERTO da EMA9 (início da pernada) com fluxo real confirmado.
+      // Apenas no WDO quando perto da EMA9! No WIN, rompimentos sem pullback fazem reteste de 100 pts e violam stop (0% WR) —
+      // portanto no WIN o Sniper exige SEMPRE pullback ao ponto ótimo + virada confirmada!
       const probNow = Number((p.signalPayload && p.signalPayload.finalProb) || 0);
       const isStretchedPullbackOnly = Boolean(p.signalPayload && p.signalPayload.sig && p.signalPayload.sig.strategyId === 'SNIPER_PULLBACK_5M');
       const ema9Now = Number((indicators && indicators.ema9) || 0);
@@ -221,7 +221,7 @@ class OptimalEntryPointFinder {
         : 0;
       const minBreakoutPts = isWdo ? 1.5 : 45;
       const maxBreakoutPts = isWdo ? 5.0 : 200;
-      if (!isStretchedPullbackOnly && distFromEma9 <= maxBreakoutEma9Dist && probNow >= 74 && favorMove >= minBreakoutPts && favorMove <= maxBreakoutPts) {
+      if (isWdo && !isStretchedPullbackOnly && distFromEma9 <= maxBreakoutEma9Dist && probNow >= 74 && favorMove >= minBreakoutPts && favorMove <= maxBreakoutPts) {
         const pmConfirmed = isBuy ? pmAggr >= 51 : pmAggr <= 49;
         const bmConfirmed = isBuy ? bmScore >= -10 : bmScore <= 10;
         const domConfirmed = !domReliable || (isBuy ? domImb > 45 : domImb < 55);
