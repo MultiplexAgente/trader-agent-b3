@@ -398,6 +398,44 @@ class MultiAgentDecisionOrchestrator {
       // pelo MarketLocationIntelligence logo abaixo (mínimo 2.0 pts WDO / 80 pts WIN, sem duplicação).
     }
 
+    // VETO DE SUPERDOM L1-L10 CONTRA E MAPA DE FLUXO NEGATIVO (causa direta dos 3 losses no topo duplo 5767/5772/5773):
+    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && domStructure && Number(domStructure.weightedImbalancePct) > 0) {
+      const domImbNow = Number(domStructure.weightedImbalancePct);
+      if (timingRes.action === 'BUY' && domImbNow <= 45) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'SUPERDOM_CONTRA_BUY',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Compra bloqueada: SuperDOM L1-L10 está vendedor (${domImbNow}% <= 45% | Ask ${domStructure.askL1L3Total} > Bid ${domStructure.bidL1L3Total}).`
+        };
+      } else if (timingRes.action === 'SELL' && domImbNow >= 55) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'SUPERDOM_CONTRA_SELL',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Venda bloqueada: SuperDOM L1-L10 está comprador (${domImbNow}% >= 55% | Bid ${domStructure.bidL1L3Total} > Ask ${domStructure.askL1L3Total}).`
+        };
+      }
+    }
+    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && bookMapFlow && bookMapFlow.available) {
+      const bmDirScore = Number(bookMapFlow.directionalScore || 0);
+      if (timingRes.action === 'BUY' && bmDirScore <= -10) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'BOOKMAP_NEGATIVO_BUY',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Compra bloqueada: Mapa de Fluxo negativo (${bmDirScore}) — exige fluxo neutro/positivo para comprar.`
+        };
+      } else if (timingRes.action === 'SELL' && bmDirScore >= 10) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'BOOKMAP_POSITIVO_SELL',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Venda bloqueada: Mapa de Fluxo positivo (+${bmDirScore}) — exige fluxo neutro/negativo para vender.`
+        };
+      }
+    }
+
     if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && orderflow && Number.isFinite(Number(orderflow.aggressionBuyPct)) && Number(orderflow.aggressionBuyPct) !== 50) {
       const aggrNow = Number(orderflow.aggressionBuyPct);
       // Só veta PowerMeter se estiver FORTEMENTE contrário (< 42% na compra / > 58% na venda) e sem MapaFluxo confirmando
