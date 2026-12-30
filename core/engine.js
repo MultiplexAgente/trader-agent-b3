@@ -1341,15 +1341,25 @@ class TradingEngine extends EventEmitter {
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
-          // Quando o sinal é forte (>=75%, diff>=40) mas foi barrado APENAS porque o preço esticou da EMA9,
-          // em vez de descartar com WAIT, arma automaticamente o Sniper Cirúrgico no Ponto Ótimo de pullback!
+          // Só arma se o esticamento for moderado (<= 11 pts da EMA9 no WDO / <= 350 pts no WIN) e PowerMeter não estiver contra;
+          // NUNCA arma compra parabólica a +18 pts acima da EMA9!
           const stretchedCandidate = quantEval.debate && quantEval.debate.candidateSide;
+          const stretchFromEma9 = (effEma9 > 0 && this.currentPrice > 0)
+            ? (stretchedCandidate === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
+            : 0;
+          const maxSniperStretch = this.ativo === 'WDO' ? 11.0 : 350;
+          const pmNowStretch = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
+            ? Number(piLive.powerMeterPixel.aggrBuyPct)
+            : 50;
+          const pmOkStretch = (stretchedCandidate === 'BUY' && pmNowStretch >= 50) || (stretchedCandidate === 'SELL' && pmNowStretch <= 50);
           const canArmStretchedSniper = Boolean(
             !qApproved &&
             !outsidePrimeHours &&
             !samePriceTrap &&
             quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
             (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&
+            stretchFromEma9 <= maxSniperStretch &&
+            pmOkStretch &&
             qProb >= 70 &&
             qDominance >= 35 &&
             !this.optimalEntryFinder.getPending(this.ativo)
