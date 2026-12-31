@@ -44,17 +44,18 @@ class OptimalEntryPointFinder {
     const tick = isWdo ? 0.5 : 5.0;
     const minBetterDist = isWdo ? 1.5 : 45;   // Exige pelo menos 1.5 pt (WDO) / 45 pts (WIN) melhor que o preço do sinal!
     const defaultBetterDist = isWdo ? 2.0 : 65; // Recuo/repique técnico realista para pegar a pernada sem perder o movimento
-    const maxPullbackDist = isWdo ? 5.0 : 110;  // Máximo de recuo realista (evita pedir +200 pts no WIN e perder 500 pts de queda)
+    const maxPullbackDist = isWdo ? 5.0 : 110;  // Máximo para âncoras rasas (EMA9, Max/Min/Ajuste)
+    const maxStructuralDist = isWdo ? 6.5 : 220; // Máximo para âncoras institucionais (VWAP, EMA21, StopATR, Sup/Res)
     const invalidationExtra = isWdo ? 3.0 : 120;
 
     const candidates = [];
-    const addCand = (label, lvl, weight = 1) => {
+    const addCand = (label, lvl, weight = 1, maxDist = maxPullbackDist) => {
       const lv = Number(lvl || 0);
       if (!(lv > 0)) return;
       // Para BUY: melhor ponto é ABAIXO do preço atual (dist > 0)
       // Para SELL: melhor ponto é ACIMA do preço atual (dist > 0)
       const betterDist = isBuy ? (currentPrice - lv) : (lv - currentPrice);
-      if (betterDist >= minBetterDist && betterDist <= maxPullbackDist) {
+      if (betterDist >= minBetterDist && betterDist <= maxDist) {
         candidates.push({
           label,
           level: this._roundTick(lv, tick),
@@ -64,21 +65,21 @@ class OptimalEntryPointFinder {
       }
     };
 
-    addCand('EMA9', indicators.ema9, 3);
-    addCand('VWAP', indicators.vwapDaily || indicators.vwap, 3);
-    addCand('EMA21', indicators.ema21, 2);
-    addCand('StopATR', stopAtrLevel, 2);
+    addCand('EMA9', indicators.ema9, 3, maxPullbackDist);
+    addCand('VWAP', indicators.vwapDaily || indicators.vwap, 4, maxStructuralDist);
+    addCand('EMA21', indicators.ema21, 4, maxStructuralDist);
+    addCand('StopATR', stopAtrLevel, 2, maxStructuralDist);
 
     if (zoneReport && zoneReport.available) {
-      if (isBuy && zoneReport.nearestSupport) addCand('Suporte', zoneReport.nearestSupport.level, 3);
-      if (!isBuy && zoneReport.nearestResistance) addCand('Resistencia', zoneReport.nearestResistance.level, 3);
+      if (isBuy && zoneReport.nearestSupport) addCand('Suporte', zoneReport.nearestSupport.level, 3, maxStructuralDist);
+      if (!isBuy && zoneReport.nearestResistance) addCand('Resistencia', zoneReport.nearestResistance.level, 3, maxStructuralDist);
     }
 
     if (decisionPoints && decisionPoints.available) {
-      addCand('Max_Ant', decisionPoints.priorHigh, 2);
-      addCand('Min_Ant', decisionPoints.priorLow, 2);
-      addCand('Ajuste_Ant', decisionPoints.priorSettlement, 2);
-      addCand('Abertura_Ant', decisionPoints.priorOpen, 1);
+      addCand('Max_Ant', decisionPoints.priorHigh, 2, maxPullbackDist);
+      addCand('Min_Ant', decisionPoints.priorLow, 2, maxPullbackDist);
+      addCand('Ajuste_Ant', decisionPoints.priorSettlement, 2, maxPullbackDist);
+      addCand('Abertura_Ant', decisionPoints.priorOpen, 1, maxPullbackDist);
     }
 
     let chosenLevel;
@@ -86,9 +87,15 @@ class OptimalEntryPointFinder {
     let chosenDist;
 
     if (candidates.length > 0) {
-      // Escolhe o nível mais próximo que garanta pelo menos 1.5 pt de melhoria real (priorizando peso em empate)
+      // Escolhe o nível mais próximo que garanta melhoria real; porém, se a âncora mais próxima for rasa (< 95 pts WIN / < 2.5 pts WDO)
+      // e VWAP/EMA21 estiverem na zona estrutural de pullback (<= maxStructuralDist), prioriza VWAP/EMA21 para não entrar antes do repique completo.
       candidates.sort((a, b) => (a.distPts - b.distPts) || (b.weight - a.weight));
-      const best = candidates[0];
+      let best = candidates[0];
+      const shallowCap = isWdo ? 2.5 : 95;
+      const structural = candidates.find(c => c.label === 'VWAP' || c.label === 'EMA21');
+      if (best.label !== 'VWAP' && best.label !== 'EMA21' && structural && best.distPts < shallowCap) {
+        best = structural;
+      }
       chosenLevel = best.level;
       chosenLabel = best.label;
       chosenDist = best.distPts;
@@ -268,15 +275,19 @@ class OptimalEntryPointFinder {
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
         // OU se o preço já tiver perdido a EMA9 com folga OR se o IFR Estocástico estiver zerado em queda vertical!
-        const bearishImpulseCrash = stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
-        const lostEma9OnTrigger = ema9 > 0 && currentPrice < (ema9 - (isWdo ? 1.0 : 20));
+        const isDeepAnchor = ['VWAP', 'EMA21', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
+        const structuralRef = ema21 > 0 ? ema21 : ema9;
+        const bearishImpulseCrash = !isDeepAnchor && stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
+        const lostEma9OnTrigger = isDeepAnchor
+          ? (structuralRef > 0 && currentPrice < (structuralRef - (isWdo ? 1.5 : 40)))
+          : (ema9 > 0 && currentPrice < (ema9 - (isWdo ? 1.0 : 20)));
         if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5 || bearishImpulseCrash || lostEma9OnTrigger) {
           return {
             status: 'WAITING',
             pending: p,
             distRemaining: 0,
             remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
-            reason: `Virada BUY em ${currentPrice} segurada: ${lostEma9OnTrigger ? `preço abaixo da EMA9 (${ema9})` : (bearishImpulseCrash ? `vela de queda vertical (StochRSI=${stochRsi} abaixo EMA9 ${ema9})` : `fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`)} — aguardando compradores assumirem!`
+            reason: `Virada BUY em ${currentPrice} segurada: ${lostEma9OnTrigger ? `preço abaixo de ${isDeepAnchor ? 'EMA21' : 'EMA9'} (${isDeepAnchor ? structuralRef : ema9})` : (bearishImpulseCrash ? `vela de queda vertical (StochRSI=${stochRsi} abaixo EMA9 ${ema9})` : `fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`)} — aguardando compradores assumirem!`
           };
         }
         const triggered = { ...p };
@@ -301,15 +312,19 @@ class OptimalEntryPointFinder {
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
         // OU se o preço já tiver rompido acima da EMA9 (reversão compradora ativa) OR vela explosiva de alta!
-        const bullishImpulseRally = stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
-        const brokeAboveEma9OnTrigger = ema9 > 0 && currentPrice > (ema9 + (isWdo ? 1.0 : 20));
+        const isDeepAnchor = ['VWAP', 'EMA21', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
+        const structuralRef = ema21 > 0 ? ema21 : ema9;
+        const bullishImpulseRally = !isDeepAnchor && stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
+        const brokeAboveEma9OnTrigger = isDeepAnchor
+          ? (structuralRef > 0 && currentPrice > (structuralRef + (isWdo ? 1.5 : 40)))
+          : (ema9 > 0 && currentPrice > (ema9 + (isWdo ? 1.0 : 20)));
         if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5 || bullishImpulseRally || brokeAboveEma9OnTrigger) {
           return {
             status: 'WAITING',
             pending: p,
             distRemaining: 0,
             remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
-            reason: `Virada SELL em ${currentPrice} segurada: ${brokeAboveEma9OnTrigger ? `preço rompeu acima da EMA9 (${ema9})` : (bullishImpulseRally ? `vela explosiva de alta (StochRSI=${stochRsi} na/acima EMA9 ${ema9})` : `fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`)} — aguardando vendedores assumirem!`
+            reason: `Virada SELL em ${currentPrice} segurada: ${brokeAboveEma9OnTrigger ? `preço rompeu acima de ${isDeepAnchor ? 'EMA21' : 'EMA9'} (${isDeepAnchor ? structuralRef : ema9})` : (bullishImpulseRally ? `vela explosiva de alta (StochRSI=${stochRsi} na/acima EMA9 ${ema9})` : `fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`)} — aguardando vendedores assumirem!`
           };
         }
         const triggered = { ...p };
