@@ -45,7 +45,7 @@ class OptimalEntryPointFinder {
     const minBetterDist = isWdo ? 1.5 : 60;   // Exige pelo menos 1.5 pt melhor que o preço do sinal!
     const defaultBetterDist = isWdo ? 2.0 : 80; // Recuo/repique técnico padrão se não houver apoio entre 1.5 e 5.5 pts
     const maxPullbackDist = isWdo ? 6.0 : 240;  // Máximo de recuo realista para não perder o movimento
-    const invalidationExtra = isWdo ? 3.0 : 260;
+    const invalidationExtra = isWdo ? 3.0 : 120;
 
     const candidates = [];
     const addCand = (label, lvl, weight = 1) => {
@@ -160,7 +160,7 @@ class OptimalEntryPointFinder {
 
     const isWdo = ativo === 'WDO';
     const isBuy = p.side === 'BUY';
-    const turnConfirmPts = isWdo ? 0.5 : 20;
+    const turnConfirmPts = isWdo ? 0.5 : 35;
     const ema21 = Number((indicators && indicators.ema21) || 0);
     const pmAggr = (powerMeterPixel && powerMeterPixel.available && Number(powerMeterPixel.aggrBuyPct) > 0)
       ? Number(powerMeterPixel.aggrBuyPct)
