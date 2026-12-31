@@ -122,7 +122,19 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && flowReport && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && flowReport && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
     );
-    const isStrongReversalPattern = patternRes && /ENGULFING|FAILED_BREAKOUT_TRAP|HAMMER_BULL|SHOOTING_STAR_BEAR|MORNING_STAR|EVENING_STAR|DOJI_DRAGONFLY|DOJI_GRAVESTONE/.test(String(patternRes.pattern || ''));
+    const isStrongReversalPattern = patternRes && /ENGULFING|FAILED_BREAKOUT_TRAP|HAMMER_BULL|SHOOTING_STAR_BEAR|MORNING_STAR|EVENING_STAR|DOJI_DRAGONFLY|DOJI_GRAVESTONE|MARUBOZU/.test(String(patternRes.pattern || ''));
+    const lastBodyChange = Number((flowReport && flowReport.candlePriceAction && flowReport.candlePriceAction.priceChangePts) || 0);
+    const giantOppositeBody = (
+      (candidateSide === 'SELL' && lastBodyChange >= (isWdo ? 4.0 : 140)) ||
+      (candidateSide === 'BUY' && lastBodyChange <= -(isWdo ? 4.0 : 140))
+    );
+    if (giantOppositeBody) {
+      return {
+        action: 'WAIT',
+        timingClass: 'VELA_FORCA_CONTRARIA',
+        reason: `Entrada ${candidateSide} vetada: vela anterior fechou com corpo de força contrária (${lastBodyChange.toFixed(1)} pts).`
+      };
+    }
     if (patternRes && patternRes.pattern === 'DOJI_INDECISION' && !strongTrendFlow) {
       return {
         action: 'WAIT',

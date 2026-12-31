@@ -269,7 +269,7 @@ class OptimalEntryPointFinder {
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
         // OU se o preço já tiver perdido a EMA9 com folga OR se o IFR Estocástico estiver zerado em queda vertical!
         const bearishImpulseCrash = stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
-        const lostEma9OnTrigger = ema9 > 0 && currentPrice < (ema9 - (isWdo ? 1.5 : 50));
+        const lostEma9OnTrigger = ema9 > 0 && currentPrice < (ema9 - (isWdo ? 1.0 : 20));
         if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5 || bearishImpulseCrash || lostEma9OnTrigger) {
           return {
             status: 'WAITING',
@@ -302,7 +302,7 @@ class OptimalEntryPointFinder {
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
         // OU se o preço já tiver rompido acima da EMA9 (reversão compradora ativa) OR vela explosiva de alta!
         const bullishImpulseRally = stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
-        const brokeAboveEma9OnTrigger = ema9 > 0 && currentPrice > (ema9 + (isWdo ? 1.5 : 50));
+        const brokeAboveEma9OnTrigger = ema9 > 0 && currentPrice > (ema9 + (isWdo ? 1.0 : 20));
         if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5 || bullishImpulseRally || brokeAboveEma9OnTrigger) {
           return {
             status: 'WAITING',
