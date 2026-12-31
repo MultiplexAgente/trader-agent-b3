@@ -161,7 +161,9 @@ class OptimalEntryPointFinder {
     const isWdo = ativo === 'WDO';
     const isBuy = p.side === 'BUY';
     const turnConfirmPts = isWdo ? 0.5 : 35;
+    const ema9 = Number((indicators && indicators.ema9) || 0);
     const ema21 = Number((indicators && indicators.ema21) || 0);
+    const stochRsi = Number((indicators && indicators.stochRsi) !== undefined ? indicators.stochRsi : -1);
     const pmAggr = (powerMeterPixel && powerMeterPixel.available && Number(powerMeterPixel.aggrBuyPct) > 0)
       ? Number(powerMeterPixel.aggrBuyPct)
       : 50;
@@ -264,14 +266,16 @@ class OptimalEntryPointFinder {
         };
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
-        // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores!
-        if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5) {
+        // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
+        // OU se o IFR Estocástico estiver zerado em queda vertical (<= 0.15) abaixo da EMA9!
+        const bearishImpulseCrash = stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
+        if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5 || bearishImpulseCrash) {
           return {
             status: 'WAITING',
             pending: p,
             distRemaining: 0,
             remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
-            reason: `Virada BUY em ${currentPrice} segurada: fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore}) — aguardando compradores assumirem!`
+            reason: `Virada BUY em ${currentPrice} segurada: ${bearishImpulseCrash ? `vela de queda vertical (StochRSI=${stochRsi} abaixo EMA9 ${ema9})` : `fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`} — aguardando compradores assumirem!`
           };
         }
         const triggered = { ...p };
@@ -294,14 +298,16 @@ class OptimalEntryPointFinder {
         };
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
-        // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores!
-        if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5) {
+        // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
+        // OU se o IFR Estocástico estiver estourando para cima (>= 0.85) rompendo a EMA9 (vela explosiva de alta)!
+        const bullishImpulseRally = stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
+        if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5 || bullishImpulseRally) {
           return {
             status: 'WAITING',
             pending: p,
             distRemaining: 0,
             remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
-            reason: `Virada SELL em ${currentPrice} segurada: fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore}) — aguardando vendedores assumirem!`
+            reason: `Virada SELL em ${currentPrice} segurada: ${bullishImpulseRally ? `vela explosiva de alta (StochRSI=${stochRsi} na/acima EMA9 ${ema9})` : `fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`} — aguardando vendedores assumirem!`
           };
         }
         const triggered = { ...p };
