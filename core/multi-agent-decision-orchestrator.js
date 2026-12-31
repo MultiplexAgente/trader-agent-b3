@@ -486,23 +486,29 @@ class MultiAgentDecisionOrchestrator {
     const domBidL10 = domStructure ? Number(domStructure.bidL1L10Total || 0) : 0;
     const domAskL10 = domStructure ? Number(domStructure.askL1L10Total || 0) : 0;
     const domTotalL10 = domBidL10 + domAskL10;
+    const domTotalL1L3 = domStructure ? (Number(domStructure.bidL1L3Total || 0) + Number(domStructure.askL1L3Total || 0)) : 0;
     const domBothSidesRead = domBidL10 > 0 && domAskL10 > 0;
     const minDomDepthForVeto = ativo === 'WDO' ? 200 : 120;
-    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && domStructure && domBothSidesRead && Number(domStructure.weightedImbalancePct) > 0 && domTotalL10 >= minDomDepthForVeto) {
+    const minDomL1L3ForVeto = ativo === 'WDO' ? 30 : 25;
+    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && domStructure && domBothSidesRead && Number(domStructure.weightedImbalancePct) > 0 && domTotalL10 >= minDomDepthForVeto && domTotalL1L3 >= minDomL1L3ForVeto) {
       const domImbNow = Number(domStructure.weightedImbalancePct);
-      if (timingRes.action === 'BUY' && domImbNow <= 45) {
+      const flowAlignedBuy = flowReport && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL';
+      const flowAlignedSell = flowReport && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL';
+      const buyVetoFloor = flowAlignedBuy ? 30 : 45;
+      const sellVetoCeil = flowAlignedSell ? 70 : 55;
+      if (timingRes.action === 'BUY' && domImbNow <= buyVetoFloor) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'SUPERDOM_CONTRA_BUY',
           setupType: timingRes.setupType || 'NONE',
-          reason: `Compra bloqueada: SuperDOM L1-L10 está vendedor (${domImbNow}% <= 45% | Ask ${domStructure.askL1L3Total} > Bid ${domStructure.bidL1L3Total}).`
+          reason: `Compra bloqueada: SuperDOM L1-L10 está vendedor (${domImbNow}% <= ${buyVetoFloor}% | Ask ${domStructure.askL1L3Total} > Bid ${domStructure.bidL1L3Total}).`
         };
-      } else if (timingRes.action === 'SELL' && domImbNow >= 55) {
+      } else if (timingRes.action === 'SELL' && domImbNow >= sellVetoCeil) {
         timingRes = {
           action: 'WAIT',
           timingClass: 'SUPERDOM_CONTRA_SELL',
           setupType: timingRes.setupType || 'NONE',
-          reason: `Venda bloqueada: SuperDOM L1-L10 está comprador (${domImbNow}% >= 55% | Bid ${domStructure.bidL1L3Total} > Ask ${domStructure.askL1L3Total}).`
+          reason: `Venda bloqueada: SuperDOM L1-L10 está comprador (${domImbNow}% >= ${sellVetoCeil}% | Bid ${domStructure.bidL1L3Total} > Ask ${domStructure.askL1L3Total}).`
         };
       }
     }

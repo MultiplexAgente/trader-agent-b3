@@ -268,14 +268,20 @@ class EntryTimingAI {
       (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && ((flowReport && flowReport.aggression && Number(flowReport.aggression.buyPct) >= 52) || bmScore >= 8 || zoneEdgeBounce)) ||
       (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && ((flowReport && flowReport.aggression && Number(flowReport.aggression.buyPct) <= 48) || bmScore <= -8 || zoneEdgeBounce))
     );
-    // Pullback institucional em tendência: toque em suporte/resistência forte na direção da tendência + ML forte (>= 58%) + sem fluxo contrário já confirma entrada no ponto ótimo!
+    // Pullback/reversão institucional em suporte ou resistência forte + ML alinhado + sem fluxo contrário:
     const trendZoneMlConfirmed = zoneEdgeBounce && !opposingFlow && !bookMapOpposes && Boolean(
       mlPrediction && mlPrediction.available && (
         (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && Number(mlPrediction.buyProb || 0) >= 58 && Number(mlPrediction.buyProb || 0) > Number(mlPrediction.sellProb || 0) + 12) ||
         (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && Number(mlPrediction.sellProb || 0) >= 58 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0) + 12)
       )
     );
-    if (!alignedFlow && !bookMapStrongMatch && !trendZoneMlConfirmed && !moderateTrendFlowConfirmed) {
+    const reversalZoneConfirmed = zoneEdgeBounce && !opposingFlow && !bookMapOpposes && regime === 'REVERSAO' && Boolean(
+      mlPrediction && mlPrediction.available && (
+        (candidateSide === 'BUY' && Number(mlPrediction.buyProb || 0) >= 45 && Number(mlPrediction.buyProb || 0) > Number(mlPrediction.sellProb || 0) + 10) ||
+        (candidateSide === 'SELL' && Number(mlPrediction.sellProb || 0) >= 45 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0) + 10)
+      )
+    );
+    if (!alignedFlow && !bookMapStrongMatch && !trendZoneMlConfirmed && !moderateTrendFlowConfirmed && !reversalZoneConfirmed) {
       return { action: 'WAIT', timingClass: 'ENTRADA_ANTECIPADA', reason: 'Direção possível, mas fluxo institucional ainda não confirmou — aguardar confirmação.' };
     }
 
