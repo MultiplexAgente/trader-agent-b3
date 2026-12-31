@@ -217,9 +217,9 @@ class ActivePositionExitManager {
     // Aguarda 20s no WDO / 45s no WIN após a entrada para não ser violinado pelo ruído normal do 5Min
     const minCutElapsedSec = isWdo ? 20 : 45;
     if (elapsedSec >= minCutElapsedSec) {
-      const cutSoftPts = isWdo ? -2.0 : -150;
-      const cutMidPts = isWdo ? -2.5 : -180;
-      const cutMaxGuardPts = isWdo ? -3.5 : -220;
+      const cutSoftPts = isWdo ? -2.0 : -85;
+      const cutMidPts = isWdo ? -2.5 : -115;
+      const cutMaxGuardPts = isWdo ? -3.5 : -145;
 
       // Proteção dura antecipada (-3.5 pts WDO / -220 pts WIN — nunca deixa sangrar até o stop cheio!)
       if (elapsedSec >= (isWdo ? 25 : 60) && curPts <= cutMaxGuardPts) {
