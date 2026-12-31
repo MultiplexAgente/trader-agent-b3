@@ -1400,11 +1400,12 @@ class TradingEngine extends EventEmitter {
           const stretchFromEma9 = (effEma9 > 0 && this.currentPrice > 0)
             ? (stretchedCandidate === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
             : 0;
-          const maxSniperStretch = this.ativo === 'WDO' ? 8.0 : 320;
+          const maxSniperStretch = this.ativo === 'WDO' ? 9.0 : 400;
           const roomPtsStretch = (quantEval.location && quantEval.location.roomToObstaclePts !== null && quantEval.location.roomToObstaclePts !== undefined)
             ? Number(quantEval.location.roomToObstaclePts)
             : 9999;
-          const minRoomStretch = this.ativo === 'WDO' ? 3.5 : 150;
+          const isBreakingOut = quantEval.location && quantEval.location.regionBehavior === 'ROMPENDO';
+          const minRoomStretch = isBreakingOut ? (this.ativo === 'WDO' ? 1.5 : 60) : (this.ativo === 'WDO' ? 2.0 : 75);
           const pmNowStretch = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
             ? Number(piLive.powerMeterPixel.aggrBuyPct)
             : 50;
