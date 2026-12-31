@@ -196,7 +196,11 @@ class EntryTimingAI {
     }
     // 1.5 Contra-tendência: bloqueia se não houver reversão clara com Mapa de Fluxo ou ML forte
     const counterTrend = (candidateSide === 'SELL' && regime === 'TENDENCIA_ALTA') || (candidateSide === 'BUY' && regime === 'TENDENCIA_BAIXA');
-    const strongCounterReversal = flowAlignedEdge && bookMapStrongMatch;
+    const mlCounterEdge = Boolean(mlPrediction && mlPrediction.available && (
+      (candidateSide === 'BUY' && bP >= 45 && bP > sP + 15) ||
+      (candidateSide === 'SELL' && sP >= 45 && sP > bP + 15)
+    ));
+    const strongCounterReversal = flowAlignedEdge && !bookMapOpposes && (bookMapStrongMatch || (zoneEdgeBounce && mlCounterEdge));
     if (counterTrend && !strongCounterReversal) {
       return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido adivinhar topo/fundo em tendência.` };
     }
