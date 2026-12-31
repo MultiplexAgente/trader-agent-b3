@@ -97,7 +97,7 @@ class InstitutionalFlowAI {
  * Entry Timing AI — distingue entrada antecipada, atrasada, baixa liquidez, confirmada ou sem vantagem (WAIT)
  */
 class EntryTimingAI {
-  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null, barriers = null, zoneReport = null, mlPrediction = null, patternRes = null }) {
+  evaluate({ ativo = 'WDO', candidateSide = 'WAIT', price = 0, ema9 = 0, ema21 = 0, vwap = 0, atr = 4, regime = 'LATERAL', flowReport = null, volume = 0, candleColor = 'NEUTRAL', bookMapFlow = null, barriers = null, zoneReport = null, mlPrediction = null, patternRes = null, debate = null }) {
     if (candidateSide !== 'BUY' && candidateSide !== 'SELL') {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: 'Sem direção candidata — WAIT de primeira classe.' };
     }
@@ -189,7 +189,7 @@ class EntryTimingAI {
       && !bookMapOpposes
       && flowAlignedEdge
       && bookMapStrongMatch
-      && Math.abs((debate.bullScore || 0) - (debate.bearScore || 0)) >= 80;
+      && Boolean(debate) && Math.abs((debate.bullScore || 0) - (debate.bearScore || 0)) >= 80;
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongTrendIgnition) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop sem borda institucional confirmada.` };
     }

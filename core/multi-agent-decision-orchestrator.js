@@ -364,6 +364,7 @@ class MultiAgentDecisionOrchestrator {
       volume: indicators.volume || 0,
       candleColor,
       bookMapFlow,
+      debate,
       barriers: mergedBarriers,
       zoneReport,
       mlPrediction,
