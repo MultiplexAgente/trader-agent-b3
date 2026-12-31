@@ -76,10 +76,10 @@ class OptimalEntryPointFinder {
     }
 
     if (decisionPoints && decisionPoints.available) {
-      addCand('Max_Ant', decisionPoints.priorHigh, 2, maxPullbackDist);
-      addCand('Min_Ant', decisionPoints.priorLow, 2, maxPullbackDist);
-      addCand('Ajuste_Ant', decisionPoints.priorSettlement, 2, maxPullbackDist);
-      addCand('Abertura_Ant', decisionPoints.priorOpen, 1, maxPullbackDist);
+      addCand('Max_Ant', decisionPoints.priorHigh, 3, maxStructuralDist);
+      addCand('Min_Ant', decisionPoints.priorLow, 3, maxStructuralDist);
+      addCand('Ajuste_Ant', decisionPoints.priorSettlement, 4, maxStructuralDist);
+      addCand('Abertura_Ant', decisionPoints.priorOpen, 2, maxPullbackDist);
     }
 
     let chosenLevel;
@@ -88,12 +88,13 @@ class OptimalEntryPointFinder {
 
     if (candidates.length > 0) {
       // Escolhe o nível mais próximo que garanta melhoria real; porém, se a âncora mais próxima for rasa (< 95 pts WIN / < 2.5 pts WDO)
-      // e VWAP/EMA21 estiverem na zona estrutural de pullback (<= maxStructuralDist), prioriza VWAP/EMA21 para não entrar antes do repique completo.
+      // e Ajuste_Ant / VWAP / EMA21 estiverem na zona estrutural de pullback (<= maxStructuralDist), prioriza a primeira âncora institucional para não entrar antes do repique completo.
       candidates.sort((a, b) => (a.distPts - b.distPts) || (b.weight - a.weight));
       let best = candidates[0];
       const shallowCap = isWdo ? 2.5 : 95;
-      const structural = candidates.find(c => c.label === 'VWAP' || c.label === 'EMA21');
-      if (best.label !== 'VWAP' && best.label !== 'EMA21' && structural && best.distPts < shallowCap) {
+      const isInstitutional = c => ['Ajuste_Ant', 'VWAP', 'EMA21', 'Max_Ant', 'Min_Ant'].includes(c.label);
+      const structural = candidates.find(isInstitutional);
+      if (!isInstitutional(best) && structural && best.distPts < shallowCap) {
         best = structural;
       }
       chosenLevel = best.level;
@@ -275,7 +276,7 @@ class OptimalEntryPointFinder {
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
         // OU se o preço já tiver perdido a EMA9 com folga OR se o IFR Estocástico estiver zerado em queda vertical!
-        const isDeepAnchor = ['VWAP', 'EMA21', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
+        const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
         const structuralRef = ema21 > 0 ? ema21 : ema9;
         const bearishImpulseCrash = !isDeepAnchor && stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
         const lostEma9OnTrigger = isDeepAnchor
@@ -312,7 +313,7 @@ class OptimalEntryPointFinder {
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
         // OU se o preço já tiver rompido acima da EMA9 (reversão compradora ativa) OR vela explosiva de alta!
-        const isDeepAnchor = ['VWAP', 'EMA21', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
+        const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
         const structuralRef = ema21 > 0 ? ema21 : ema9;
         const bullishImpulseRally = !isDeepAnchor && stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
         const brokeAboveEma9OnTrigger = isDeepAnchor
