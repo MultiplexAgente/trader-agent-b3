@@ -59,14 +59,15 @@ class MarketRegimeAI {
     } else if (ema9 < ema21 && belowVwap && (rsi <= 22 && cumDeltaSlope > 0)) {
       regime = 'REVERSAO';
       confidence = 0.72;
-    } else if (ema9 > ema21 && aboveVwap && (adxTrendOk || strongEmaAlignmentBull) && diBull) {
+    } else if (ema9 > ema21 && aboveVwap && (adxTrendOk || strongEmaAlignmentBull) && diBull && (!(ema9 > 0) || price >= ema9 - safeAtr * 0.25)) {
       regime = 'TENDENCIA_ALTA';
       confidence = Math.min(0.95, 0.65 + Math.max(0, safeAdx - 18) * 0.015);
-    } else if (ema9 < ema21 && belowVwap && (adxTrendOk || strongEmaAlignmentBear) && diBear) {
+    } else if (ema9 < ema21 && belowVwap && (adxTrendOk || strongEmaAlignmentBear) && diBear && (!(ema9 > 0) || price <= ema9 + safeAtr * 0.25)) {
       regime = 'TENDENCIA_BAIXA';
       confidence = Math.min(0.95, 0.65 + Math.max(0, safeAdx - 18) * 0.015);
-    } else if (hasVwap && ema9 > 0 && ((price < vwap && price < ema9) || (price > vwap && price > ema9)) && safeAdx >= 18) {
-      // Virada limpa de preço rompendo VWAP + EMA9 com ADX forte antes do cruzamento atrasado da EMA9/EMA21
+    } else if ((hasVwap && ema9 > 0 && ((price < vwap && price < ema9) || (price > vwap && price > ema9)) && safeAdx >= 18) ||
+               (ema9 > 0 && ((ema9 > ema21 && price < ema9 - safeAtr * 0.25) || (ema9 < ema21 && price > ema9 + safeAtr * 0.25)))) {
+      // Virada limpa de preço rompendo VWAP + EMA9 ou perdendo EMA9 com folga antes do cruzamento atrasado da EMA9/EMA21
       regime = 'REVERSAO';
       confidence = Math.min(0.88, 0.68 + Math.max(0, safeAdx - 18) * 0.01);
     } else if (volatilityState === 'BAIXA_VOLATILIDADE') {
