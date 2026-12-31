@@ -156,8 +156,8 @@ class EntryTimingAI {
     const bP = Number((mlPrediction && mlPrediction.buyProb) || 0);
     const sP = Number((mlPrediction && mlPrediction.sellProb) || 0);
     const mlAlignedEdge = Boolean(mlPrediction && mlPrediction.available && (
-      (candidateSide === 'BUY' && bP >= 55 && bP > sP + 10) ||
-      (candidateSide === 'SELL' && sP >= 55 && sP > bP + 10)
+      (candidateSide === 'BUY' && bP >= 50 && bP > sP + 10) ||
+      (candidateSide === 'SELL' && sP >= 50 && sP > bP + 10)
     ));
     const mlHighConviction = Boolean(mlPrediction && mlPrediction.available && (
       (candidateSide === 'BUY' && bP >= 75 && (bP - sP) >= 40) ||
@@ -190,7 +190,7 @@ class EntryTimingAI {
       && flowAlignedEdge
       && Boolean(debate)
       && Math.abs((debate.bullScore || 0) - (debate.bearScore || 0)) >= 55
-      && (bookMapStrongMatch || Number(debate.probabilityPct || 0) >= 82);
+      && (bookMapStrongMatch || Number(debate.probabilityPct || 0) >= 80);
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongTrendIgnition) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop sem borda institucional confirmada.` };
     }
