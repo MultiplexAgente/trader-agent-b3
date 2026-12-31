@@ -1393,13 +1393,18 @@ class TradingEngine extends EventEmitter {
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
-          // Só arma se o esticamento for moderado (<= 11 pts da EMA9 no WDO / <= 550 pts no WIN) e PowerMeter não estiver contra;
-          // NUNCA arma compra parabólica a +18 pts acima da EMA9!
+          // Só arma se o esticamento for moderado (<= 8.0 pts da EMA9 no WDO / <= 320 pts no WIN),
+          // houver espaço livre até o próximo obstáculo (>= 3.5 pts WDO / >= 150 pts WIN — nunca vende no fundo / compra no topo!)
+          // e PowerMeter não estiver contra!
           const stretchedCandidate = quantEval.debate && quantEval.debate.candidateSide;
           const stretchFromEma9 = (effEma9 > 0 && this.currentPrice > 0)
             ? (stretchedCandidate === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
             : 0;
-          const maxSniperStretch = this.ativo === 'WDO' ? 11.0 : 550;
+          const maxSniperStretch = this.ativo === 'WDO' ? 8.0 : 320;
+          const roomPtsStretch = (quantEval.location && quantEval.location.roomToObstaclePts !== null && quantEval.location.roomToObstaclePts !== undefined)
+            ? Number(quantEval.location.roomToObstaclePts)
+            : 9999;
+          const minRoomStretch = this.ativo === 'WDO' ? 3.5 : 150;
           const pmNowStretch = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
             ? Number(piLive.powerMeterPixel.aggrBuyPct)
             : 50;
@@ -1413,6 +1418,7 @@ class TradingEngine extends EventEmitter {
             quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
             (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&
             stretchFromEma9 <= maxSniperStretch &&
+            roomPtsStretch >= minRoomStretch &&
             pmOkStretch &&
             qProb >= 70 &&
             qDominance >= 35 &&

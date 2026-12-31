@@ -42,9 +42,9 @@ class OptimalEntryPointFinder {
     const isWdo = ativo === 'WDO';
     const isBuy = side === 'BUY';
     const tick = isWdo ? 0.5 : 5.0;
-    const minBetterDist = isWdo ? 1.5 : 60;   // Exige pelo menos 1.5 pt melhor que o preço do sinal!
-    const defaultBetterDist = isWdo ? 2.0 : 80; // Recuo/repique técnico padrão se não houver apoio entre 1.5 e 5.5 pts
-    const maxPullbackDist = isWdo ? 6.0 : 240;  // Máximo de recuo realista para não perder o movimento
+    const minBetterDist = isWdo ? 1.5 : 45;   // Exige pelo menos 1.5 pt (WDO) / 45 pts (WIN) melhor que o preço do sinal!
+    const defaultBetterDist = isWdo ? 2.0 : 65; // Recuo/repique técnico realista para pegar a pernada sem perder o movimento
+    const maxPullbackDist = isWdo ? 5.0 : 110;  // Máximo de recuo realista (evita pedir +200 pts no WIN e perder 500 pts de queda)
     const invalidationExtra = isWdo ? 3.0 : 120;
 
     const candidates = [];
