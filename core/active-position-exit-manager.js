@@ -99,7 +99,8 @@ class ActivePositionExitManager {
       };
     }
 
-    const openedTs = pos.openedAt ? new Date(pos.openedAt).getTime() : (pos.entryTime ? new Date(pos.entryTime).getTime() : nowMs - 30000);
+    const rawOpened = pos.openTime || pos.openedAt || pos.entryTime;
+    const openedTs = rawOpened ? new Date(rawOpened).getTime() : (nowMs - 30000);
     const elapsedSec = Math.max(0, Math.round((nowMs - (Number.isFinite(openedTs) ? openedTs : nowMs - 30000)) / 1000));
 
     // Extrai sinais de fluxo e estrutura atuais

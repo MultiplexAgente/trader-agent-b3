@@ -170,14 +170,16 @@ class CandleSignalValidator {
     if (px > 0 && ema9 > 0 && ema21 > 0) {
       // Exige separação real entre EMA9 e EMA21 (>= 1.5 pt WDO / >= 40 pts WIN) — não bloqueia no cruzamento colado!
       const minEmaSep = ativo === 'WDO' ? 1.5 : 40;
-      if (side === 'BUY' && ema9 < (ema21 - minEmaSep) && px < (ema21 - minEmaSep)) {
+      const strongEmaSep = ativo === 'WDO' ? 2.5 : 100;
+      const nearEma21Margin = ativo === 'WDO' ? 2.0 : 80;
+      if (side === 'BUY' && ema9 < (ema21 - minEmaSep) && (px < (ema21 - minEmaSep) || (ema9 < (ema21 - strongEmaSep) && px <= (ema21 + nearEma21Margin)))) {
         return {
           blocked: true,
           code: 'TRAVA_EMA9_ABAIXO_EMA21',
           reason: `Aprendizado rígido: BUY bloqueado em ${px} — preço e EMA9 (${ema9}) estão ABAIXO da EMA21 (${ema21}).`
         };
       }
-      if (side === 'SELL' && ema9 > (ema21 + minEmaSep) && px > (ema21 + minEmaSep)) {
+      if (side === 'SELL' && ema9 > (ema21 + minEmaSep) && (px > (ema21 + minEmaSep) || (ema9 > (ema21 + strongEmaSep) && px >= (ema21 - nearEma21Margin)))) {
         return {
           blocked: true,
           code: 'TRAVA_EMA9_ACIMA_EMA21',
