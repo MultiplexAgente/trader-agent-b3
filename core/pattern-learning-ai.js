@@ -79,14 +79,95 @@ class PatternLearningAI {
     const pHigh = Number(prev.high || Math.max(pOpen, pClose));
     const pLow = Number(prev.low || Math.min(pOpen, pClose));
     const pBody = Math.abs(pClose - pOpen);
+    const pRange = Math.max(0.01, pHigh - pLow);
     const pBull = pClose > pOpen;
     const pBear = pClose < pOpen;
+
+    const p2Open = Number(prev2.open || pOpen);
+    const p2Close = Number(prev2.close || pClose);
+    const p2High = Number(prev2.high || Math.max(p2Open, p2Close));
+    const p2Low = Number(prev2.low || Math.min(p2Open, p2Close));
+    const p2Body = Math.abs(p2Close - p2Open);
+    const p2Bull = p2Close > p2Open;
+    const p2Bear = p2Close < p2Open;
+
+    // Contexto prévio dos últimos 3 candles antes do atual (tendência/swing local para Martelo, Estrela Cadente, Doji)
+    const pre3 = recent.slice(-4, -1);
+    const pre3Move = pre3.length >= 2 ? (Number(pre3[pre3.length - 1].close || cOpen) - Number(pre3[0].open || cOpen)) : 0;
+    const afterBearMove = pre3Move <= -(isWdo ? 1.5 : 60) || (pBear && Number(prev2.close || cOpen) < Number(prev2.open || cOpen));
+    const afterBullMove = pre3Move >= (isWdo ? 1.5 : 60) || (pBull && Number(prev2.close || cOpen) > Number(prev2.open || cOpen));
 
     const prior5 = recent.slice(0, -1);
     const priorHigh = Math.max(...prior5.map(x => Number(x.high || x.close || 0)));
     const priorLow = Math.min(...prior5.map(x => Number(x.low || x.close || Infinity)));
 
     const candidates = [];
+    const dojiMaxBody = Math.max(isWdo ? 0.25 : 10, cRange * 0.16);
+    const isDoji = cRange >= (isWdo ? 1.0 : 40) && cBody <= dojiMaxBody;
+
+    // 0A. DOJI LIBÉLULA (Dragonfly) e DOJI LÁPIDE (Gravestone) — rejeição extrema em suporte/resistência
+    if (isDoji && lowerWick >= cRange * 0.55 && upperWick <= cRange * 0.20 && (afterBearMove || cLow <= priorLow + (isWdo ? 1.0 : 40))) {
+      candidates.push({
+        pattern: 'DOJI_DRAGONFLY_BULL',
+        side: 'BUY',
+        strength: 27,
+        reason: `Doji Libélula (pavio inferior ${lowerWick.toFixed(1)} pts / ${(lowerWick / cRange * 100).toFixed(0)}% do range) rejeitando fundo.`
+      });
+    }
+    if (isDoji && upperWick >= cRange * 0.55 && lowerWick <= cRange * 0.20 && (afterBullMove || cHigh >= priorHigh - (isWdo ? 1.0 : 40))) {
+      candidates.push({
+        pattern: 'DOJI_GRAVESTONE_BEAR',
+        side: 'SELL',
+        strength: 27,
+        reason: `Doji Lápide (pavio superior ${upperWick.toFixed(1)} pts / ${(upperWick / cRange * 100).toFixed(0)}% do range) rejeitando topo.`
+      });
+    }
+
+    // 0B. MARTELO (Hammer), MARTELO INVERTIDO e ESTRELA CADENTE (Shooting Star) com contexto de movimento
+    const minWickFactor = Math.max(minBody * 1.3, cBody * 2.0);
+    if (!isDoji && lowerWick >= minWickFactor && upperWick <= Math.max(cBody * 0.45, cRange * 0.18) && cClose >= (cLow + cRange * 0.62) && afterBearMove) {
+      candidates.push({
+        pattern: 'HAMMER_BULL',
+        side: 'BUY',
+        strength: 28,
+        reason: `Martelo Comprador após queda (pavio inferior ${lowerWick.toFixed(1)} pts >= 2x corpo, fechamento no terço superior).`
+      });
+    }
+    if (!isDoji && upperWick >= minWickFactor && lowerWick <= Math.max(cBody * 0.45, cRange * 0.18) && cClose <= (cHigh - cRange * 0.62) && afterBullMove) {
+      candidates.push({
+        pattern: 'SHOOTING_STAR_BEAR',
+        side: 'SELL',
+        strength: 28,
+        reason: `Estrela Cadente Vendedora após alta (pavio superior ${upperWick.toFixed(1)} pts >= 2x corpo, fechamento no terço inferior).`
+      });
+    }
+    if (!isDoji && upperWick >= minWickFactor && lowerWick <= Math.max(cBody * 0.40, cRange * 0.18) && afterBearMove && cLow <= priorLow + (isWdo ? 1.5 : 60)) {
+      candidates.push({
+        pattern: 'INVERTED_HAMMER_BULL',
+        side: 'BUY',
+        strength: 22,
+        reason: `Martelo Invertido em zona de fundo (pavio superior ${upperWick.toFixed(1)} pts testando oferta após queda).`
+      });
+    }
+
+    // 0C. ESTRELA DA MANHÃ (Morning Star) e ESTRELA DA TARDE (Evening Star) — 3 candles clássicos
+    const starSmallBody = pBody <= Math.max(isWdo ? 1.0 : 40, pRange * 0.35);
+    if (p2Bear && p2Body >= minBody * 1.5 && starSmallBody && cBull && cBody >= minBody * 1.5 && cClose >= (p2Close + p2Body * 0.5)) {
+      candidates.push({
+        pattern: 'MORNING_STAR_BULL',
+        side: 'BUY',
+        strength: 30,
+        reason: `Estrela da Manhã (3 candles: força vendedora + estrela de indecisão + reversão compradora >50% da 1ª vela).`
+      });
+    }
+    if (p2Bull && p2Body >= minBody * 1.5 && starSmallBody && cBear && cBody >= minBody * 1.5 && cClose <= (p2Close - p2Body * 0.5)) {
+      candidates.push({
+        pattern: 'EVENING_STAR_BEAR',
+        side: 'SELL',
+        strength: 30,
+        reason: `Estrela da Tarde (3 candles: força compradora + estrela de indecisão + reversão vendedora >50% da 1ª vela).`
+      });
+    }
 
     // 1. ENGOLFO DE ALTA / BAIXA
     if (cBull && pBear && cBody >= minBody && cClose > pOpen && cOpen <= pClose && cBody >= pBody * 1.05) {
@@ -167,7 +248,23 @@ class PatternLearningAI {
       });
     }
 
-    // 5. ROMPIMENTO LIMPO DE CONTINUAÇÃO
+    // 5. MARUBOZU (Vela de Força Institucional) & ROMPIMENTO LIMPO DE CONTINUAÇÃO
+    if (cBull && cBody >= cRange * 0.75 && cBody >= safeAtr * 0.75 && upperWick <= cRange * 0.15) {
+      candidates.push({
+        pattern: 'MARUBOZU_BULL',
+        side: 'BUY',
+        strength: 25,
+        reason: `Marubozu de Alta (corpo cheio ${cBody.toFixed(1)} pts = ${(cBody / cRange * 100).toFixed(0)}% do range, domínio comprador).`
+      });
+    }
+    if (cBear && cBody >= cRange * 0.75 && cBody >= safeAtr * 0.75 && lowerWick <= cRange * 0.15) {
+      candidates.push({
+        pattern: 'MARUBOZU_BEAR',
+        side: 'SELL',
+        strength: 25,
+        reason: `Marubozu de Baixa (corpo cheio ${cBody.toFixed(1)} pts = ${(cBody / cRange * 100).toFixed(0)}% do range, domínio vendedor).`
+      });
+    }
     if (cBull && cClose > priorHigh && cBody >= cRange * 0.55 && cBody >= minBody) {
       candidates.push({
         pattern: 'BREAKOUT_CONTINUATION_BULL',
@@ -185,7 +282,25 @@ class PatternLearningAI {
       });
     }
 
-    // 6. RECONQUISTA / PERDA LIMPA DA VWAP
+    // 6. HARAMI (Inside Bar direcional após vela forte)
+    if (pBear && pBody >= minBody * 1.5 && cBull && cHigh <= pHigh && cLow >= pLow && cBody <= pBody * 0.65) {
+      candidates.push({
+        pattern: 'HARAMI_BULL',
+        side: 'BUY',
+        strength: 18,
+        reason: `Harami de Alta (Inside Bar comprador dentro da vela vendedora anterior).`
+      });
+    }
+    if (pBull && pBody >= minBody * 1.5 && cBear && cHigh <= pHigh && cLow >= pLow && cBody <= pBody * 0.65) {
+      candidates.push({
+        pattern: 'HARAMI_BEAR',
+        side: 'SELL',
+        strength: 18,
+        reason: `Harami de Baixa (Inside Bar vendedor dentro da vela compradora anterior).`
+      });
+    }
+
+    // 7. RECONQUISTA / PERDA LIMPA DA VWAP
     if (vwap > 0 && cBull && pClose < vwap && cClose > vwap && cBody >= minBody) {
       candidates.push({
         pattern: 'VWAP_RECLAIM_BULL',
@@ -201,6 +316,16 @@ class PatternLearningAI {
         strength: 25,
         reason: `Perda limpa da VWAP (${vwap.toFixed(1)}) com candle vendedor.`
       });
+    }
+
+    // 8. DOJI CLÁSSICO DE INDECISÃO (quando não gerou padrão direcional mais forte — evita rompimento falso!)
+    if (candidates.length === 0 && isDoji) {
+      return {
+        pattern: 'DOJI_INDECISION',
+        side: 'WAIT',
+        strength: 15,
+        reason: `Doji de Indecisão (corpo ${cBody.toFixed(1)} pts / range ${cRange.toFixed(1)} pts) — equilíbrio comprador/vendedor, evitar rompimento no susto.`
+      };
     }
 
     if (candidates.length === 0) {
@@ -258,15 +383,15 @@ class PatternLearningAI {
       s.expectancyPts = Number((s.netPts / s.trades).toFixed(2));
 
       if (s.trades >= 3) {
-        if (s.winRatePct >= 60 && s.expectancyPts > 0) {
+        if (s.winRatePct >= 58 && s.expectancyPts > 0) {
           s.weightDelta = 15;
           s.paused = false;
         } else if (s.winRatePct >= 50 && s.expectancyPts >= 0) {
           s.weightDelta = 6;
           s.paused = false;
-        } else if (s.winRatePct < 38 && s.expectancyPts < 0) {
+        } else if (s.trades >= 8 && s.winRatePct < 35 && s.expectancyPts < 0) {
           s.weightDelta = -25;
-          s.paused = true; // Auto-pausa padrão comprovadamente perdedor neste ativo/regime
+          s.paused = true; // Auto-pausa apenas padrão comprovadamente tóxico (< 35% WR em >= 8 trades)
         } else {
           s.weightDelta = -10;
           s.paused = false;

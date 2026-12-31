@@ -116,13 +116,20 @@ class EntryTimingAI {
       (candidateSide === 'SELL' && bmScore >= 30)
     ));
 
-    // 0. VETO DE PADRÃO PRICE ACTION CONTRÁRIO FORTE (Engolfo ou Falsa Ruptura contra fluxo fraco;
-    // não veta por simples pavio PIN_BAR quando tendência + fluxo institucional + agressão >= 58%/<=42% confirmam!)
+    // 0. VETO DE PADRÃO PRICE ACTION CONTRÁRIO FORTE (Engolfo, Martelo, Estrela Cadente, Estrela da Manhã/Tarde, Doji Libélula/Lápide, Falsa Ruptura;
+    // não veta por simples pavio PIN_BAR quando tendência + fluxo institucional confirmam!)
     const strongTrendFlow = (
       (candidateSide === 'BUY' && regime === 'TENDENCIA_ALTA' && flowReport && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL') ||
       (candidateSide === 'SELL' && regime === 'TENDENCIA_BAIXA' && flowReport && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL')
     );
-    const isStrongReversalPattern = patternRes && /ENGULFING|FAILED_BREAKOUT_TRAP/.test(String(patternRes.pattern || ''));
+    const isStrongReversalPattern = patternRes && /ENGULFING|FAILED_BREAKOUT_TRAP|HAMMER_BULL|SHOOTING_STAR_BEAR|MORNING_STAR|EVENING_STAR|DOJI_DRAGONFLY|DOJI_GRAVESTONE/.test(String(patternRes.pattern || ''));
+    if (patternRes && patternRes.pattern === 'DOJI_INDECISION' && !strongTrendFlow) {
+      return {
+        action: 'WAIT',
+        timingClass: 'DOJI_INDECISAO_WAIT',
+        reason: `Candle atual é DOJI_INDECISION sem fluxo institucional dominante — aguardar candle de confirmação.`
+      };
+    }
     if (patternRes && patternRes.pattern && patternRes.pattern !== 'NONE' && (isStrongReversalPattern || !strongTrendFlow)) {
       if ((candidateSide === 'SELL' && patternRes.side === 'BUY') || (candidateSide === 'BUY' && patternRes.side === 'SELL')) {
         return {

@@ -1,38 +1,2039 @@
 {
-  "updatedAt": "2026-12-28T22:20:55.395Z",
-  "totalLearnedTrades": 2,
+  "updatedAt": "2026-12-31T01:47:55.422Z",
+  "totalLearnedTrades": 2992,
+  "trainedOnHistorical5M": true,
   "stats": {
-    "WDO::SUPORTE_TOCA_E_VOLTA_BUY::TENDENCIA_ALTA": {
+    "WIN::PIN_BAR_REJECTION_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 13,
+      "wins": 4,
+      "losses": 9,
+      "netPts": -1000,
+      "winRatePct": 30.8,
+      "expectancyPts": -76.92,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::PIN_BAR_REJECTION_BEAR::ALL": {
+      "trades": 115,
+      "wins": 52,
+      "losses": 63,
+      "netPts": -2200,
+      "winRatePct": 45.2,
+      "expectancyPts": -19.13,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HARAMI_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 5,
+      "wins": 1,
+      "losses": 4,
+      "netPts": -600,
+      "winRatePct": 20,
+      "expectancyPts": -120,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HARAMI_BULL::ALL": {
+      "trades": 33,
+      "wins": 18,
+      "losses": 15,
+      "netPts": 600,
+      "winRatePct": 54.5,
+      "expectancyPts": 18.18,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::MORNING_STAR_BULL::TENDENCIA_ALTA": {
+      "trades": 58,
+      "wins": 22,
+      "losses": 36,
+      "netPts": -2800,
+      "winRatePct": 37.9,
+      "expectancyPts": -48.28,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::MORNING_STAR_BULL::ALL": {
+      "trades": 97,
+      "wins": 41,
+      "losses": 56,
+      "netPts": -3000,
+      "winRatePct": 42.3,
+      "expectancyPts": -30.93,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::EVENING_STAR_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 12,
+      "wins": 2,
+      "losses": 10,
+      "netPts": -1600,
+      "winRatePct": 16.7,
+      "expectancyPts": -133.33,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::EVENING_STAR_BEAR::ALL": {
+      "trades": 99,
+      "wins": 38,
+      "losses": 61,
+      "netPts": -4600,
+      "winRatePct": 38.4,
+      "expectancyPts": -46.46,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 9,
+      "wins": 4,
+      "losses": 5,
+      "netPts": -200,
+      "winRatePct": 44.4,
+      "expectancyPts": -22.22,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BULL::ALL": {
+      "trades": 147,
+      "wins": 71,
+      "losses": 76,
+      "netPts": -1000,
+      "winRatePct": 48.3,
+      "expectancyPts": -6.8,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::LOWER_HIGH_PULLBACK::AUSENCIA_OPORTUNIDADE": {
+      "trades": 8,
+      "wins": 2,
+      "losses": 6,
+      "netPts": -800,
+      "winRatePct": 25,
+      "expectancyPts": -100,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::LOWER_HIGH_PULLBACK::ALL": {
+      "trades": 177,
+      "wins": 79,
+      "losses": 98,
+      "netPts": -3800,
+      "winRatePct": 44.6,
+      "expectancyPts": -21.47,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::MORNING_STAR_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 5,
+      "wins": 3,
+      "losses": 2,
+      "netPts": 200,
+      "winRatePct": 60,
+      "expectancyPts": 40,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BEAR::AUSENCIA_OPORTUNIDADE": {
       "trades": 1,
       "wins": 1,
       "losses": 0,
-      "netPts": 5,
+      "netPts": 200,
       "winRatePct": 100,
-      "expectancyPts": 5,
+      "expectancyPts": 200,
       "weightDelta": 0,
       "paused": false
     },
-    "WDO::SUPORTE_TOCA_E_VOLTA_BUY::ALL": {
+    "WIN::FAILED_BREAKOUT_TRAP_BEAR::ALL": {
+      "trades": 173,
+      "wins": 65,
+      "losses": 108,
+      "netPts": -8600,
+      "winRatePct": 37.6,
+      "expectancyPts": -49.71,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::LOWER_HIGH_PULLBACK::REVERSAO": {
+      "trades": 39,
+      "wins": 14,
+      "losses": 25,
+      "netPts": -2200,
+      "winRatePct": 35.9,
+      "expectancyPts": -56.41,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::ENGULFING_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 9,
+      "wins": 4,
+      "losses": 5,
+      "netPts": -200,
+      "winRatePct": 44.4,
+      "expectancyPts": -22.22,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::ENGULFING_BULL::ALL": {
+      "trades": 73,
+      "wins": 33,
+      "losses": 40,
+      "netPts": -1400,
+      "winRatePct": 45.2,
+      "expectancyPts": -19.18,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HARAMI_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 5,
+      "wins": 0,
+      "losses": 5,
+      "netPts": -1000,
+      "winRatePct": 0,
+      "expectancyPts": -200,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HARAMI_BEAR::ALL": {
+      "trades": 34,
+      "wins": 13,
+      "losses": 21,
+      "netPts": -1600,
+      "winRatePct": 38.2,
+      "expectancyPts": -47.06,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::PIN_BAR_REJECTION_BULL::REVERSAO": {
+      "trades": 13,
+      "wins": 3,
+      "losses": 10,
+      "netPts": -1400,
+      "winRatePct": 23.1,
+      "expectancyPts": -107.69,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::PIN_BAR_REJECTION_BULL::ALL": {
+      "trades": 98,
+      "wins": 47,
+      "losses": 51,
+      "netPts": -800,
+      "winRatePct": 48,
+      "expectancyPts": -8.16,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HIGHER_LOW_PULLBACK::TENDENCIA_ALTA": {
+      "trades": 135,
+      "wins": 52,
+      "losses": 83,
+      "netPts": -6200,
+      "winRatePct": 38.5,
+      "expectancyPts": -45.93,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HIGHER_LOW_PULLBACK::ALL": {
+      "trades": 226,
+      "wins": 84,
+      "losses": 142,
+      "netPts": -11600,
+      "winRatePct": 37.2,
+      "expectancyPts": -51.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BEAR::TENDENCIA_ALTA": {
+      "trades": 129,
+      "wins": 52,
+      "losses": 77,
+      "netPts": -5000,
+      "winRatePct": 40.3,
+      "expectancyPts": -38.76,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BEAR::REVERSAO": {
+      "trades": 4,
+      "wins": 1,
+      "losses": 3,
+      "netPts": -400,
+      "winRatePct": 25,
+      "expectancyPts": -100,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BEAR::ALL": {
+      "trades": 15,
+      "wins": 4,
+      "losses": 11,
+      "netPts": -1400,
+      "winRatePct": 26.7,
+      "expectancyPts": -93.33,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::VWAP_RECLAIM_BEAR::REVERSAO": {
+      "trades": 5,
+      "wins": 1,
+      "losses": 4,
+      "netPts": -600,
+      "winRatePct": 20,
+      "expectancyPts": -120,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BEAR::ALL": {
+      "trades": 23,
+      "wins": 5,
+      "losses": 18,
+      "netPts": -2600,
+      "winRatePct": 21.7,
+      "expectancyPts": -113.04,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::EVENING_STAR_BEAR::REVERSAO": {
+      "trades": 16,
+      "wins": 5,
+      "losses": 11,
+      "netPts": -1200,
+      "winRatePct": 31.3,
+      "expectancyPts": -75,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::ENGULFING_BULL::REVERSAO": {
+      "trades": 10,
+      "wins": 4,
+      "losses": 6,
+      "netPts": -400,
+      "winRatePct": 40,
+      "expectancyPts": -40,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::PIN_BAR_REJECTION_BEAR::REVERSAO": {
+      "trades": 13,
+      "wins": 3,
+      "losses": 10,
+      "netPts": -1400,
+      "winRatePct": 23.1,
+      "expectancyPts": -107.69,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::SHOOTING_STAR_BEAR::REVERSAO": {
+      "trades": 6,
+      "wins": 1,
+      "losses": 5,
+      "netPts": -800,
+      "winRatePct": 16.7,
+      "expectancyPts": -133.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::SHOOTING_STAR_BEAR::ALL": {
+      "trades": 24,
+      "wins": 12,
+      "losses": 12,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::SHOOTING_STAR_BEAR::TENDENCIA_ALTA": {
+      "trades": 11,
+      "wins": 6,
+      "losses": 5,
+      "netPts": 200,
+      "winRatePct": 54.5,
+      "expectancyPts": 18.18,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::PIN_BAR_REJECTION_BULL::TENDENCIA_ALTA": {
+      "trades": 51,
+      "wins": 27,
+      "losses": 24,
+      "netPts": 600,
+      "winRatePct": 52.9,
+      "expectancyPts": 11.76,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::PIN_BAR_REJECTION_BEAR::TENDENCIA_ALTA": {
+      "trades": 34,
+      "wins": 16,
+      "losses": 18,
+      "netPts": -400,
+      "winRatePct": 47.1,
+      "expectancyPts": -11.76,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BEAR::TENDENCIA_BAIXA": {
+      "trades": 15,
+      "wins": 3,
+      "losses": 12,
+      "netPts": -1800,
+      "winRatePct": 20,
+      "expectancyPts": -120,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::MARUBOZU_BULL::REVERSAO": {
+      "trades": 4,
+      "wins": 2,
+      "losses": 2,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BULL::ALL": {
+      "trades": 13,
+      "wins": 6,
+      "losses": 7,
+      "netPts": -200,
+      "winRatePct": 46.2,
+      "expectancyPts": -15.38,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HIGHER_LOW_PULLBACK::REVERSAO": {
+      "trades": 49,
+      "wins": 14,
+      "losses": 35,
+      "netPts": -4200,
+      "winRatePct": 28.6,
+      "expectancyPts": -85.71,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::EVENING_STAR_BEAR::TENDENCIA_BAIXA": {
+      "trades": 40,
+      "wins": 17,
+      "losses": 23,
+      "netPts": -1200,
+      "winRatePct": 42.5,
+      "expectancyPts": -30,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HARAMI_BULL::TENDENCIA_BAIXA": {
+      "trades": 9,
+      "wins": 3,
+      "losses": 6,
+      "netPts": -600,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BULL::REVERSAO": {
+      "trades": 22,
+      "wins": 10,
+      "losses": 12,
+      "netPts": -400,
+      "winRatePct": 45.5,
+      "expectancyPts": -18.18,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::LOWER_HIGH_PULLBACK::TENDENCIA_BAIXA": {
+      "trades": 93,
+      "wins": 45,
+      "losses": 48,
+      "netPts": -600,
+      "winRatePct": 48.4,
+      "expectancyPts": -6.45,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BULL::TENDENCIA_BAIXA": {
+      "trades": 84,
+      "wins": 43,
+      "losses": 41,
+      "netPts": 400,
+      "winRatePct": 51.2,
+      "expectancyPts": 4.76,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::MORNING_STAR_BULL::TENDENCIA_BAIXA": {
+      "trades": 19,
+      "wins": 9,
+      "losses": 10,
+      "netPts": -200,
+      "winRatePct": 47.4,
+      "expectancyPts": -10.53,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::PIN_BAR_REJECTION_BEAR::TENDENCIA_BAIXA": {
+      "trades": 55,
+      "wins": 29,
+      "losses": 26,
+      "netPts": 600,
+      "winRatePct": 52.7,
+      "expectancyPts": 10.91,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BEAR::TENDENCIA_BAIXA": {
+      "trades": 5,
+      "wins": 1,
+      "losses": 4,
+      "netPts": -600,
+      "winRatePct": 20,
+      "expectancyPts": -120,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HAMMER_BULL::TENDENCIA_BAIXA": {
+      "trades": 12,
+      "wins": 5,
+      "losses": 7,
+      "netPts": -400,
+      "winRatePct": 41.7,
+      "expectancyPts": -33.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HAMMER_BULL::ALL": {
+      "trades": 22,
+      "wins": 8,
+      "losses": 14,
+      "netPts": -1200,
+      "winRatePct": 36.4,
+      "expectancyPts": -54.55,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HIGHER_LOW_PULLBACK::TENDENCIA_BAIXA": {
+      "trades": 27,
+      "wins": 11,
+      "losses": 16,
+      "netPts": -1000,
+      "winRatePct": 40.7,
+      "expectancyPts": -37.04,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::PIN_BAR_REJECTION_BULL::TENDENCIA_BAIXA": {
+      "trades": 19,
+      "wins": 6,
+      "losses": 13,
+      "netPts": -1400,
+      "winRatePct": 31.6,
+      "expectancyPts": -73.68,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BEAR::TENDENCIA_BAIXA": {
+      "trades": 16,
+      "wins": 3,
+      "losses": 13,
+      "netPts": -2000,
+      "winRatePct": 18.8,
+      "expectancyPts": -125,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::ENGULFING_BULL::TENDENCIA_BAIXA": {
+      "trades": 22,
+      "wins": 6,
+      "losses": 16,
+      "netPts": -2000,
+      "winRatePct": 27.3,
+      "expectancyPts": -90.91,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::ENGULFING_BEAR::TENDENCIA_BAIXA": {
+      "trades": 29,
+      "wins": 18,
+      "losses": 11,
+      "netPts": 1400,
+      "winRatePct": 62.1,
+      "expectancyPts": 48.28,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::ENGULFING_BEAR::ALL": {
+      "trades": 74,
+      "wins": 45,
+      "losses": 29,
+      "netPts": 3200,
+      "winRatePct": 60.8,
+      "expectancyPts": 43.24,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BULL::ALL": {
+      "trades": 27,
+      "wins": 9,
+      "losses": 18,
+      "netPts": -1800,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::HIGHER_LOW_PULLBACK::AUSENCIA_OPORTUNIDADE": {
+      "trades": 15,
+      "wins": 7,
+      "losses": 8,
+      "netPts": -200,
+      "winRatePct": 46.7,
+      "expectancyPts": -13.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::MORNING_STAR_BULL::REVERSAO": {
+      "trades": 15,
+      "wins": 7,
+      "losses": 8,
+      "netPts": -200,
+      "winRatePct": 46.7,
+      "expectancyPts": -13.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::EVENING_STAR_BEAR::TENDENCIA_ALTA": {
+      "trades": 31,
+      "wins": 14,
+      "losses": 17,
+      "netPts": -600,
+      "winRatePct": 45.2,
+      "expectancyPts": -19.35,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BULL::TENDENCIA_ALTA": {
+      "trades": 18,
+      "wins": 4,
+      "losses": 14,
+      "netPts": -2000,
+      "winRatePct": 22.2,
+      "expectancyPts": -111.11,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::HARAMI_BEAR::TENDENCIA_BAIXA": {
+      "trades": 8,
+      "wins": 4,
+      "losses": 4,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::HARAMI_BULL::REVERSAO": {
+      "trades": 5,
+      "wins": 4,
+      "losses": 1,
+      "netPts": 600,
+      "winRatePct": 80,
+      "expectancyPts": 120,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BEAR::REVERSAO": {
+      "trades": 27,
+      "wins": 9,
+      "losses": 18,
+      "netPts": -1800,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WIN::PIN_BAR_REJECTION_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 15,
+      "wins": 11,
+      "losses": 4,
+      "netPts": 1400,
+      "winRatePct": 73.3,
+      "expectancyPts": 93.33,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::HARAMI_BULL::TENDENCIA_ALTA": {
+      "trades": 14,
+      "wins": 10,
+      "losses": 4,
+      "netPts": 1200,
+      "winRatePct": 71.4,
+      "expectancyPts": 85.71,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::BREAKOUT_CONTINUATION_BULL::TENDENCIA_ALTA": {
+      "trades": 12,
+      "wins": 7,
+      "losses": 5,
+      "netPts": 400,
+      "winRatePct": 58.3,
+      "expectancyPts": 33.33,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::BREAKOUT_CONTINUATION_BULL::ALL": {
+      "trades": 12,
+      "wins": 7,
+      "losses": 5,
+      "netPts": 400,
+      "winRatePct": 58.3,
+      "expectancyPts": 33.33,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BEAR::TENDENCIA_ALTA": {
+      "trades": 4,
+      "wins": 2,
+      "losses": 2,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::LOWER_HIGH_PULLBACK::TENDENCIA_ALTA": {
+      "trades": 37,
+      "wins": 18,
+      "losses": 19,
+      "netPts": -200,
+      "winRatePct": 48.6,
+      "expectancyPts": -5.41,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::FAILED_BREAKOUT_TRAP_BULL::TENDENCIA_ALTA": {
+      "trades": 32,
+      "wins": 14,
+      "losses": 18,
+      "netPts": -800,
+      "winRatePct": 43.8,
+      "expectancyPts": -25,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -200,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_GRAVESTONE_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_GRAVESTONE_BEAR::ALL": {
+      "trades": 6,
+      "wins": 3,
+      "losses": 3,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::SHOOTING_STAR_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "netPts": 200,
+      "winRatePct": 66.7,
+      "expectancyPts": 66.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::HARAMI_BEAR::TENDENCIA_ALTA": {
+      "trades": 17,
+      "wins": 6,
+      "losses": 11,
+      "netPts": -1000,
+      "winRatePct": 35.3,
+      "expectancyPts": -58.82,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::ENGULFING_BEAR::TENDENCIA_ALTA": {
+      "trades": 36,
+      "wins": 20,
+      "losses": 16,
+      "netPts": 800,
+      "winRatePct": 55.6,
+      "expectancyPts": 22.22,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WIN::ENGULFING_BULL::TENDENCIA_ALTA": {
+      "trades": 32,
+      "wins": 19,
+      "losses": 13,
+      "netPts": 1200,
+      "winRatePct": 59.4,
+      "expectancyPts": 37.5,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::HAMMER_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 0,
+      "losses": 3,
+      "netPts": -600,
+      "winRatePct": 0,
+      "expectancyPts": -200,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_DRAGONFLY_BULL::TENDENCIA_BAIXA": {
+      "trades": 5,
+      "wins": 2,
+      "losses": 3,
+      "netPts": -200,
+      "winRatePct": 40,
+      "expectancyPts": -40,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::DOJI_DRAGONFLY_BULL::ALL": {
+      "trades": 9,
+      "wins": 3,
+      "losses": 6,
+      "netPts": -600,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::ENGULFING_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 4,
+      "wins": 4,
+      "losses": 0,
+      "netPts": 800,
+      "winRatePct": 100,
+      "expectancyPts": 200,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::VWAP_RECLAIM_BULL::REVERSAO": {
+      "trades": 7,
+      "wins": 4,
+      "losses": 3,
+      "netPts": 200,
+      "winRatePct": 57.1,
+      "expectancyPts": 28.57,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BULL::TENDENCIA_BAIXA": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "netPts": 200,
+      "winRatePct": 66.7,
+      "expectancyPts": 66.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_GRAVESTONE_BEAR::TENDENCIA_BAIXA": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_DRAGONFLY_BULL::TENDENCIA_ALTA": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -200,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -200,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_DRAGONFLY_BULL::REVERSAO": {
+      "trades": 1,
+      "wins": 0,
+      "losses": 1,
+      "netPts": -200,
+      "winRatePct": 0,
+      "expectancyPts": -200,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::HARAMI_BEAR::REVERSAO": {
+      "trades": 4,
+      "wins": 3,
+      "losses": 1,
+      "netPts": 400,
+      "winRatePct": 75,
+      "expectancyPts": 100,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::BREAKOUT_CONTINUATION_BEAR::TENDENCIA_BAIXA": {
+      "trades": 15,
+      "wins": 7,
+      "losses": 8,
+      "netPts": -200,
+      "winRatePct": 46.7,
+      "expectancyPts": -13.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::BREAKOUT_CONTINUATION_BEAR::ALL": {
+      "trades": 15,
+      "wins": 7,
+      "losses": 8,
+      "netPts": -200,
+      "winRatePct": 46.7,
+      "expectancyPts": -13.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::HAMMER_BULL::TENDENCIA_ALTA": {
+      "trades": 6,
+      "wins": 2,
+      "losses": 4,
+      "netPts": -400,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WIN::ENGULFING_BEAR::REVERSAO": {
+      "trades": 5,
+      "wins": 3,
+      "losses": 2,
+      "netPts": 200,
+      "winRatePct": 60,
+      "expectancyPts": 40,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WIN::SHOOTING_STAR_BEAR::TENDENCIA_BAIXA": {
+      "trades": 4,
+      "wins": 3,
+      "losses": 1,
+      "netPts": 400,
+      "winRatePct": 75,
+      "expectancyPts": 100,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 0,
+      "losses": 2,
+      "netPts": -400,
+      "winRatePct": 0,
+      "expectancyPts": -200,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::MARUBOZU_BULL::TENDENCIA_ALTA": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -200,
+      "winRatePct": 33.3,
+      "expectancyPts": -66.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::DOJI_GRAVESTONE_BEAR::TENDENCIA_ALTA": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WIN::HAMMER_BULL::REVERSAO": {
       "trades": 1,
       "wins": 1,
       "losses": 0,
-      "netPts": 5,
+      "netPts": 200,
       "winRatePct": 100,
-      "expectancyPts": 5,
+      "expectancyPts": 200,
       "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BEAR::REVERSAO": {
+      "trades": 6,
+      "wins": 1,
+      "losses": 5,
+      "netPts": -20,
+      "winRatePct": 16.7,
+      "expectancyPts": -3.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BEAR::ALL": {
+      "trades": 51,
+      "wins": 7,
+      "losses": 44,
+      "netPts": -185,
+      "winRatePct": 13.7,
+      "expectancyPts": -3.63,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::LOWER_HIGH_PULLBACK::REVERSAO": {
+      "trades": 45,
+      "wins": 19,
+      "losses": 26,
+      "netPts": -35,
+      "winRatePct": 42.2,
+      "expectancyPts": -0.78,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::LOWER_HIGH_PULLBACK::ALL": {
+      "trades": 151,
+      "wins": 54,
+      "losses": 97,
+      "netPts": -215,
+      "winRatePct": 35.8,
+      "expectancyPts": -1.42,
+      "weightDelta": -10,
       "paused": false
     },
     "WDO::HIGHER_LOW_PULLBACK::TENDENCIA_ALTA": {
-      "trades": 1,
-      "wins": 1,
-      "losses": 0,
+      "trades": 119,
+      "wins": 56,
+      "losses": 63,
+      "netPts": -35,
+      "winRatePct": 47.1,
+      "expectancyPts": -0.29,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::HIGHER_LOW_PULLBACK::ALL": {
+      "trades": 195,
+      "wins": 96,
+      "losses": 99,
+      "netPts": -15,
+      "winRatePct": 49.2,
+      "expectancyPts": -0.08,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::BREAKOUT_CONTINUATION_BULL::TENDENCIA_ALTA": {
+      "trades": 24,
+      "wins": 13,
+      "losses": 11,
+      "netPts": 10,
+      "winRatePct": 54.2,
+      "expectancyPts": 0.42,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::BREAKOUT_CONTINUATION_BULL::ALL": {
+      "trades": 25,
+      "wins": 14,
+      "losses": 11,
+      "netPts": 15,
+      "winRatePct": 56,
+      "expectancyPts": 0.6,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::MORNING_STAR_BULL::TENDENCIA_ALTA": {
+      "trades": 46,
+      "wins": 14,
+      "losses": 32,
+      "netPts": -90,
+      "winRatePct": 30.4,
+      "expectancyPts": -1.96,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::MORNING_STAR_BULL::ALL": {
+      "trades": 88,
+      "wins": 27,
+      "losses": 61,
+      "netPts": -170,
+      "winRatePct": 30.7,
+      "expectancyPts": -1.93,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::PIN_BAR_REJECTION_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 12,
+      "wins": 4,
+      "losses": 8,
+      "netPts": -20,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::PIN_BAR_REJECTION_BEAR::ALL": {
+      "trades": 104,
+      "wins": 30,
+      "losses": 74,
+      "netPts": -220,
+      "winRatePct": 28.8,
+      "expectancyPts": -2.12,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::VWAP_RECLAIM_BULL::TENDENCIA_ALTA": {
+      "trades": 13,
+      "wins": 4,
+      "losses": 9,
+      "netPts": -25,
+      "winRatePct": 30.8,
+      "expectancyPts": -1.92,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::VWAP_RECLAIM_BULL::ALL": {
+      "trades": 20,
+      "wins": 7,
+      "losses": 13,
+      "netPts": -30,
+      "winRatePct": 35,
+      "expectancyPts": -1.5,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BULL::TENDENCIA_ALTA": {
+      "trades": 34,
+      "wins": 5,
+      "losses": 29,
+      "netPts": -120,
+      "winRatePct": 14.7,
+      "expectancyPts": -3.53,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::MARUBOZU_BULL::ALL": {
+      "trades": 64,
+      "wins": 10,
+      "losses": 54,
+      "netPts": -220,
+      "winRatePct": 15.6,
+      "expectancyPts": -3.44,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::BREAKOUT_CONTINUATION_BEAR::REVERSAO": {
+      "trades": 2,
+      "wins": 0,
+      "losses": 2,
+      "netPts": -10,
+      "winRatePct": 0,
+      "expectancyPts": -5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::BREAKOUT_CONTINUATION_BEAR::ALL": {
+      "trades": 8,
+      "wins": 4,
+      "losses": 4,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::LOWER_HIGH_PULLBACK::TENDENCIA_BAIXA": {
+      "trades": 75,
+      "wins": 22,
+      "losses": 53,
+      "netPts": -155,
+      "winRatePct": 29.3,
+      "expectancyPts": -2.07,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::MARUBOZU_BULL::TENDENCIA_BAIXA": {
+      "trades": 5,
+      "wins": 4,
+      "losses": 1,
+      "netPts": 15,
+      "winRatePct": 80,
+      "expectancyPts": 3,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::HIGHER_LOW_PULLBACK::AUSENCIA_OPORTUNIDADE": {
+      "trades": 11,
+      "wins": 8,
+      "losses": 3,
+      "netPts": 25,
+      "winRatePct": 72.7,
+      "expectancyPts": 2.27,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::HIGHER_LOW_PULLBACK::REVERSAO": {
+      "trades": 41,
+      "wins": 18,
+      "losses": 23,
+      "netPts": -25,
+      "winRatePct": 43.9,
+      "expectancyPts": -0.61,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::ENGULFING_BEAR::TENDENCIA_BAIXA": {
+      "trades": 18,
+      "wins": 5,
+      "losses": 13,
+      "netPts": -40,
+      "winRatePct": 27.8,
+      "expectancyPts": -2.22,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::ENGULFING_BEAR::ALL": {
+      "trades": 52,
+      "wins": 22,
+      "losses": 30,
+      "netPts": -40,
+      "winRatePct": 42.3,
+      "expectancyPts": -0.77,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BEAR::TENDENCIA_BAIXA": {
+      "trades": 25,
+      "wins": 5,
+      "losses": 20,
+      "netPts": -75,
+      "winRatePct": 20,
+      "expectancyPts": -3,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BEAR::ALL": {
+      "trades": 117,
+      "wins": 51,
+      "losses": 66,
+      "netPts": -75,
+      "winRatePct": 43.6,
+      "expectancyPts": -0.64,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BEAR::TENDENCIA_BAIXA": {
+      "trades": 38,
+      "wins": 3,
+      "losses": 35,
+      "netPts": -160,
+      "winRatePct": 7.9,
+      "expectancyPts": -4.21,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::PIN_BAR_REJECTION_BULL::TENDENCIA_BAIXA": {
+      "trades": 15,
+      "wins": 12,
+      "losses": 3,
+      "netPts": 45,
+      "winRatePct": 80,
+      "expectancyPts": 3,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::PIN_BAR_REJECTION_BULL::ALL": {
+      "trades": 123,
+      "wins": 56,
+      "losses": 67,
+      "netPts": -55,
+      "winRatePct": 45.5,
+      "expectancyPts": -0.45,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::BREAKOUT_CONTINUATION_BEAR::TENDENCIA_BAIXA": {
+      "trades": 6,
+      "wins": 4,
+      "losses": 2,
+      "netPts": 10,
+      "winRatePct": 66.7,
+      "expectancyPts": 1.67,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::HARAMI_BULL::TENDENCIA_BAIXA": {
+      "trades": 7,
+      "wins": 4,
+      "losses": 3,
       "netPts": 5,
+      "winRatePct": 57.1,
+      "expectancyPts": 0.71,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::HARAMI_BULL::ALL": {
+      "trades": 25,
+      "wins": 9,
+      "losses": 16,
+      "netPts": -35,
+      "winRatePct": 36,
+      "expectancyPts": -1.4,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BULL::TENDENCIA_BAIXA": {
+      "trades": 44,
+      "wins": 22,
+      "losses": 22,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BULL::ALL": {
+      "trades": 122,
+      "wins": 44,
+      "losses": 78,
+      "netPts": -170,
+      "winRatePct": 36.1,
+      "expectancyPts": -1.39,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::SHOOTING_STAR_BEAR::TENDENCIA_BAIXA": {
+      "trades": 2,
+      "wins": 2,
+      "losses": 0,
+      "netPts": 10,
       "winRatePct": 100,
       "expectancyPts": 5,
       "weightDelta": 0,
       "paused": false
     },
-    "WDO::HIGHER_LOW_PULLBACK::ALL": {
+    "WDO::SHOOTING_STAR_BEAR::ALL": {
+      "trades": 22,
+      "wins": 10,
+      "losses": 12,
+      "netPts": -10,
+      "winRatePct": 45.5,
+      "expectancyPts": -0.45,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::EVENING_STAR_BEAR::TENDENCIA_BAIXA": {
+      "trades": 37,
+      "wins": 8,
+      "losses": 29,
+      "netPts": -105,
+      "winRatePct": 21.6,
+      "expectancyPts": -2.84,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::EVENING_STAR_BEAR::ALL": {
+      "trades": 83,
+      "wins": 31,
+      "losses": 52,
+      "netPts": -105,
+      "winRatePct": 37.3,
+      "expectancyPts": -1.27,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::ENGULFING_BULL::TENDENCIA_BAIXA": {
+      "trades": 12,
+      "wins": 8,
+      "losses": 4,
+      "netPts": 20,
+      "winRatePct": 66.7,
+      "expectancyPts": 1.67,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::ENGULFING_BULL::ALL": {
+      "trades": 49,
+      "wins": 23,
+      "losses": 26,
+      "netPts": -15,
+      "winRatePct": 46.9,
+      "expectancyPts": -0.31,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::HIGHER_LOW_PULLBACK::TENDENCIA_BAIXA": {
+      "trades": 24,
+      "wins": 14,
+      "losses": 10,
+      "netPts": 20,
+      "winRatePct": 58.3,
+      "expectancyPts": 0.83,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::EVENING_STAR_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 7,
+      "wins": 4,
+      "losses": 3,
+      "netPts": 5,
+      "winRatePct": 57.1,
+      "expectancyPts": 0.71,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::HAMMER_BULL::REVERSAO": {
+      "trades": 5,
+      "wins": 0,
+      "losses": 5,
+      "netPts": -25,
+      "winRatePct": 0,
+      "expectancyPts": -5,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::HAMMER_BULL::ALL": {
+      "trades": 33,
+      "wins": 11,
+      "losses": 22,
+      "netPts": -55,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::ENGULFING_BEAR::REVERSAO": {
+      "trades": 10,
+      "wins": 5,
+      "losses": 5,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::PIN_BAR_REJECTION_BEAR::TENDENCIA_BAIXA": {
+      "trades": 41,
+      "wins": 5,
+      "losses": 36,
+      "netPts": -155,
+      "winRatePct": 12.2,
+      "expectancyPts": -3.78,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::MORNING_STAR_BULL::TENDENCIA_BAIXA": {
+      "trades": 13,
+      "wins": 8,
+      "losses": 5,
+      "netPts": 15,
+      "winRatePct": 61.5,
+      "expectancyPts": 1.15,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::DOJI_GRAVESTONE_BEAR::TENDENCIA_ALTA": {
+      "trades": 6,
+      "wins": 3,
+      "losses": 3,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::DOJI_GRAVESTONE_BEAR::ALL": {
+      "trades": 36,
+      "wins": 7,
+      "losses": 29,
+      "netPts": -110,
+      "winRatePct": 19.4,
+      "expectancyPts": -3.06,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BEAR::TENDENCIA_ALTA": {
+      "trades": 71,
+      "wins": 34,
+      "losses": 37,
+      "netPts": -15,
+      "winRatePct": 47.9,
+      "expectancyPts": -0.21,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::EVENING_STAR_BEAR::TENDENCIA_ALTA": {
+      "trades": 25,
+      "wins": 11,
+      "losses": 14,
+      "netPts": -15,
+      "winRatePct": 44,
+      "expectancyPts": -0.6,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::HARAMI_BULL::TENDENCIA_ALTA": {
+      "trades": 12,
+      "wins": 2,
+      "losses": 10,
+      "netPts": -40,
+      "winRatePct": 16.7,
+      "expectancyPts": -3.33,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::LOWER_HIGH_PULLBACK::TENDENCIA_ALTA": {
+      "trades": 23,
+      "wins": 10,
+      "losses": 13,
+      "netPts": -15,
+      "winRatePct": 43.5,
+      "expectancyPts": -0.65,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::HAMMER_BULL::TENDENCIA_ALTA": {
+      "trades": 15,
+      "wins": 7,
+      "losses": 8,
+      "netPts": -5,
+      "winRatePct": 46.7,
+      "expectancyPts": -0.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::SHOOTING_STAR_BEAR::TENDENCIA_ALTA": {
+      "trades": 16,
+      "wins": 5,
+      "losses": 11,
+      "netPts": -30,
+      "winRatePct": 31.3,
+      "expectancyPts": -1.88,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::ENGULFING_BEAR::TENDENCIA_ALTA": {
+      "trades": 21,
+      "wins": 10,
+      "losses": 11,
+      "netPts": -5,
+      "winRatePct": 47.6,
+      "expectancyPts": -0.24,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::PIN_BAR_REJECTION_BULL::TENDENCIA_ALTA": {
+      "trades": 74,
+      "wins": 31,
+      "losses": 43,
+      "netPts": -60,
+      "winRatePct": 41.9,
+      "expectancyPts": -0.81,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 6,
+      "wins": 3,
+      "losses": 3,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::HARAMI_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "netPts": 5,
+      "winRatePct": 66.7,
+      "expectancyPts": 1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::HARAMI_BEAR::TENDENCIA_BAIXA": {
+      "trades": 3,
+      "wins": 3,
+      "losses": 0,
+      "netPts": 15,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::HARAMI_BEAR::ALL": {
+      "trades": 28,
+      "wins": 20,
+      "losses": 8,
+      "netPts": 60,
+      "winRatePct": 71.4,
+      "expectancyPts": 2.14,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BEAR::REVERSAO": {
+      "trades": 15,
+      "wins": 9,
+      "losses": 6,
+      "netPts": 15,
+      "winRatePct": 60,
+      "expectancyPts": 1,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::PIN_BAR_REJECTION_BULL::REVERSAO": {
+      "trades": 25,
+      "wins": 8,
+      "losses": 17,
+      "netPts": -45,
+      "winRatePct": 32,
+      "expectancyPts": -1.8,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::HARAMI_BEAR::TENDENCIA_ALTA": {
+      "trades": 20,
+      "wins": 14,
+      "losses": 6,
+      "netPts": 40,
+      "winRatePct": 70,
+      "expectancyPts": 2,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::ENGULFING_BULL::TENDENCIA_ALTA": {
+      "trades": 23,
+      "wins": 12,
+      "losses": 11,
+      "netPts": 5,
+      "winRatePct": 52.2,
+      "expectancyPts": 0.22,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BEAR::TENDENCIA_ALTA": {
+      "trades": 5,
+      "wins": 2,
+      "losses": 3,
+      "netPts": -5,
+      "winRatePct": 40,
+      "expectancyPts": -1,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::DOJI_DRAGONFLY_BULL::TENDENCIA_ALTA": {
+      "trades": 27,
+      "wins": 2,
+      "losses": 25,
+      "netPts": -115,
+      "winRatePct": 7.4,
+      "expectancyPts": -4.26,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::DOJI_DRAGONFLY_BULL::ALL": {
+      "trades": 66,
+      "wins": 6,
+      "losses": 60,
+      "netPts": -270,
+      "winRatePct": 9.1,
+      "expectancyPts": -4.09,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::PIN_BAR_REJECTION_BEAR::TENDENCIA_ALTA": {
+      "trades": 41,
+      "wins": 15,
+      "losses": 26,
+      "netPts": -55,
+      "winRatePct": 36.6,
+      "expectancyPts": -1.34,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::DOJI_GRAVESTONE_BEAR::TENDENCIA_BAIXA": {
+      "trades": 21,
+      "wins": 1,
+      "losses": 20,
+      "netPts": -95,
+      "winRatePct": 4.8,
+      "expectancyPts": -4.52,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::ENGULFING_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::VWAP_RECLAIM_BEAR::TENDENCIA_BAIXA": {
+      "trades": 9,
+      "wins": 3,
+      "losses": 6,
+      "netPts": -15,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::VWAP_RECLAIM_BEAR::ALL": {
+      "trades": 18,
+      "wins": 7,
+      "losses": 11,
+      "netPts": -20,
+      "winRatePct": 38.9,
+      "expectancyPts": -1.11,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::VWAP_RECLAIM_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 2,
+      "losses": 0,
+      "netPts": 10,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::LOWER_HIGH_PULLBACK::AUSENCIA_OPORTUNIDADE": {
+      "trades": 8,
+      "wins": 3,
+      "losses": 5,
+      "netPts": -10,
+      "winRatePct": 37.5,
+      "expectancyPts": -1.25,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::MORNING_STAR_BULL::REVERSAO": {
+      "trades": 26,
+      "wins": 4,
+      "losses": 22,
+      "netPts": -90,
+      "winRatePct": 15.4,
+      "expectancyPts": -3.46,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::EVENING_STAR_BEAR::REVERSAO": {
+      "trades": 14,
+      "wins": 8,
+      "losses": 6,
+      "netPts": 10,
+      "winRatePct": 57.1,
+      "expectancyPts": 0.71,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::ENGULFING_BULL::REVERSAO": {
+      "trades": 12,
+      "wins": 2,
+      "losses": 10,
+      "netPts": -40,
+      "winRatePct": 16.7,
+      "expectancyPts": -3.33,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::DOJI_DRAGONFLY_BULL::REVERSAO": {
+      "trades": 29,
+      "wins": 1,
+      "losses": 28,
+      "netPts": -135,
+      "winRatePct": 3.4,
+      "expectancyPts": -4.66,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 9,
+      "wins": 2,
+      "losses": 7,
+      "netPts": -25,
+      "winRatePct": 22.2,
+      "expectancyPts": -2.78,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::ENGULFING_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "netPts": 5,
+      "winRatePct": 66.7,
+      "expectancyPts": 1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::DOJI_DRAGONFLY_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 5,
+      "wins": 1,
+      "losses": 4,
+      "netPts": -15,
+      "winRatePct": 20,
+      "expectancyPts": -3,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::DOJI_DRAGONFLY_BULL::TENDENCIA_BAIXA": {
+      "trades": 5,
+      "wins": 2,
+      "losses": 3,
+      "netPts": -5,
+      "winRatePct": 40,
+      "expectancyPts": -1,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::VWAP_RECLAIM_BULL::REVERSAO": {
+      "trades": 5,
+      "wins": 1,
+      "losses": 4,
+      "netPts": -15,
+      "winRatePct": 20,
+      "expectancyPts": -3,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BULL::TENDENCIA_ALTA": {
+      "trades": 36,
+      "wins": 12,
+      "losses": 24,
+      "netPts": -60,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::FAILED_BREAKOUT_TRAP_BULL::REVERSAO": {
+      "trades": 33,
+      "wins": 8,
+      "losses": 25,
+      "netPts": -85,
+      "winRatePct": 24.2,
+      "expectancyPts": -2.58,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::PIN_BAR_REJECTION_BEAR::REVERSAO": {
+      "trades": 10,
+      "wins": 6,
+      "losses": 4,
+      "netPts": 10,
+      "winRatePct": 60,
+      "expectancyPts": 1,
+      "weightDelta": 15,
+      "paused": false
+    },
+    "WDO::HAMMER_BULL::TENDENCIA_BAIXA": {
+      "trades": 8,
+      "wins": 2,
+      "losses": 6,
+      "netPts": -20,
+      "winRatePct": 25,
+      "expectancyPts": -2.5,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::DOJI_GRAVESTONE_BEAR::REVERSAO": {
+      "trades": 6,
+      "wins": 1,
+      "losses": 5,
+      "netPts": -20,
+      "winRatePct": 16.7,
+      "expectancyPts": -3.33,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BULL::REVERSAO": {
+      "trades": 22,
+      "wins": 0,
+      "losses": 22,
+      "netPts": -110,
+      "winRatePct": 0,
+      "expectancyPts": -5,
+      "weightDelta": -25,
+      "paused": true
+    },
+    "WDO::HAMMER_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 5,
+      "wins": 2,
+      "losses": 3,
+      "netPts": -5,
+      "winRatePct": 40,
+      "expectancyPts": -1,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::HARAMI_BEAR::REVERSAO": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -5,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::VWAP_RECLAIM_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 5,
+      "wins": 2,
+      "losses": 3,
+      "netPts": -5,
+      "winRatePct": 40,
+      "expectancyPts": -1,
+      "weightDelta": -10,
+      "paused": false
+    },
+    "WDO::SHOOTING_STAR_BEAR::REVERSAO": {
+      "trades": 2,
+      "wins": 2,
+      "losses": 0,
+      "netPts": 10,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::HARAMI_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 2,
+      "losses": 0,
+      "netPts": 10,
+      "winRatePct": 100,
+      "expectancyPts": 5,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -5,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::PIN_BAR_REJECTION_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 9,
+      "wins": 5,
+      "losses": 4,
+      "netPts": 5,
+      "winRatePct": 55.6,
+      "expectancyPts": 0.56,
+      "weightDelta": 6,
+      "paused": false
+    },
+    "WDO::MORNING_STAR_BULL::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -5,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::VWAP_RECLAIM_BEAR::REVERSAO": {
+      "trades": 4,
+      "wins": 2,
+      "losses": 2,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::HARAMI_BULL::REVERSAO": {
+      "trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "netPts": -5,
+      "winRatePct": 33.3,
+      "expectancyPts": -1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::MARUBOZU_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::DOJI_GRAVESTONE_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "netPts": 5,
+      "winRatePct": 66.7,
+      "expectancyPts": 1.67,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::SHOOTING_STAR_BEAR::AUSENCIA_OPORTUNIDADE": {
+      "trades": 2,
+      "wins": 1,
+      "losses": 1,
+      "netPts": 0,
+      "winRatePct": 50,
+      "expectancyPts": 0,
+      "weightDelta": 0,
+      "paused": false
+    },
+    "WDO::BREAKOUT_CONTINUATION_BULL::REVERSAO": {
       "trades": 1,
       "wins": 1,
       "losses": 0,
@@ -43,22 +2044,5 @@
       "paused": false
     }
   },
-  "recentPatterns": [
-    {
-      "at": "2026-12-28T22:20:55.395Z",
-      "ativo": "WDO",
-      "pattern": "HIGHER_LOW_PULLBACK",
-      "regime": "TENDENCIA_ALTA",
-      "pnlPoints": 5,
-      "outcome": "WIN"
-    },
-    {
-      "at": "2026-12-28T22:20:55.395Z",
-      "ativo": "WDO",
-      "pattern": "SUPORTE_TOCA_E_VOLTA_BUY",
-      "regime": "TENDENCIA_ALTA",
-      "pnlPoints": 5,
-      "outcome": "WIN"
-    }
-  ]
+  "recentPatterns": []
 }
