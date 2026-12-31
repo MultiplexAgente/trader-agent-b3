@@ -281,8 +281,8 @@ class OptimalEntryPointFinder {
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
         const maxChaseFromTrigger = isWdo ? 2.5 : 85;
-        const chasedPastArmed = p.armedPrice > 0 && currentPrice > (p.armedPrice + (isWdo ? 0.5 : 15));
-        if (currentPrice > (p.triggerPrice + maxChaseFromTrigger) && (chasedPastArmed || currentPrice > (p.triggerPrice + (isWdo ? 3.5 : 110)))) {
+        const maxBounceFromExtreme = isWdo ? 3.0 : 95;
+        if (currentPrice >= (p.triggerPrice + maxChaseFromTrigger) || (currentPrice - p.extremeInZone) >= maxBounceFromExtreme) {
           delete this.pendingByAsset[ativo];
           return {
             status: 'INVALIDATED',
@@ -327,8 +327,8 @@ class OptimalEntryPointFinder {
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
         const maxChaseFromTrigger = isWdo ? 2.5 : 85;
-        const chasedPastArmed = p.armedPrice > 0 && currentPrice < (p.armedPrice - (isWdo ? 0.5 : 15));
-        if (currentPrice < (p.triggerPrice - maxChaseFromTrigger) && (chasedPastArmed || currentPrice < (p.triggerPrice - (isWdo ? 3.5 : 110)))) {
+        const maxBounceFromExtreme = isWdo ? 3.0 : 95;
+        if (currentPrice <= (p.triggerPrice - maxChaseFromTrigger) || (p.extremeInZone - currentPrice) >= maxBounceFromExtreme) {
           delete this.pendingByAsset[ativo];
           return {
             status: 'INVALIDATED',
