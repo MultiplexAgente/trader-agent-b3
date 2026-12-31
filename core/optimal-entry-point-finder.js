@@ -267,15 +267,16 @@ class OptimalEntryPointFinder {
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
-        // OU se o IFR Estocástico estiver zerado em queda vertical (<= 0.15) abaixo da EMA9!
+        // OU se o preço já tiver perdido a EMA9 com folga OR se o IFR Estocástico estiver zerado em queda vertical!
         const bearishImpulseCrash = stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
-        if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5 || bearishImpulseCrash) {
+        const lostEma9OnTrigger = ema9 > 0 && currentPrice < (ema9 - (isWdo ? 1.5 : 50));
+        if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5 || bearishImpulseCrash || lostEma9OnTrigger) {
           return {
             status: 'WAITING',
             pending: p,
             distRemaining: 0,
             remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
-            reason: `Virada BUY em ${currentPrice} segurada: ${bearishImpulseCrash ? `vela de queda vertical (StochRSI=${stochRsi} abaixo EMA9 ${ema9})` : `fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`} — aguardando compradores assumirem!`
+            reason: `Virada BUY em ${currentPrice} segurada: ${lostEma9OnTrigger ? `preço abaixo da EMA9 (${ema9})` : (bearishImpulseCrash ? `vela de queda vertical (StochRSI=${stochRsi} abaixo EMA9 ${ema9})` : `fluxo ainda vendedor (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`)} — aguardando compradores assumirem!`
           };
         }
         const triggered = { ...p };
@@ -299,15 +300,16 @@ class OptimalEntryPointFinder {
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
-        // OU se o IFR Estocástico estiver estourando para cima (>= 0.85) rompendo a EMA9 (vela explosiva de alta)!
+        // OU se o preço já tiver rompido acima da EMA9 (reversão compradora ativa) OR vela explosiva de alta!
         const bullishImpulseRally = stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
-        if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5 || bullishImpulseRally) {
+        const brokeAboveEma9OnTrigger = ema9 > 0 && currentPrice > (ema9 + (isWdo ? 1.5 : 50));
+        if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5 || bullishImpulseRally || brokeAboveEma9OnTrigger) {
           return {
             status: 'WAITING',
             pending: p,
             distRemaining: 0,
             remSec: Math.max(0, Math.ceil((p.expiresAt - nowMs) / 1000)),
-            reason: `Virada SELL em ${currentPrice} segurada: ${bullishImpulseRally ? `vela explosiva de alta (StochRSI=${stochRsi} na/acima EMA9 ${ema9})` : `fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`} — aguardando vendedores assumirem!`
+            reason: `Virada SELL em ${currentPrice} segurada: ${brokeAboveEma9OnTrigger ? `preço rompeu acima da EMA9 (${ema9})` : (bullishImpulseRally ? `vela explosiva de alta (StochRSI=${stochRsi} na/acima EMA9 ${ema9})` : `fluxo ainda comprador (PM=${pmAggr}% | DOM=${domImb}% | Bookmap=${bmScore})`)} — aguardando vendedores assumirem!`
           };
         }
         const triggered = { ...p };
