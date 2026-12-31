@@ -132,7 +132,7 @@ class OptimalEntryPointFinder {
     };
   }
 
-  armSniper({ ativo, side, optimalPlan, signalPayload, ttlMs = 240000, nowMs = Date.now() }) {
+  armSniper({ ativo, side, optimalPlan, signalPayload, ttlMs = 360000, nowMs = Date.now() }) {
     this.pendingByAsset[ativo] = {
       ativo,
       side,

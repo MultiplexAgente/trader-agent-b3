@@ -241,10 +241,11 @@ class EntryTimingAI {
     // 5. Confirmação de Price Action do candle (nunca comprar candle de queda nem vender candle de alta)
     if (flowReport && flowReport.candlePriceAction) {
       const { priceChangePts = 0, upperWickPts = 0, lowerWickPts = 0 } = flowReport.candlePriceAction;
-      if (candidateSide === 'BUY' && priceChangePts < -0.5 && lowerWickPts <= Math.abs(priceChangePts)) {
+      const minOppBody = isWdo ? 1.5 : 45;
+      if (candidateSide === 'BUY' && priceChangePts < -minOppBody && lowerWickPts <= Math.abs(priceChangePts)) {
         return { action: 'WAIT', timingClass: 'CANDLE_CONTRA_DIRECAO', reason: `Candle vendedor (${priceChangePts} pts) sem rejeição inferior — compra bloqueada.` };
       }
-      if (candidateSide === 'SELL' && priceChangePts > 0.5 && upperWickPts <= Math.abs(priceChangePts)) {
+      if (candidateSide === 'SELL' && priceChangePts > minOppBody && upperWickPts <= Math.abs(priceChangePts)) {
         return { action: 'WAIT', timingClass: 'CANDLE_CONTRA_DIRECAO', reason: `Candle comprador (+${priceChangePts} pts) sem rejeição superior — venda bloqueada.` };
       }
     }
