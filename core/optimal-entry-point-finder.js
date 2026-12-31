@@ -280,6 +280,14 @@ class OptimalEntryPointFinder {
         };
       }
       if ((currentPrice - p.extremeInZone) >= turnConfirmPts) {
+        const maxChaseFromTrigger = isWdo ? 2.0 : 50;
+        if (currentPrice > (p.triggerPrice + maxChaseFromTrigger)) {
+          delete this.pendingByAsset[ativo];
+          return {
+            status: 'INVALIDATED',
+            reason: `Sniper BUY cancelado: preço disparou para ${currentPrice} (+${(currentPrice - p.triggerPrice).toFixed(1)} pts acima do ponto ótimo ${p.triggerPrice}) — proibido perseguir movimento!`
+          };
+        }
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
         // OU se o preço já tiver perdido a EMA9 com folga OR se o IFR Estocástico estiver zerado em queda vertical!
         const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Fechamento_Ant', 'Abertura_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
@@ -317,6 +325,14 @@ class OptimalEntryPointFinder {
         };
       }
       if ((p.extremeInZone - currentPrice) >= turnConfirmPts) {
+        const maxChaseFromTrigger = isWdo ? 2.0 : 50;
+        if (currentPrice < (p.triggerPrice - maxChaseFromTrigger)) {
+          delete this.pendingByAsset[ativo];
+          return {
+            status: 'INVALIDATED',
+            reason: `Sniper SELL cancelado: preço despencou para ${currentPrice} (-${(p.triggerPrice - currentPrice).toFixed(1)} pts abaixo do ponto ótimo ${p.triggerPrice}) — proibido vender no fundo!`
+          };
+        }
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
         // OU se o preço já tiver rompido acima da EMA9 (reversão compradora ativa) OR vela explosiva de alta!
         const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Fechamento_Ant', 'Abertura_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
