@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-31T07:32:00-04:00",
+  "baseCommit": "c24a9ad",
+  "backupDir": "data/backups/pre-opt-20261231-071932",
+  "gitCommitted": false,
+  "simulationOnly": true,
+  "modifiedFiles": [
+    "core/engine.js",
+    "core/ml-inference-bridge.js",
+    "core/multi-agent-decision-orchestrator.js",
+    "core/risk-manager.js",
+    "scripts/test-optimization-suite.js"
+  ],
+  "scenarioTests": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0
+  },
+  "comparativeBacktest": {
+    "asset": "WIN",
+    "timeframe": "5M",
+    "bars": 4248,
+    "windowBrt": "09:00-13:00",
+    "slippagePts": 5,
+    "feeBrl": 0.5,
+    "before": {
+      "n": 1409,
+      "winRatePct": 43.9,
+      "profitFactor": 0.76,
+      "netBrl": -7624.5,
+      "expectancyBrl": -5.41,
+      "maxDrawdownBrl": 8194.5,
+      "avgMaePts": 252.6,
+      "avgMfePts": 275.4,
+      "buyWrPct": 43.1,
+      "buyNetBrl": -4143.5,
+      "sellWrPct": 44.6,
+      "sellNetBrl": -3481.0
+    },
+    "after": {
+      "n": 48,
+      "winRatePct": 50.0,
+      "profitFactor": 0.98,
+      "netBrl": -24.0,
+      "expectancyBrl": -0.5,
+      "maxDrawdownBrl": 213.5,
+      "avgMaePts": 206.0,
+      "avgMfePts": 202.9,
+      "buyWrPct": 46.9,
+      "buyNetBrl": -96.0,
+      "sellWrPct": 56.3,
+      "sellNetBrl": 72.0
+    }
+  },
+  "rollbackCommand": "git checkout -- core/engine.js core/ml-inference-bridge.js core/multi-agent-decision-orchestrator.js core/risk-manager.js"
+}

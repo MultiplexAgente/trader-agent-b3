@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-31T07:50:00-04:00",
+  "baseCommit": "c24a9ad",
+  "environment": "SIMULATION",
+  "committedOrPushed": false,
+  "serverRestarted": false,
+  "classifications": {
+    "etapa1_diff_and_integrity": "APROVADO",
+    "etapa2_technical_validation": "APROVADO",
+    "etapa3_strategy_preservation": "APROVADO",
+    "etapa4_operational_config": "APROVADO",
+    "etapa5_profitability_5m_pure": "REPROVADO",
+    "etapa5_sniper_vs_direct": "INCONCLUSIVO"
+  },
+  "integrityChecks": {
+    "sqliteIntegrityCheck": "ok",
+    "backupsPresent": [
+      "data/backups/pre-opt-20261231-071932",
+      "data/backups/pre-fix-20261231-073812"
+    ],
+    "mlArtifactsIntact": 14,
+    "scenarioTestsPassed": 9,
+    "scenarioTestsTotal": 9,
+    "mlParityMaxDiff": 3.358400946229523e-7
+  },
+  "validationMetricsWithCI95": {
+    "WIN_5M_LEAKAGE_FREE": { "n": 50, "wr": 40.0, "ci95": [27.6, 53.8], "pf": 0.65, "netBrl": -425.0, "oosN": 6, "oosCi95": [9.7, 70.0], "oosPf": 0.49 },
+    "WDO_5M_LEAKAGE_FREE": { "n": 60, "wr": 48.3, "ci95": [36.2, 60.7], "pf": 0.88, "netBrl": -190.0, "oosN": 7, "oosCi95": [8.2, 64.1], "oosPf": 0.38 },
+    "SQLITE_PRE_FIX": { "n": 41, "wr": 43.9, "ci95": [29.9, 59.0], "pf": 0.74, "netBrl": -171.4 }
+  },
+  "technicallySound": true,
+  "readyForContinuousSimulation": true,
+  "profitabilityProven": false
+}

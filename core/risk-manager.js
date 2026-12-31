@@ -29,6 +29,10 @@
  */
 
 const EventEmitter = require('events');
+const fs = require('fs');
+const path = require('path');
+
+const DAILY_STATE_PATH = path.join(__dirname, '..', 'data', 'daily-session-state.json');
 
 class RiskManager extends EventEmitter {
   constructor() {
@@ -45,6 +49,7 @@ class RiskManager extends EventEmitter {
     this.lossCount = 0;
     this.minDailyTradesTarget = 3;
     this.maxDailyTrades = 5;
+    this.hourlyTradesByAsset = {};
 
     // Trava de Execução: Exatamente 1 posição aberta por vez
     this.currentPosition = null;
@@ -68,6 +73,89 @@ class RiskManager extends EventEmitter {
     };
 
     this.tradesHistory = [];
+    this.executedOrdersToday = 0;
+    this.executedOrdersByAsset = { WIN: 0, WDO: 0 };
+    this.winCountByAsset = { WIN: 0, WDO: 0 };
+    this.lossCountByAsset = { WIN: 0, WDO: 0 };
+    this.executedOrderIds = [];
+    this.hourlyCountsGlobal = { lastHour: null, counts: {} };
+    this._loadDailyState();
+  }
+
+  _getBrtDateKey() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  }
+
+  _loadDailyState() {
+    try {
+      if (!fs.existsSync(DAILY_STATE_PATH)) return;
+      const saved = JSON.parse(fs.readFileSync(DAILY_STATE_PATH, 'utf8'));
+      const todayKey = this._getBrtDateKey();
+      if (saved && saved.dateKey === todayKey) {
+        this.dailyPnl = Number(saved.dailyPnl || 0);
+        this.winCount = Number(saved.winCount || 0);
+        this.lossCount = Number(saved.lossCount || 0);
+        this.executedOrdersToday = Number(saved.executedOrdersToday ?? (this.winCount + this.lossCount));
+        if (saved.executedOrdersByAsset) this.executedOrdersByAsset = { WIN: 0, WDO: 0, ...saved.executedOrdersByAsset };
+        if (saved.winCountByAsset) this.winCountByAsset = { WIN: 0, WDO: 0, ...saved.winCountByAsset };
+        if (saved.lossCountByAsset) this.lossCountByAsset = { WIN: 0, WDO: 0, ...saved.lossCountByAsset };
+        this.executedOrderIds = Array.isArray(saved.executedOrderIds) ? saved.executedOrderIds : [];
+        this.hourlyCountsGlobal = saved.hourlyCountsGlobal || { lastHour: null, counts: {} };
+        this.hourlyTradesByAsset = saved.hourlyTradesByAsset || {};
+        if (saved.lastTradeTime) this.lastTradeTime = Number(saved.lastTradeTime);
+      }
+    } catch (_) { /* fallback limpo */ }
+  }
+
+  _saveDailyState() {
+    try {
+      const payload = {
+        dateKey: this._getBrtDateKey(),
+        updatedAt: new Date().toISOString(),
+        dailyPnl: Number(this.dailyPnl.toFixed(2)),
+        winCount: this.winCount,
+        lossCount: this.lossCount,
+        executedOrdersToday: this.executedOrdersToday,
+        executedOrdersByAsset: this.executedOrdersByAsset,
+        winCountByAsset: this.winCountByAsset,
+        lossCountByAsset: this.lossCountByAsset,
+        executedOrderIds: this.executedOrderIds.slice(-30),
+        totalTrades: Math.max(this.executedOrdersToday, this.winCount + this.lossCount),
+        hourlyCountsGlobal: this.hourlyCountsGlobal,
+        hourlyTradesByAsset: this.hourlyTradesByAsset,
+        lastTradeTime: this.lastTradeTime
+      };
+      const tmpPath = `${DAILY_STATE_PATH}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8');
+      fs.renameSync(tmpPath, DAILY_STATE_PATH);
+    } catch (_) { /* non-blocking */ }
+  }
+
+  recordExecutedOrder(orderId, marketHour = null, ativo = 'WIN') {
+    const a = ativo === 'WDO' ? 'WDO' : 'WIN';
+    const idStr = String(orderId || `ord-${Date.now()}`);
+    if (!this.executedOrderIds.includes(idStr)) {
+      this.executedOrderIds.push(idStr);
+      this.executedOrdersToday += 1;
+      this.executedOrdersByAsset[a] = (this.executedOrdersByAsset[a] || 0) + 1;
+    }
+    if (Number.isFinite(marketHour)) {
+      if (Number.isFinite(this.hourlyCountsGlobal.lastHour) && marketHour < this.hourlyCountsGlobal.lastHour) {
+        this.hourlyCountsGlobal.counts = {};
+      }
+      this.hourlyCountsGlobal.lastHour = marketHour;
+      const hk = String(marketHour).padStart(2, '0');
+      this.hourlyCountsGlobal.counts[hk] = (this.hourlyCountsGlobal.counts[hk] || 0) + 1;
+
+      if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = {};
+      if (!this.hourlyTradesByAsset[a]) this.hourlyTradesByAsset[a] = { lastHour: marketHour, counts: {} };
+      if (Number.isFinite(this.hourlyTradesByAsset[a].lastHour) && marketHour < this.hourlyTradesByAsset[a].lastHour) {
+        this.hourlyTradesByAsset[a].counts = {};
+      }
+      this.hourlyTradesByAsset[a].lastHour = marketHour;
+      this.hourlyTradesByAsset[a].counts[hk] = (this.hourlyTradesByAsset[a].counts[hk] || 0) + 1;
+    }
+    this._saveDailyState();
   }
 
   getCooldownRemainingMs() {
@@ -150,6 +238,9 @@ class RiskManager extends EventEmitter {
       multitimeframeStatus: multitimeframeStatus || null,
       predictedScenario: predictedScenario || null
     };
+
+    // Contabiliza ordem executada imediatamente e persiste em disco (evita zerar em reinicialização ou duplicar)
+    this.recordExecutedOrder(this.currentPosition.id, orderData.marketHour, ativo);
 
     // Stop Loss, Break Even e Stop Gain são gerenciados exclusivamente pelo usuário no ProfitPro/Toro;
     // não emitir alerta quando o stop nativo da plataforma ainda não tiver sido lido por OCR.
@@ -274,8 +365,15 @@ class RiskManager extends EventEmitter {
     const pnl = points * cfg.pointValue * pos.contracts;
     this.dailyPnl += pnl;
 
-    if (pnl > 0) this.winCount++;
-    else if (pnl < 0) this.lossCount++;
+    const posAsset = pos.ativo === 'WDO' ? 'WDO' : 'WIN';
+    if (pnl > 0) {
+      this.winCount++;
+      this.winCountByAsset[posAsset] = (this.winCountByAsset[posAsset] || 0) + 1;
+    } else if (pnl < 0) {
+      this.lossCount++;
+      this.lossCountByAsset[posAsset] = (this.lossCountByAsset[posAsset] || 0) + 1;
+    }
+    this._saveDailyState();
 
     const closedTrade = {
       ...pos,
@@ -304,8 +402,13 @@ class RiskManager extends EventEmitter {
   }
 
   getTelemetryStats() {
-    const totalTrades = this.winCount + this.lossCount;
-    const winRate = totalTrades > 0 ? (this.winCount / totalTrades) * 100 : 0;
+    const closedTradesCount = this.winCount + this.lossCount;
+    const totalTrades = Math.max(this.executedOrdersToday, closedTradesCount);
+    const totalTradesByAsset = {
+      WIN: Math.max(this.executedOrdersByAsset.WIN || 0, (this.winCountByAsset.WIN || 0) + (this.lossCountByAsset.WIN || 0)),
+      WDO: Math.max(this.executedOrdersByAsset.WDO || 0, (this.winCountByAsset.WDO || 0) + (this.lossCountByAsset.WDO || 0))
+    };
+    const winRate = closedTradesCount > 0 ? (this.winCount / closedTradesCount) * 100 : 0;
 
     return {
       dailyPnl: Number(this.dailyPnl.toFixed(2)),
@@ -316,7 +419,11 @@ class RiskManager extends EventEmitter {
       winRate: Number(winRate.toFixed(1)),
       winCount: this.winCount,
       lossCount: this.lossCount,
+      executedOrdersToday: this.executedOrdersToday,
       totalTrades,
+      totalTradesByAsset,
+      hourlyCountsGlobal: this.hourlyCountsGlobal,
+      hourlyTradesByAsset: this.hourlyTradesByAsset,
       minDailyTradesTarget: this.minDailyTradesTarget,
       maxDailyTrades: this.maxDailyTrades,
       maxTradesReached: totalTrades >= this.maxDailyTrades,

@@ -116,19 +116,89 @@ class MlInferenceBridge {
     const aggrBuy = Number(orderflow.aggressionBuyPct ?? 50);
     const deltaRatio = (aggrBuy - 50) / 50.0;
 
+    // Paridade matemática EXATA com ml/train_institutional_pattern_ml.py:
+    //  - atr = EWM(span=14, adjust=False) de TR, clip(lower=1.0 WDO / 30.0 WIN)
+    //  - atr_ma = rolling(30, min_periods=5).mean(atr), clip(lower=1.0) -> atr_ratio = atr / atr_ma
+    //  - ema9_slope_atr = (ema9[t] - ema9[t-3]) / atr
+    //  - ema21_slope_atr = (ema21[t] - ema21[t-3]) / atr
+    //  - vol_ratio = vol[t] / rolling(20, min_periods=5).mean(vol).clip(lower=1.0)
+    let atrRatio = 1.0;
+    let volRatio = 1.0;
+    let ema9SlopeAtr = 0.0;
+    let ema21SlopeAtr = 0.0;
+    let calcAtrSeries = [];
+
+    if (Array.isArray(candles) && candles.length >= 2) {
+      const alphaAtr = 2.0 / (14.0 + 1.0);
+      const alphaE9 = 2.0 / (9.0 + 1.0);
+      const alphaE21 = 2.0 / (21.0 + 1.0);
+      const minAtrFloor = isWdo ? 1.0 : 30.0;
+
+      const e9Arr = [];
+      const e21Arr = [];
+      const volArr = [];
+
+      let curAtr = 0;
+      let curE9 = Number(candles[0].close || price);
+      let curE21 = Number(candles[0].close || price);
+
+      for (let i = 0; i < candles.length; i++) {
+        const cur = candles[i];
+        const h = Number(cur.high || cur.close || price);
+        const l = Number(cur.low || cur.close || price);
+        const cl = Number(cur.close || price);
+        const prevCl = i === 0 ? cl : Number(candles[i - 1].close || cl);
+        const tr = Math.max(h - l, Math.abs(h - prevCl), Math.abs(l - prevCl));
+
+        if (i === 0) {
+          curAtr = Math.max(minAtrFloor, tr);
+          curE9 = cl;
+          curE21 = cl;
+        } else {
+          curAtr = Math.max(minAtrFloor, alphaAtr * tr + (1.0 - alphaAtr) * curAtr);
+          curE9 = alphaE9 * cl + (1.0 - alphaE9) * curE9;
+          curE21 = alphaE21 * cl + (1.0 - alphaE21) * curE21;
+        }
+        calcAtrSeries.push(curAtr);
+        e9Arr.push(curE9);
+        e21Arr.push(curE21);
+        volArr.push(Math.max(0, Number(cur.volume || 0)));
+      }
+
+      const lastIdx = candles.length - 1;
+      const lastAtr = calcAtrSeries[lastIdx] || atr;
+
+      if (calcAtrSeries.length >= 5) {
+        const atrWin = calcAtrSeries.slice(-30);
+        const atrMa = Math.max(1.0, atrWin.reduce((a, b) => a + b, 0) / atrWin.length);
+        atrRatio = lastAtr / atrMa;
+      }
+      if (volArr.length >= 5 && volArr[lastIdx] > 0) {
+        const volWin = volArr.slice(-20);
+        const volMa = Math.max(1.0, volWin.reduce((a, b) => a + b, 0) / volWin.length);
+        volRatio = volArr[lastIdx] / volMa;
+      }
+      if (e9Arr.length >= 4 && lastAtr > 0) {
+        ema9SlopeAtr = (e9Arr[lastIdx] - e9Arr[lastIdx - 3]) / lastAtr;
+        ema21SlopeAtr = (e21Arr[lastIdx] - e21Arr[lastIdx - 3]) / lastAtr;
+      }
+    }
+
+    const hasEma200 = Number(indicators.ema200 || 0) > 0;
+
     return {
       dist_vwap_atr: (price - vwap) / atr,
       ema9_ema21_spread_atr: (ema9 - ema21) / atr,
       dist_ema9_atr: (price - ema9) / atr,
       dist_ema21_atr: (price - ema21) / atr,
-      dist_ema200_atr: (price - ema200) / atr,
-      ema9_slope_atr: (ema9 - ema21) / (atr * 2.0),
-      ema21_slope_atr: (ema21 - ema200) / (atr * 5.0),
+      dist_ema200_atr: hasEma200 ? (price - Number(indicators.ema200)) / atr : 0.0,
+      ema9_slope_atr: Number(ema9SlopeAtr.toFixed(6)),
+      ema21_slope_atr: Number(ema21SlopeAtr.toFixed(6)),
       adx: Number(indicators.adx ?? 20),
       di_diff: Number(indicators.diPlus || 0) - Number(indicators.diMinus || 0),
       rsi9: Number(indicators.rsi ?? 50),
       stoch_rsi: Math.max(0, Math.min(1, Number(indicators.rsi ?? 50) / 100.0)),
-      atr_ratio: 1.0,
+      atr_ratio: Number(atrRatio.toFixed(6)),
       body_ratio: body / rng,
       upper_wick_ratio: upperWick / rng,
       lower_wick_ratio: lowerWick / rng,
@@ -144,7 +214,7 @@ class MlInferenceBridge {
       support_rej_rate: (zoneReport && zoneReport.nearestSupport) ? (zoneReport.nearestSupport.rejectionRatePct / 100.0) : 0.5,
       resistance_rej_rate: (zoneReport && zoneReport.nearestResistance) ? (zoneReport.nearestResistance.rejectionRatePct / 100.0) : 0.5,
       hour_brt: Number(hourBrt || 10),
-      vol_ratio: 1.0
+      vol_ratio: Number(volRatio.toFixed(6))
     };
   }
 }

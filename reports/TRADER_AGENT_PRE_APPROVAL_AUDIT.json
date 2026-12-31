@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-31T07:35:00-04:00",
+  "auditType": "PRE_APPROVAL_INDEPENDENT_AUDIT",
+  "codeModified": false,
+  "committedOrPushed": false,
+  "itemClassifications": {
+    "1_backtest": "INCONCLUSIVO",
+    "2_results": "REPROVADO_WIN_E_INCONCLUSIVO_WDO",
+    "3_sniper": "APROVADO_PRESERVACAO_INCONCLUSIVO_COMPARACAO",
+    "4_schedule_and_frequency": "REPROVADO_PARCIAL",
+    "5_multitimeframe": "REPROVADO",
+    "6_machine_learning": "REPROVADO",
+    "7_risk_manager": "APROVADO",
+    "8_mae_mfe": "APROVADO_CODIGO_INCONCLUSIVO_DADOS",
+    "9_isolated_tests": "APROVADO"
+  },
+  "oosBacktest": {
+    "WIN": {
+      "bars5m": 4248,
+      "dateRange": ["2026-10-02", "2026-11-27"],
+      "slippagePts": 5,
+      "feeBrl": 0.5,
+      "overall": { "n": 48, "w": 24, "l": 24, "wr": 50.0, "pf": 0.98, "netBrl": -24.0, "expBrl": -0.5, "ddBrl": 213.5, "maePts": 206.0, "mfePts": 202.9 },
+      "splits": {
+        "TRAIN": { "n": 19, "wr": 42.1, "pf": 0.71, "netBrl": -129.5 },
+        "VAL": { "n": 23, "wr": 52.2, "pf": 1.06, "netBrl": 28.5 },
+        "OOS": { "n": 6, "wr": 66.7, "pf": 1.95, "netBrl": 77.0 }
+      }
+    },
+    "WDO": {
+      "bars5m": 4213,
+      "dateRange": ["2026-09-21", "2026-11-23"],
+      "slippagePts": 0.5,
+      "feeBrl": 1.5,
+      "overall": { "n": 53, "w": 29, "l": 24, "wr": 54.7, "pf": 1.14, "netBrl": 170.5, "expBrl": 3.22, "ddBrl": 418.0, "maePts": 4.0, "mfePts": 5.4 },
+      "splits": {
+        "TRAIN": { "n": 30, "wr": 50.0, "pf": 0.94, "netBrl": -45.0 },
+        "VAL": { "n": 18, "wr": 66.7, "pf": 1.88, "netBrl": 273.0 },
+        "OOS": { "n": 5, "wr": 40.0, "pf": 0.63, "netBrl": -57.5 }
+      }
+    }
+  },
+  "isolatedTests": {
+    "BUY": true,
+    "SELL": true,
+    "WAIT": true,
+    "SNIPER": true,
+    "RISK_VETO": true,
+    "MISSING_DATA": true,
+    "DAILY_LIMIT_GLOBAL": true,
+    "PERSISTENCE_FILE_EXISTS_OR_METHOD": true
+  },
+  "readyForApproval": false,
+  "canContinueInSimulator": true
+}

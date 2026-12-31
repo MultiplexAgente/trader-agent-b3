@@ -35,11 +35,13 @@ class MultiAgentDecisionOrchestrator {
     this.locationAI = new MarketLocationIntelligence();
   }
 
-  _runBullBearDebate({ macroDiag = null, regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null, peerPowerMeter = null, ativo = 'WDO' }) {
+  _runBullBearDebate({ macroDiag = null, regimeRes, flowRes, indicators, memoryRes, candleColor = 'NEUTRAL', macroBias = 0, bookMapFlow = null, patternRes = null, patternEdge = null, zoneReport = null, mlPrediction = null, peerPowerMeter = null, multitimeframe = null, ativo = 'WDO' }) {
     const bullArgs = [];
     const bearArgs = [];
     let bullScore = 0;
     let bearScore = 0;
+    let bullTrendPts = 0;
+    let bearTrendPts = 0;
 
     // PILAR 1 (MÉTODO MACRO — Diagnóstico de Direção Global): DXY + S&P/Nasdaq + Brent + US10Y + USD/BRL + IBOV
     if (macroDiag && macroDiag.available && macroDiag.preferredSide !== 'NEUTRAL') {
@@ -119,22 +121,40 @@ class MultiAgentDecisionOrchestrator {
       }
     }
     if (indicators.diPlus > 0 && indicators.diMinus > 0) {
-      if (indicators.diPlus > indicators.diMinus + 2) { bullScore += 15; bullArgs.push(`DI+ (${indicators.diPlus}) > DI- (${indicators.diMinus}).`); }
-      else if (indicators.diMinus > indicators.diPlus + 2) { bearScore += 15; bearArgs.push(`DI- (${indicators.diMinus}) > DI+ (${indicators.diPlus}).`); }
+      if (indicators.diPlus > indicators.diMinus + 2) { bullTrendPts += 12; bullArgs.push(`DI+ (${indicators.diPlus}) > DI- (${indicators.diMinus}).`); }
+      else if (indicators.diMinus > indicators.diPlus + 2) { bearTrendPts += 12; bearArgs.push(`DI- (${indicators.diMinus}) > DI+ (${indicators.diPlus}).`); }
     }
-    if (regimeRes.regime === 'TENDENCIA_ALTA') { bullScore += 25; bullArgs.push('Regime em TENDENCIA_ALTA confirmada.'); }
-    if (regimeRes.regime === 'TENDENCIA_BAIXA') { bearScore += 25; bearArgs.push('Regime em TENDENCIA_BAIXA confirmada.'); }
-    if (indicators.price > indicators.vwap && indicators.ema9 >= indicators.ema21) { bullScore += 20; bullArgs.push('Preço acima da VWAP com EMA9 >= EMA21.'); }
-    else if (indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.ema9 > indicators.ema21 && indicators.price >= indicators.ema9) { bullScore += 15; bullArgs.push('EMA9 > EMA21 com preço acima da EMA9.'); }
-    if (indicators.price < indicators.vwap && indicators.ema9 <= indicators.ema21) { bearScore += 20; bearArgs.push('Preço abaixo da VWAP com EMA9 <= EMA21.'); }
-    else if (indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.ema9 < indicators.ema21 && indicators.price <= indicators.ema9) { bearScore += 15; bearArgs.push('EMA9 < EMA21 com preço abaixo da EMA9.'); }
+    if (regimeRes.regime === 'TENDENCIA_ALTA') { bullTrendPts += 20; bullArgs.push('Regime em TENDENCIA_ALTA confirmada.'); }
+    if (regimeRes.regime === 'TENDENCIA_BAIXA') { bearTrendPts += 20; bearArgs.push('Regime em TENDENCIA_BAIXA confirmada.'); }
+    if (indicators.price > indicators.vwap && indicators.ema9 >= indicators.ema21) { bullTrendPts += 16; bullArgs.push('Preço acima da VWAP com EMA9 >= EMA21.'); }
+    else if (indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.ema9 > indicators.ema21 && indicators.price >= indicators.ema9) { bullTrendPts += 12; bullArgs.push('EMA9 > EMA21 com preço acima da EMA9.'); }
+    if (indicators.price < indicators.vwap && indicators.ema9 <= indicators.ema21) { bearTrendPts += 16; bearArgs.push('Preço abaixo da VWAP com EMA9 <= EMA21.'); }
+    else if (indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.ema9 < indicators.ema21 && indicators.price <= indicators.ema9) { bearTrendPts += 12; bearArgs.push('EMA9 < EMA21 com preço abaixo da EMA9.'); }
+
+    // Contexto Multitemporal 15M e 60M (alinhamento estrutural sem dupla contagem excessiva)
+    if (multitimeframe) {
+      const m15 = multitimeframe.m15;
+      const h60 = multitimeframe.h60;
+      if (m15 && m15.available) {
+        if (m15.trend === 'ALTA') { bullTrendPts += 10; bullArgs.push('Contexto 15M em ALTA.'); }
+        else if (m15.trend === 'BAIXA') { bearTrendPts += 10; bearArgs.push('Contexto 15M em BAIXA.'); }
+      }
+      if (h60 && h60.available) {
+        if (h60.trend === 'ALTA') { bullTrendPts += 10; bullArgs.push('Contexto estrutural 60M em ALTA.'); }
+        else if (h60.trend === 'BAIXA') { bearTrendPts += 10; bearArgs.push('Contexto estrutural 60M em BAIXA.'); }
+      }
+    }
+    // Teto anti-dupla-contagem de tendência/médias/DI/MTF: máximo +38 pts por lado
+    bullScore += Math.min(38, bullTrendPts);
+    bearScore += Math.min(38, bearTrendPts);
+
     // Retorno à VWAP (Mean Reversion) quando rompe claramente ambas as médias
     if (indicators.vwap > 0 && indicators.ema9 > 0 && indicators.ema21 > 0) {
       if (indicators.price < indicators.ema9 && indicators.price < indicators.ema21 && (indicators.price - indicators.vwap) >= 3) {
-        bearScore += 18; bearArgs.push('Perda de EMA9/EMA21 com espaço de retorno até a VWAP.');
+        bearScore += 14; bearArgs.push('Perda de EMA9/EMA21 com espaço de retorno até a VWAP.');
       }
       if (indicators.price > indicators.ema9 && indicators.price > indicators.ema21 && (indicators.vwap - indicators.price) >= 3) {
-        bullScore += 18; bullArgs.push('Retomada de EMA9/EMA21 com espaço de retorno até a VWAP.');
+        bullScore += 14; bullArgs.push('Retomada de EMA9/EMA21 com espaço de retorno até a VWAP.');
       }
     }
     if (flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL') { bullScore += 25; bullArgs.push('Fluxo institucional comprador alinhado.'); }
@@ -151,8 +171,34 @@ class MultiAgentDecisionOrchestrator {
     const diff = bullScore - bearScore;
     const candidateSide = diff >= 20 ? 'BUY' : (diff <= -20 ? 'SELL' : 'WAIT');
     const dominance = Math.abs(diff);
-    const probabilityPct = Math.min(92, Math.max(45, Math.round(50 + dominance * 0.55)));
-    return { bullScore, bearScore, bullArgs, bearArgs, candidateSide, probabilityPct };
+
+    // Confiança calibrada ortogonal (nunca 92% por dupla contagem!):
+    // Combina: 35% dominância direcional (cap 80 pts) + 25% força de tendência/regime + 25% confirmação de fluxo + 15% padrão/ML
+    const dirNorm = Math.min(1, dominance / 80);
+    const trendNorm = (regimeRes.regime === 'TENDENCIA_ALTA' || regimeRes.regime === 'TENDENCIA_BAIXA') ? 0.85
+      : (regimeRes.regime === 'EXPANSAO' || regimeRes.regime === 'REVERSAO' ? 0.60 : 0.25);
+    const flowNorm = ((candidateSide === 'BUY' && flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL') || (candidateSide === 'SELL' && flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL'))
+      ? 0.90
+      : (flowRes.flowVerdict === 'NEUTRAL' ? 0.45 : 0.15);
+    const patNorm = (patternRes && patternRes.pattern !== 'NONE' && patternRes.side === candidateSide) ? 0.80 : 0.40;
+    const rawCalibrated = 42 + (dirNorm * 20) + (trendNorm * 12) + (flowNorm * 12) + (patNorm * 6);
+    const probabilityPct = Math.min(88, Math.max(40, Math.round(rawCalibrated)));
+
+    return {
+      bullScore,
+      bearScore,
+      bullArgs,
+      bearArgs,
+      candidateSide,
+      probabilityPct,
+      confidenceComponents: {
+        directionalScore: diff,
+        trendStrength: Math.round(trendNorm * 100),
+        flowConfirmation: Math.round(flowNorm * 100),
+        patternConfirmation: Math.round(patNorm * 100),
+        calibratedConfidencePct: probabilityPct
+      }
+    };
   }
 
   evaluate({
@@ -175,6 +221,7 @@ class MultiAgentDecisionOrchestrator {
     mlPrediction = null,
     peerPowerMeter = null,
     decisionPoints = null,
+    multitimeframe = null,
     macroReport = null,
     isReplay = false,
     persist = true
@@ -260,7 +307,7 @@ class MultiAgentDecisionOrchestrator {
     const dpEval = this._analyzeDecisionPoints({ ativo, price, candles, decisionPoints, flowRes });
 
     // 4. Debate Bull vs Bear (Macro + Regime + Fluxo + Mapa de Fluxo + Padrões + Regiões Críticas + Pontos de Decisão + ML Ensemble + Correlação Inversa WIN/WDO)
-    const debate = this._runBullBearDebate({ macroDiag, regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction, peerPowerMeter, ativo });
+    const debate = this._runBullBearDebate({ macroDiag, regimeRes, flowRes, indicators, memoryRes, candleColor, macroBias, bookMapFlow, patternRes, patternEdge, zoneReport, mlPrediction, peerPowerMeter, multitimeframe, ativo });
     if (dpEval.available) {
       if (dpEval.bullBonus > 0) {
         debate.bullScore += dpEval.bullBonus;
@@ -396,6 +443,42 @@ class MultiAgentDecisionOrchestrator {
 
       // Espaço livre até barreiras (S/R, TR-PD, VAH/VAL, SuperDOM) é arbitrado de forma unificada
       // pelo MarketLocationIntelligence logo abaixo (mínimo 2.0 pts WDO / 80 pts WIN, sem duplicação).
+    }
+
+    // VETO MULTITEMPORAL (15M + 60M) & CALIBRAÇÃO INDEPENDENTE DE BUY (anti-faca caindo):
+    if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && multitimeframe) {
+      const m15 = multitimeframe.m15;
+      const h60 = multitimeframe.h60;
+      const bothBearish = m15 && m15.available && h60 && h60.available && m15.trend === 'BAIXA' && h60.trend === 'BAIXA';
+      const bothBullish = m15 && m15.available && h60 && h60.available && m15.trend === 'ALTA' && h60.trend === 'ALTA';
+      const bmDirNow = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
+      if (timingRes.action === 'BUY' && bothBearish && !(flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL' && bmDirNow >= 15)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'MTF_CONTRA_BUY',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Compra bloqueada: 15M e 60M estão ambos em BAIXA sem reversão institucional forte.`
+        };
+      } else if (timingRes.action === 'SELL' && bothBullish && !(flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL' && bmDirNow <= -15)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'MTF_CONTRA_SELL',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Venda bloqueada: 15M e 60M estão ambos em ALTA sem reversão institucional forte.`
+        };
+      }
+    }
+    if (timingRes.action === 'BUY' && indicators.ema9 > 0 && indicators.ema21 > 0 && indicators.vwap > 0) {
+      const belowAllMAs = price < indicators.vwap && indicators.ema9 < indicators.ema21;
+      const bmDirNow = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
+      if (belowAllMAs && !(flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL' && bmDirNow >= 10)) {
+        timingRes = {
+          action: 'WAIT',
+          timingClass: 'BUY_ABAIXO_MEDIAS_VWAP',
+          setupType: timingRes.setupType || 'NONE',
+          reason: `Compra bloqueada (calibração BUY): preço abaixo da VWAP (${indicators.vwap}) com EMA9 (${indicators.ema9}) < EMA21 (${indicators.ema21}) sem fluxo comprador forte.`
+        };
+      }
     }
 
     // VETO DE SUPERDOM L1-L10 CONTRA E MAPA DE FLUXO NEGATIVO (causa direta dos 3 losses no topo duplo 5767/5772/5773):
@@ -586,6 +669,8 @@ class MultiAgentDecisionOrchestrator {
       zones: zoneReport,
       decisionPoints: dpEval,
       location: locationEval,
+      multitimeframe,
+      confidenceComponents: debate.confidenceComponents || null,
       mlPrediction,
       memory: memoryRes,
       debate,

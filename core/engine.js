@@ -193,6 +193,13 @@ class TradingEngine extends EventEmitter {
         }
         try {
           if (this.lastQuantContext.opportunityId) {
+            const openMs = trade.openTime ? new Date(trade.openTime).getTime() : (trade.openedAt ? new Date(trade.openedAt).getTime() : 0);
+            const closeMs = trade.closeTime ? new Date(trade.closeTime).getTime() : Date.now();
+            const durationSec = openMs > 0 ? Math.max(0, Math.round((closeMs - openMs) / 1000)) : 0;
+            const maePts = Number(trade.maxAdversePoints || 0);
+            const mfePts = Number(trade.maxFavorablePoints || 0);
+            const givebackPts = Number(trade.givebackPoints || Math.max(0, mfePts - Number(trade.closedPoints || 0)));
+            const entryMethod = /SNIPER/i.test(String(trade.strategyName || trade.strategyId || '')) ? 'SNIPER' : 'DIRETO';
             this.multiAgentOrchestrator.db.recordOutcome({
               outcomeId: `out-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
               opportunityId: this.lastQuantContext.opportunityId,
@@ -201,13 +208,20 @@ class TradingEngine extends EventEmitter {
               grossPoints: Number(trade.closedPoints || 0),
               grossPnlBRL: Number(trade.closedPnl || 0),
               netPnlBRL: Number(trade.closedPnl || 0),
+              maePts,
+              mfePts,
+              givebackPts,
+              durationSec,
               outcomeClass: trade.isWin ? 'WIN' : 'LOSS',
-              exitReason: trade.closeReason || 'PROFITPRO_EXIT'
+              exitReason: `[${entryMethod}] ${trade.closeReason || 'PROFITPRO_EXIT'}`
             });
+            // Evita duplicidade de dois outcomes no mesmo opportunity_id
+            const recordedOppId = this.lastQuantContext.opportunityId;
+            this.lastQuantContext.opportunityId = null;
             const ctxInd = this.lastQuantContext.indicators || {};
             this.multiAgentOrchestrator.db.storeExperienceMemory({
               memoryId: `mem-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-              opportunityId: this.lastQuantContext.opportunityId,
+              opportunityId: recordedOppId,
               ativo: trade.ativo || this.ativo,
               setup: this.lastQuantContext.pattern,
               regime: this.lastQuantContext.regime || 'INDEFINIDO',
@@ -916,10 +930,7 @@ class TradingEngine extends EventEmitter {
           if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
           this.lastQuantEntryBySide[`${this.ativo}_${sp.side}`] = { price: this.currentPrice, at: this.lastOrderDispatchAt };
           if (Number.isFinite(this.lastActiveMarketHour)) {
-            if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = {};
-            if (!this.hourlyTradesByAsset[this.ativo]) this.hourlyTradesByAsset[this.ativo] = { lastHour: this.lastActiveMarketHour, counts: {} };
-            const hk = String(this.lastActiveMarketHour).padStart(2, '0');
-            this.hourlyTradesByAsset[this.ativo].counts[hk] = (this.hourlyTradesByAsset[this.ativo].counts[hk] || 0) + 1;
+            riskManager.recordExecutedOrder(`disp-${this.ativo}-${this.lastOrderDispatchAt}`, this.lastActiveMarketHour, this.ativo);
           }
           if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
           this.lastDispatchedOrderByAsset[this.ativo] = { side: sp.side, price: this.currentPrice, stopLoss: sigSn.stopLoss, takeProfit: sigSn.takeProfit, at: this.lastOrderDispatchAt };
@@ -1227,6 +1238,89 @@ class TradingEngine extends EventEmitter {
           });
           const mlPrediction = await mlInferenceBridge.predict({ ativo: this.ativo, features: mlFeats }, 1200);
 
+          // Extrai OHLC real do candle atual (com fallback para o último candle formado de liveCandles; nunca inventa 0 quando ausente)
+          const lastFormedCandle = liveCandles.length > 0 ? liveCandles[liveCandles.length - 1] : null;
+          const refCandle = (Number(liveCandleObj.high) > Number(liveCandleObj.low) && Number(liveCandleObj.open) > 0)
+            ? liveCandleObj
+            : (lastFormedCandle && Number(lastFormedCandle.high) > Number(lastFormedCandle.low) && Number(lastFormedCandle.open) > 0
+                ? lastFormedCandle
+                : null);
+          const realPriceChangePts = refCandle
+            ? Number((Number(refCandle.close) - Number(refCandle.open)).toFixed(2))
+            : null;
+          const realUpperWickPts = refCandle
+            ? Number(Math.max(0, Number(refCandle.high) - Math.max(Number(refCandle.close), Number(refCandle.open))).toFixed(2))
+            : null;
+          const realLowerWickPts = refCandle
+            ? Number(Math.max(0, Math.min(Number(refCandle.close), Number(refCandle.open)) - Number(refCandle.low)).toFixed(2))
+            : null;
+
+          // Contexto Multitemporal Real (15M e 60M): utiliza ESTRITAMENTE candles FECHADOS (exclui barra atual em formação!)
+          const buildTfContext = (barsList, bucketMinutes) => {
+            if (!Array.isArray(barsList) || barsList.length < 6) {
+              return { available: false, trend: 'NEUTRO', barCount: 0, closedOnly: true, reason: 'INSUFFICIENT_HISTORY' };
+            }
+            const bucketMs = bucketMinutes * 60 * 1000;
+            const validDated = barsList
+              .map(c => ({
+                ts: Number(c.timestamp || c.ts || 0),
+                open: Number(c.open || c.close || 0),
+                high: Number(c.high || c.close || 0),
+                low: Number(c.low || c.close || 0),
+                close: Number(c.close || 0)
+              }))
+              .filter(c => c.ts > 0 && c.close > 0)
+              .sort((a, b) => a.ts - b.ts);
+
+            if (validDated.length < 6) {
+              return { available: false, trend: 'NEUTRO', barCount: 0, closedOnly: true, reason: 'NO_VALID_TIMESTAMPS' };
+            }
+            const latestTs = validDated[validDated.length - 1].ts;
+            const currentOpenBucket = Math.floor(latestTs / bucketMs) * bucketMs;
+            const mapTf = new Map();
+            for (const c of validDated) {
+              const key = Math.floor(c.ts / bucketMs) * bucketMs;
+              // NUNCA inclui o candle aberto/em formação na decisão multitemporal
+              if (key >= currentOpenBucket) continue;
+              const prev = mapTf.get(key);
+              if (!prev) {
+                mapTf.set(key, { timestamp: key, open: c.open, high: c.high, low: c.low, close: c.close });
+              } else {
+                prev.high = Math.max(prev.high, c.high);
+                prev.low = Math.min(prev.low, c.low);
+                prev.close = c.close;
+              }
+            }
+            const agg = Array.from(mapTf.values()).sort((a, b) => a.timestamp - b.timestamp);
+            // Para 60M no início do pregão (2 barras fechadas já permitem tendência estrutural básica sem inventar candles)
+            const minBarsReq = bucketMinutes >= 60 ? 2 : 3;
+            if (agg.length < minBarsReq) {
+              return { available: false, trend: 'NEUTRO', barCount: agg.length, closedOnly: true, reason: 'INSUFFICIENT_CLOSED_BARS' };
+            }
+            const closesTf = agg.map(x => x.close);
+            const eFast = technicalMatrix.calculateEMA(closesTf, Math.min(5, closesTf.length));
+            const eSlow = technicalMatrix.calculateEMA(closesTf, Math.min(12, closesTf.length));
+            const lastTf = agg[agg.length - 1];
+            const minSepTf = this.ativo === 'WDO' ? 0.8 : 30;
+            let trend = 'NEUTRO';
+            if (lastTf.close > eFast && eFast >= eSlow + minSepTf) trend = 'ALTA';
+            else if (lastTf.close < eFast && eFast <= eSlow - minSepTf) trend = 'BAIXA';
+            else if (lastTf.close > eSlow + minSepTf) trend = 'ALTA';
+            else if (lastTf.close < eSlow - minSepTf) trend = 'BAIXA';
+            return {
+              available: true,
+              trend,
+              barCount: agg.length,
+              closedOnly: true,
+              lastClosedTimestamp: lastTf.timestamp,
+              lastClose: lastTf.close,
+              emaFast: Number(eFast.toFixed(2)),
+              emaSlow: Number(eSlow.toFixed(2))
+            };
+          };
+          const mtf15m = buildTfContext(liveCandles, 15);
+          const mtf60m = buildTfContext(liveCandles, 60);
+
           // SEM SUPER DOM: opera 100% pelos indicadores do gráfico + Padrões Price Action + Regiões Críticas + Mapa de Fluxo + ML Ensemble
           const quantEval = this.multiAgentOrchestrator.evaluate({
             ativo: this.ativo,
@@ -1250,10 +1344,11 @@ class TradingEngine extends EventEmitter {
               candleDelta: Number(piLive.candleDeltaSaldo || recentDeltaChange || 0),
               recentDeltaChange,
               aggressionBuyPct: realAggression,
-              priceChangePts: (liveCandleObj.close && liveCandleObj.open) ? Number((liveCandleObj.close - liveCandleObj.open).toFixed(2)) : 0,
-              upperWickPts: (liveCandleObj.high && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, liveCandleObj.high - Math.max(liveCandleObj.close, liveCandleObj.open)) : 0,
-              lowerWickPts: (liveCandleObj.low && liveCandleObj.close && liveCandleObj.open) ? Math.max(0, Math.min(liveCandleObj.close, liveCandleObj.open) - liveCandleObj.low) : 0
+              priceChangePts: realPriceChangePts,
+              upperWickPts: realUpperWickPts,
+              lowerWickPts: realLowerWickPts
             },
+            multitimeframe: { m15: mtf15m, h60: mtf60m },
             book: (piLive.orderFlow && piLive.orderFlow.domAvailable) ? piLive.orderFlow : null,
             domStructure: piLive.domStructure || null,
             stopAtrLevel: Number(piLive.stopAtrLevel || 0),
@@ -1288,25 +1383,25 @@ class TradingEngine extends EventEmitter {
           const marketMinute = isReplayChart && mClkWin ? Number(mClkWin[2]) : Number(new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', minute: '2-digit' }));
           const outsidePrimeHours = Number.isFinite(marketHour) && (marketHour < 9 || marketHour >= 13);
           const riskNow = riskManager.getTelemetryStats();
-          const totalTradesToday = Number(riskNow.totalTrades || 0);
+          const totalTradesToday = Number((riskNow.totalTradesByAsset && riskNow.totalTradesByAsset[this.ativo]) ?? riskNow.totalTrades ?? 0);
           const maxDailyTrades = Number(riskNow.maxDailyTrades || 5);
           const minDailyTradesTarget = Number(riskNow.minDailyTradesTarget || 3);
           const maxTradesReached = totalTradesToday >= maxDailyTrades;
-          // Cadência Horária (regra do usuário: 1 entrada certeira por hora no 5Min, janela 09:00–13:00, meta 3–5 no período):
-          if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = {};
+          // Cadência Horária POR ATIVO (3 a 5 entradas por ativo: 09h–11h ~1/h, 12h–13h até 2/h):
+          if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = riskManager.hourlyTradesByAsset || {};
           if (!this.hourlyTradesByAsset[this.ativo]) this.hourlyTradesByAsset[this.ativo] = { lastHour: marketHour, counts: {} };
           const hBucket = this.hourlyTradesByAsset[this.ativo];
           if (Number.isFinite(marketHour) && Number.isFinite(hBucket.lastHour) && marketHour < hBucket.lastHour) {
-            // Nova data no Replay detectada (relógio voltou para 09h) — zera contadores horários
             hBucket.counts = {};
           }
           if (Number.isFinite(marketHour)) {
             hBucket.lastHour = marketHour;
             this.lastActiveMarketHour = marketHour;
           }
+          riskManager.hourlyTradesByAsset = this.hourlyTradesByAsset;
           const hourKey = Number.isFinite(marketHour) ? String(marketHour).padStart(2, '0') : '09';
-          const tradesThisHour = Number(hBucket.counts[hourKey] || 0);
-          // Anti-reentrada no mesmo preço/topo/fundo dentro de 4 min (evita duplicidade sem travar continuação forte na janela 09-13h)
+          const tradesThisHour = Number((hBucket.counts && hBucket.counts[hourKey]) || 0);
+          // Anti-reentrada no mesmo preço/topo/fundo dentro de 4 min
           const nowTs = Date.now();
           const lastSame = this.lastQuantEntryBySide && this.lastQuantEntryBySide[`${this.ativo}_${quantEval.finalAction}`];
           const samePriceTrap = Boolean(
@@ -1316,26 +1411,12 @@ class TradingEngine extends EventEmitter {
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
-          // Máximo rígido de 1 entrada por hora (nunca reentra 20s depois de bater o gain na mesma pernada!)
-          const hourlyQuotaReached = tradesThisHour >= 1;
-          // Garimpo Inteligente por Hora:
-          // - Primeiros 34 min da hora (:00–:34): exige padrão máximo (Prob >= 68%, diff >= 22).
-          // - Últimos 25 min da hora (:35–:59) SE ainda 0 entradas nesta hora (ou >= 10h com < 3 entradas) e fluxo alinhado:
-          //   aceita faixa secundária limpa (Prob >= 63%, diff >= 18) mantendo proteção total contra fluxo contrário.
-          const needHourlyEntry = !outsidePrimeHours && tradesThisHour === 0 && (
-            (Number.isFinite(marketMinute) && marketMinute >= 35) ||
-            (totalTradesToday < minDailyTradesTarget && Number.isFinite(marketHour) && marketHour >= 10)
-          );
-          const pmAggrGate = (piLive.powerMeterPixel && piLive.powerMeterPixel.available && Number(piLive.powerMeterPixel.aggrBuyPct) > 0)
-            ? Number(piLive.powerMeterPixel.aggrBuyPct)
-            : 50;
-          const bmGate = (piLive.bookMapFlow && piLive.bookMapFlow.available) ? Number(piLive.bookMapFlow.directionalScore || 0) : 0;
-          const flowAlignedForHunt = (
-            (quantEval.finalAction === 'BUY' && pmAggrGate >= 50 && bmGate >= -5) ||
-            (quantEval.finalAction === 'SELL' && pmAggrGate <= 50 && bmGate <= 5)
-          );
-          const reqProb = (needHourlyEntry && flowAlignedForHunt) ? 63 : 68;
-          const reqDiff = (needHourlyEntry && flowAlignedForHunt) ? 18 : 22;
+          // 12h–13h permite até 2 entradas respeitando o limite diário de 5; demais horas máximo 1 entrada/hora
+          const maxForThisHour = marketHour === 12 ? 2 : 1;
+          const hourlyQuotaReached = tradesThisHour >= maxForThisHour;
+          // Qualidade fixa e rigorosa: NUNCA reduz qualidade de sinal para cumprir meta mínima!
+          const reqProb = 65;
+          const reqDiff = 22;
           const qApproved = !outsidePrimeHours
             && !maxTradesReached
             && !hourlyQuotaReached
@@ -1384,7 +1465,7 @@ class TradingEngine extends EventEmitter {
             : (maxTradesReached
                 ? `Limite máximo de ${maxDailyTrades} entradas no período atingido (${totalTradesToday}/${maxDailyTrades}) — novas entradas encerradas para preservar o resultado.`
                 : (hourlyQuotaReached
-                    ? `Meta horária atingida (${tradesThisHour}/1 entrada na faixa das ${hourKey}h) — aguardando próxima hora para manter disciplina.`
+                    ? `Meta horária atingida (${tradesThisHour}/${maxForThisHour} entrada(s) na faixa das ${hourKey}h) — aguardando próxima hora para manter disciplina.`
                     : (samePriceTrap
                         ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 4 min.`
                         : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
@@ -1668,10 +1749,7 @@ class TradingEngine extends EventEmitter {
               if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
               this.lastQuantEntryBySide[`${this.ativo}_${finalSide}`] = { price: this.currentPrice, at: this.lastOrderDispatchAt };
               if (Number.isFinite(this.lastActiveMarketHour)) {
-                if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = {};
-                if (!this.hourlyTradesByAsset[this.ativo]) this.hourlyTradesByAsset[this.ativo] = { lastHour: this.lastActiveMarketHour, counts: {} };
-                const hk = String(this.lastActiveMarketHour).padStart(2, '0');
-                this.hourlyTradesByAsset[this.ativo].counts[hk] = (this.hourlyTradesByAsset[this.ativo].counts[hk] || 0) + 1;
+                riskManager.recordExecutedOrder(`disp-${this.ativo}-${this.lastOrderDispatchAt}`, this.lastActiveMarketHour, this.ativo);
               }
               if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
               this.lastDispatchedOrderByAsset[this.ativo] = { side: finalSide, price: this.currentPrice, stopLoss: sig.stopLoss, takeProfit: sig.takeProfit, at: this.lastOrderDispatchAt };
