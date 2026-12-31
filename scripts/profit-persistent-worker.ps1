@@ -592,11 +592,13 @@ public class ProfitPersistentReader {
                                 }
                             }
 
-                            double bubbleBuyPct = (greenBubblePx + redBubblePx) > 0
+                            // Exige massa minima real de pixels (>= 25 px bolhas, >= 15 px barras/volume)
+                            // para impedir que 2-3 pixels vermelhos de linha/cursor gerem falso score -45 BEARISH!
+                            double bubbleBuyPct = (greenBubblePx + redBubblePx) >= 25
                                 ? Math.Round((double)greenBubblePx / (greenBubblePx + redBubblePx) * 100.0, 1) : 50.0;
-                            double liqImbPct = (bidBarPx + askBarPx) > 0
+                            double liqImbPct = (bidBarPx + askBarPx) >= 15
                                 ? Math.Round((double)bidBarPx / (bidBarPx + askBarPx) * 100.0, 1) : 50.0;
-                            double volBuyPct = (greenVolPx + redVolPx) > 0
+                            double volBuyPct = (greenVolPx + redVolPx) >= 15
                                 ? Math.Round((double)greenVolPx / (greenVolPx + redVolPx) * 100.0, 1) : 50.0;
 
                             // Score direcional (-100 a +100): 45% Bolas de Agressao + 35% Ofertas Bid/Ask + 20% Volume/Renovacao
