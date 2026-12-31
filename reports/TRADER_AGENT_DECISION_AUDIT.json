@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-31T07:20:00-04:00",
+  "auditMode": "READ_ONLY_NO_CODE_OR_DB_CHANGES",
+  "activeEnvironment": "SIMULATION",
+  "operationalPath": {
+    "activePipeline": [
+      "scripts/profit-persistent-worker.ps1",
+      "core/live-market-feed.js",
+      "core/engine.js (lines 850-1696)",
+      "core/self-healing-monitor.js",
+      "core/multi-agent-decision-orchestrator.js",
+      "core/ml-inference-bridge.js + ml/live_predictor.py",
+      "core/optimal-entry-point-finder.js",
+      "core/active-position-exit-manager.js",
+      "core/execution-router.js + core/win32-bridge.js"
+    ],
+    "unreachableInLiveFeedMode": [
+      "core/decision-engine.js (after return at engine.js:1696)",
+      "core/contextual-technical-analyzer.js",
+      "core/agent-learning-memory.js",
+      "core/shadow-mode-observer.js",
+      "core/strategy-manager.js:evaluateStrategies"
+    ]
+  },
+  "databaseAudit": {
+    "sqlitePath": "data/trader_agent_learning.db",
+    "tableCounts": {
+      "trade_opportunities": 1919,
+      "trade_decisions": 1919,
+      "trade_outcomes": 41,
+      "experience_memory": 38,
+      "model_registry": 8,
+      "model_metrics": 8,
+      "risk_events": 15,
+      "trade_executions": 0,
+      "trade_evaluations": 0,
+      "counterfactuals": 0,
+      "trailing_stop_events": 0
+    },
+    "decisionsDistribution": {
+      "WDO": { "BUY": 69, "SELL": 51, "WAIT": 1237 },
+      "WIN": { "BUY": 24, "SELL": 76, "WAIT": 462 }
+    },
+    "outcomesOverall": {
+      "n": 41,
+      "wins": 18,
+      "losses": 23,
+      "winRatePct": 43.9,
+      "ci95": [29.9, 59.0],
+      "profitFactor": 0.74,
+      "netPnlBrl": -171.4,
+      "expectancyBrl": -4.18,
+      "avgWinBrl": 26.81,
+      "avgLossBrl": 28.43,
+      "maxDrawdownBrl": 332.0,
+      "avgMaePts": 0.0,
+      "avgMfePts": 0.0
+    },
+    "outcomesByAsset": {
+      "WIN": { "n": 12, "wins": 5, "losses": 7, "winRatePct": 41.7, "profitFactor": 0.8, "netPnlBrl": -33.0 },
+      "WDO": { "n": 29, "wins": 13, "losses": 16, "winRatePct": 44.8, "profitFactor": 0.72, "netPnlBrl": -138.4 }
+    },
+    "outcomesBySide": {
+      "BUY": { "n": 23, "wins": 9, "losses": 14, "winRatePct": 39.1, "profitFactor": 0.27, "netPnlBrl": -325.0 },
+      "SELL": { "n": 18, "wins": 9, "losses": 9, "winRatePct": 50.0, "profitFactor": 1.74, "netPnlBrl": 153.6 }
+    },
+    "outcomesByRegime": {
+      "AUSENCIA_OPORTUNIDADE": { "n": 9, "wins": 2, "losses": 7, "winRatePct": 22.2, "profitFactor": 0.52, "netPnlBrl": -76.4 },
+      "REVERSAO": { "n": 5, "wins": 2, "losses": 3, "winRatePct": 40.0, "profitFactor": 0.27, "netPnlBrl": -73.0 },
+      "TENDENCIA_ALTA": { "n": 15, "wins": 8, "losses": 7, "winRatePct": 53.3, "profitFactor": 0.53, "netPnlBrl": -121.0 },
+      "TENDENCIA_BAIXA": { "n": 11, "wins": 5, "losses": 6, "winRatePct": 45.5, "profitFactor": 0.92, "netPnlBrl": -11.0 },
+      "LATERALIZACAO": { "n": 1, "wins": 1, "losses": 0, "winRatePct": 100.0, "profitFactor": 999, "netPnlBrl": 110.0 }
+    },
+    "legacyOfflineTradesHistoryJson": {
+      "n": 79,
+      "wins": 63,
+      "losses": 16,
+      "winRatePct": 79.7,
+      "profitFactor": 10.1,
+      "netPnlBrl": 2080.3,
+      "note": "Historical offline simulation prior to ProfitPro live/replay integration; not comparable to SQLite live/replay trade_outcomes."
+    }
+  },
+  "mlAudit": {
+    "trainedAt": "2026-12-28T21:35:37.427676+00:00",
+    "models": {
+      "WDO_BUY": { "aucOos": 0.5516, "recommendedThreshold": 0.42 },
+      "WDO_SELL": { "aucOos": 0.5627, "baseRateOosPct": 20.9 },
+      "WIN_BUY": { "aucOos": 0.5243, "recommendedThreshold": 0.58 },
+      "WIN_SELL": { "aucOos": 0.4821, "recommendedThreshold": 0.46 }
+    },
+    "defectiveLiveFeatures": [
+      "atr_ratio hardcoded to 1.0 in core/ml-inference-bridge.js:129",
+      "vol_ratio hardcoded to 1.0 in core/ml-inference-bridge.js:146",
+      "ema200 falls back to price when OCR misses (dist_ema200_atr becomes 0.0)"
+    ]
+  },
+  "sniperComparison": {
+    "isTimingLayer": true,
+    "conclusiveStatisticalComparison": false,
+    "reason": "Sniper executions share the same MultiAgentDecisionOrchestrator signal and are not separately tagged in trade_opportunities.setup."
+  },
+  "top5LossCauses": [
+    {
+      "rank": 1,
+      "cause": "Trading inside AUSENCIA_OPORTUNIDADE / sideways chop",
+      "affectedOutcomes": 7,
+      "pctOfAllLosses": 30.4,
+      "module": "core/order-flow-ai.js & core/market-regime-ai.js"
+    },
+    {
+      "rank": 2,
+      "cause": "BUY side asymmetry & premature/tight stops in reversals",
+      "affectedOutcomes": 14,
+      "pctOfAllLosses": 60.9,
+      "module": "core/active-position-exit-manager.js & core/optimal-entry-point-finder.js"
+    },
+    {
+      "rank": 3,
+      "cause": "Screen extraction blind spots (wick=0, POC=0, Bookmap 3px -45 bias)",
+      "module": "scripts/profit-persistent-worker.ps1 & core/engine.js"
+    },
+    {
+      "rank": 4,
+      "cause": "Uncalibrated additive probability formula & hardcoded ML features (1.0)",
+      "module": "core/multi-agent-decision-orchestrator.js & core/ml-inference-bridge.js"
+    },
+    {
+      "rank": 5,
+      "cause": "Missing 15M/60M context in live path & unpersisted MAE/MFE metrics",
+      "module": "core/engine.js"
+    }
+  ]
+}
