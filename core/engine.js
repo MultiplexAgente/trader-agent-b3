@@ -1415,15 +1415,12 @@ class TradingEngine extends EventEmitter {
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
-          // 12h–13h permite até 2 entradas respeitando o limite diário de 5; demais horas máximo 1 entrada/hora
-          const maxForThisHour = marketHour === 12 ? 2 : 1;
-          const hourlyQuotaReached = tradesThisHour >= maxForThisHour;
-          // Qualidade fixa e rigorosa: NUNCA reduz qualidade de sinal para cumprir meta mínima!
+          // Qualidade fixa e rigorosa: NUNCA reduz qualidade de sinal para cumprir meta mínima;
+          // Sem trava dura de 1/h: se surgir outra entrada forte na mesma hora (respeitando cooldown e limite diário de 5 por ativo), pode executar!
           const reqProb = 65;
           const reqDiff = 22;
           const qApproved = !outsidePrimeHours
             && !maxTradesReached
-            && !hourlyQuotaReached
             && !samePriceTrap
             && (quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL')
             && qProb >= reqProb
@@ -1468,13 +1465,11 @@ class TradingEngine extends EventEmitter {
             ? `Fora da janela operacional 09:00–13:00 BRT (hora atual do pregão: ${String(marketHour).padStart(2, '0')}h — novas entradas pausadas à tarde).`
             : (maxTradesReached
                 ? `Limite máximo de ${maxDailyTrades} entradas no período atingido (${totalTradesToday}/${maxDailyTrades}) — novas entradas encerradas para preservar o resultado.`
-                : (hourlyQuotaReached
-                    ? `Meta horária atingida (${tradesThisHour}/${maxForThisHour} entrada(s) na faixa das ${hourKey}h) — aguardando próxima hora para manter disciplina.`
-                    : (samePriceTrap
-                        ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 4 min.`
-                        : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
-                            ? `Confluência insuficiente (Prob=${qProb}% < ${reqProb}% ou diff=${qDominance} < ${reqDiff}).`
-                            : (quantEval.riskVetoReason || quantEval.timing.reason)))));
+                : (samePriceTrap
+                    ? `Anti-reentrada: já houve ${quantEval.finalAction} nesta mesma região (${lastSame.price}) há < 4 min.`
+                    : ((quantEval.finalAction === 'BUY' || quantEval.finalAction === 'SELL') && !qApproved
+                        ? `Confluência insuficiente (Prob=${qProb}% < ${reqProb}% ou diff=${qDominance} < ${reqDiff}).`
+                        : (quantEval.riskVetoReason || quantEval.timing.reason))));
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
           // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
@@ -1499,7 +1494,6 @@ class TradingEngine extends EventEmitter {
             !qApproved &&
             !outsidePrimeHours &&
             !maxTradesReached &&
-            !hourlyQuotaReached &&
             !samePriceTrap &&
             quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
             (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&
