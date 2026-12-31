@@ -930,7 +930,11 @@ class TradingEngine extends EventEmitter {
           if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
           this.lastQuantEntryBySide[`${this.ativo}_${sp.side}`] = { price: this.currentPrice, at: this.lastOrderDispatchAt };
           if (Number.isFinite(this.lastActiveMarketHour)) {
-            riskManager.recordExecutedOrder(`disp-${this.ativo}-${this.lastOrderDispatchAt}`, this.lastActiveMarketHour, this.ativo);
+            if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = {};
+            if (!this.hourlyTradesByAsset[this.ativo]) this.hourlyTradesByAsset[this.ativo] = { lastHour: this.lastActiveMarketHour, counts: {} };
+            const hk = String(this.lastActiveMarketHour).padStart(2, '0');
+            this.hourlyTradesByAsset[this.ativo].counts[hk] = (this.hourlyTradesByAsset[this.ativo].counts[hk] || 0) + 1;
+            riskManager._saveDailyState();
           }
           if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
           this.lastDispatchedOrderByAsset[this.ativo] = { side: sp.side, price: this.currentPrice, stopLoss: sigSn.stopLoss, takeProfit: sigSn.takeProfit, at: this.lastOrderDispatchAt };
@@ -1749,7 +1753,11 @@ class TradingEngine extends EventEmitter {
               if (!this.lastQuantEntryBySide) this.lastQuantEntryBySide = {};
               this.lastQuantEntryBySide[`${this.ativo}_${finalSide}`] = { price: this.currentPrice, at: this.lastOrderDispatchAt };
               if (Number.isFinite(this.lastActiveMarketHour)) {
-                riskManager.recordExecutedOrder(`disp-${this.ativo}-${this.lastOrderDispatchAt}`, this.lastActiveMarketHour, this.ativo);
+                if (!this.hourlyTradesByAsset) this.hourlyTradesByAsset = {};
+                if (!this.hourlyTradesByAsset[this.ativo]) this.hourlyTradesByAsset[this.ativo] = { lastHour: this.lastActiveMarketHour, counts: {} };
+                const hk = String(this.lastActiveMarketHour).padStart(2, '0');
+                this.hourlyTradesByAsset[this.ativo].counts[hk] = (this.hourlyTradesByAsset[this.ativo].counts[hk] || 0) + 1;
+                riskManager._saveDailyState();
               }
               if (!this.lastDispatchedOrderByAsset) this.lastDispatchedOrderByAsset = {};
               this.lastDispatchedOrderByAsset[this.ativo] = { side: finalSide, price: this.currentPrice, stopLoss: sig.stopLoss, takeProfit: sig.takeProfit, at: this.lastOrderDispatchAt };
