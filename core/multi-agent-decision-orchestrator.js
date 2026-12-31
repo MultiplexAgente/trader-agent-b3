@@ -493,8 +493,8 @@ class MultiAgentDecisionOrchestrator {
     const minDomL1L3ForVeto = ativo === 'WDO' ? 30 : 25;
     if ((timingRes.action === 'BUY' || timingRes.action === 'SELL') && domStructure && domBothSidesRead && Number(domStructure.weightedImbalancePct) > 0 && domTotalL10 >= minDomDepthForVeto && domTotalL1L3 >= minDomL1L3ForVeto) {
       const domImbNow = Number(domStructure.weightedImbalancePct);
-      const flowAlignedBuy = flowReport && flowReport.flowVerdict === 'BULLISH_INSTITUTIONAL';
-      const flowAlignedSell = flowReport && flowReport.flowVerdict === 'BEARISH_INSTITUTIONAL';
+      const flowAlignedBuy = flowRes && flowRes.flowVerdict === 'BULLISH_INSTITUTIONAL';
+      const flowAlignedSell = flowRes && flowRes.flowVerdict === 'BEARISH_INSTITUTIONAL';
       const buyVetoFloor = flowAlignedBuy ? 30 : 45;
       const sellVetoCeil = flowAlignedSell ? 70 : 55;
       if (timingRes.action === 'BUY' && domImbNow <= buyVetoFloor) {
