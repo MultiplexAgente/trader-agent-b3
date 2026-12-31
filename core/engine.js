@@ -1500,7 +1500,7 @@ class TradingEngine extends EventEmitter {
             stretchFromEma9 <= maxSniperStretch &&
             roomPtsStretch >= minRoomStretch &&
             pmOkStretch &&
-            qProb >= 70 &&
+            qProb >= 64 &&
             qDominance >= 35 &&
             !this.optimalEntryFinder.getPending(this.ativo)
           );
