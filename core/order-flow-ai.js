@@ -188,8 +188,9 @@ class EntryTimingAI {
       && !fallingKnifeTrap
       && !bookMapOpposes
       && flowAlignedEdge
-      && bookMapStrongMatch
-      && Boolean(debate) && Math.abs((debate.bullScore || 0) - (debate.bearScore || 0)) >= 80;
+      && Boolean(debate)
+      && Math.abs((debate.bullScore || 0) - (debate.bearScore || 0)) >= 55
+      && (bookMapStrongMatch || Number(debate.probabilityPct || 0) >= 82);
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongTrendIgnition) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop sem borda institucional confirmada.` };
     }
