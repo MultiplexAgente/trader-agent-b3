@@ -204,6 +204,20 @@ class EntryTimingAI {
     if (counterTrend && !strongCounterReversal) {
       return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido adivinhar topo/fundo em tendência.` };
     }
+    // 1.5b Proteção contra squeeze entre EMA9 e EMA21 em REVERSAO:
+    // Se em REVERSAO o preço já rompeu acima da EMA9 com vácuo até a EMA21 (>100 pts WIN / >2.5 pts WDO), não vende no meio do squeeze!
+    const squeezeAirPocket = regime === 'REVERSAO' && ema9 > 0 && ema21 > 0 && (
+      (candidateSide === 'SELL' && price > ema9 + (isWdo ? 1.0 : 30) && ema21 > price + (isWdo ? 2.5 : 100)) ||
+      (candidateSide === 'BUY' && price < ema9 - (isWdo ? 1.0 : 30) && ema21 < price - (isWdo ? 2.5 : 100))
+    );
+    if (squeezeAirPocket) {
+      return {
+        action: 'WAIT',
+        timingClass: 'SQUEEZE_ENTRE_MEDIAS',
+        reason: `Entrada ${candidateSide} vetada em REVERSAO: preço (${price}) rompeu EMA9 (${ema9}) com vácuo até EMA21 (${ema21}) — aguardar EMA21 ou retorno à EMA9.`
+      };
+    }
+
     // 2. NUNCA operar contra Mapa de Fluxo fortemente contrário (>= +-30)
     if (bookMapOpposes) {
       return { action: 'WAIT', timingClass: 'FLUXO_BOOKMAP_CONTRARIO', reason: `Mapa de Fluxo contrário (${bookMapFlow.direction}, score ${bookMapFlow.directionalScore}) — entrada evitada.` };

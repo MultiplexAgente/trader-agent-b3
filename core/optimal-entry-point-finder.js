@@ -43,7 +43,7 @@ class OptimalEntryPointFinder {
     const isBuy = side === 'BUY';
     const tick = isWdo ? 0.5 : 5.0;
     const minBetterDist = isWdo ? 1.5 : 45;   // Exige pelo menos 1.5 pt (WDO) / 45 pts (WIN) para EMA9/fallback
-    const minLineDist = isWdo ? -0.5 : -15;   // Se uma linha estrutural (Ajuste/Fechamento/VWAP/EMA21/Max/Min/Sup/Res) estiver próxima ou no toque, usa a linha!
+    const minLineDist = isWdo ? 0.5 : 25;   // Se uma linha estrutural estiver >= 25 pts à frente (evita preencher pior que o sinal ao aguardar virada de 35 pts)
     const defaultBetterDist = isWdo ? 2.0 : 65; // Recuo/repique técnico realista quando não há linha próxima
     const maxPullbackDist = isWdo ? 5.0 : 110;  // Máximo para EMA9
     const maxStructuralDist = isWdo ? 6.5 : 220; // Máximo para linhas institucionais (Ajuste, Fechamento, VWAP, EMA21, StopATR, Sup/Res)
