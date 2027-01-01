@@ -291,11 +291,19 @@ class EntryTimingAI {
       return { action: 'WAIT', timingClass: 'ENTRADA_ANTECIPADA', reason: 'Direção possível, mas fluxo institucional ainda não confirmou — aguardar confirmação.' };
     }
 
+    if (!bookMapStrongMatch && !colorMatches && distEma9 > safeAtr * 0.6 && !zoneEdgeBounce) {
+      return {
+        action: 'WAIT',
+        timingClass: 'ENTRADA_ATRASADA',
+        reason: `Sinal esticado (${distEma9.toFixed(1)} pts da EMA9 > ${(safeAtr * 0.6).toFixed(1)}) sem candle a favor — aguardando pullback na EMA9/linha.`
+      };
+    }
+
     const setupType = bookMapStrongMatch
       ? (colorMatches ? 'MAPA_FLUXO_CANDLE_CONFIRMADO' : 'MAPA_FLUXO_DIRECIONAL')
       : (colorMatches
         ? 'CANDLE_COLORIDO_CONFIRMADO'
-        : (distEma9 <= safeAtr * 0.6 ? 'PULLBACK_CONFIRMADO' : 'ROMPIMENTO_CONFIRMADO'));
+        : 'PULLBACK_CONFIRMADO');
     return { action: candidateSide, timingClass: 'ENTRADA_CONFIRMADA', setupType, reason: `${setupType} com tendência e fluxo institucional alinhados.` };
   }
 }
