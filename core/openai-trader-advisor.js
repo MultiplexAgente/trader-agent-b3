@@ -192,7 +192,7 @@ class OpenAITraderAdvisor {
       contents: [{ role: 'user', parts }],
       generationConfig: {
         temperature: 0.15,
-        maxOutputTokens: Math.max(maxTokens, 1200),
+        maxOutputTokens: Math.max(maxTokens, 2048),
         responseMimeType: 'application/json'
       }
     };
