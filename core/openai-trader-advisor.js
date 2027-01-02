@@ -107,7 +107,7 @@ class OpenAITraderAdvisor {
   getModel() {
     const provider = this.getProvider();
     if (provider === 'GEMINI') {
-      return process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      return process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
     }
     return process.env.OPENAI_MODEL || 'gpt-5.5';
   }
@@ -184,9 +184,9 @@ class OpenAITraderAdvisor {
       } catch (_) {}
     }
 
-    const modelId = this.getModel();
+    const primaryModel = this.getModel();
+    const fallbackChain = Array.from(new Set([primaryModel, 'gemini-3.1-flash-lite', 'gemini-flash-latest']));
     const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const reqBody = {
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts }],
@@ -197,37 +197,46 @@ class OpenAITraderAdvisor {
       }
     };
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(reqBody),
-      signal: controller.signal
-    });
-    clearTimeout(timeout);
+    let lastErr = 'GEMINI_UNKNOWN_ERROR';
+    for (const modelId of fallbackChain) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30000);
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reqBody),
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
 
-    const data = await response.json();
-    if (!response.ok) {
-      return { ok: false, error: (data && data.error && data.error.message) || `GEMINI_HTTP_${response.status}` };
+      const data = await response.json();
+      if (!response.ok) {
+        lastErr = (data && data.error && data.error.message) || `GEMINI_HTTP_${response.status}`;
+        if (response.status === 503 || response.status === 429 || /high demand|unavailable/i.test(lastErr)) {
+          continue;
+        }
+        return { ok: false, error: lastErr };
+      }
+
+      const cand = data && data.candidates && data.candidates[0];
+      const rawText = (cand && cand.content && Array.isArray(cand.content.parts))
+        ? cand.content.parts.map(p => p.text || '').join('\n').trim()
+        : '{}';
+      const cleanedText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      const parsed = JSON.parse(cleanedText || '{}');
+      const um = (data && data.usageMetadata) || {};
+      const usage = {
+        prompt_tokens: Number(um.promptTokenCount || 0),
+        completion_tokens: Number(um.candidatesTokenCount || 0),
+        total_tokens: Number(um.totalTokenCount || 0)
+      };
+      this.totalCalls++;
+      this.totalTokensUsed += usage.total_tokens;
+
+      return { ok: true, parsed, usage, model: modelId, visionAttached };
     }
-
-    const cand = data && data.candidates && data.candidates[0];
-    const rawText = (cand && cand.content && Array.isArray(cand.content.parts))
-      ? cand.content.parts.map(p => p.text || '').join('\n').trim()
-      : '{}';
-    const cleanedText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-    const parsed = JSON.parse(cleanedText || '{}');
-    const um = (data && data.usageMetadata) || {};
-    const usage = {
-      prompt_tokens: Number(um.promptTokenCount || 0),
-      completion_tokens: Number(um.candidatesTokenCount || 0),
-      total_tokens: Number(um.totalTokenCount || 0)
-    };
-    this.totalCalls++;
-    this.totalTokensUsed += usage.total_tokens;
-
-    return { ok: true, parsed, usage, model: modelId, visionAttached };
+    return { ok: false, error: lastErr };
   }
 
   async _callOpenAI(systemPrompt, userText, includeChartImage = true, maxTokens = 900) {
