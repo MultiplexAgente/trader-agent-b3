@@ -1415,13 +1415,11 @@ class TradingEngine extends EventEmitter {
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
-          // Garimpagem horária: se já passou dos 30 min da hora atual (09h–12h) sem nenhuma entrada executada nesta hora,
-          // ativa busca ativa pelo fluxo dominante da hora (sem ignorar travas de segurança/veto de risco/padrão contrário).
+          // Garimpagem horária: ativa desde o minuto :00 sempre que a hora atual (09h–12h) ainda estiver com 0 entradas,
+          // analisando o contexto de mercado e fluxo dominante da hora para armar o Sniper sem esperar :30.
           const hourlyFlowHunterActive = !outsidePrimeHours
             && !maxTradesReached
-            && tradesThisHour === 0
-            && Number.isFinite(marketMinute)
-            && marketMinute >= 30;
+            && tradesThisHour === 0;
           const reqProb = hourlyFlowHunterActive ? 60 : 65;
           const reqDiff = hourlyFlowHunterActive ? 15 : 22;
           const qApproved = !outsidePrimeHours
