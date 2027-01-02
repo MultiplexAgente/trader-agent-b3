@@ -115,8 +115,11 @@ class ActivePositionExitManager {
     const bmAgainstMod = isBuy ? (bmScore <= -10) : (bmScore >= 10);
     const pmAgainstStrong = isBuy ? (pmAggr <= 43) : (pmAggr >= 57);
     const pmAgainstMod = isBuy ? (pmAggr <= 47) : (pmAggr >= 53);
+    const emaBreakMargin = isWdo ? 1.0 : 30;
     const lostBothEmas = (ema9 > 0 && ema21 > 0) && (
-      isBuy ? (currentPrice < ema9 && currentPrice < ema21) : (currentPrice > ema9 && currentPrice > ema21)
+      isBuy
+        ? (currentPrice < ema9 - emaBreakMargin && currentPrice < ema21 - emaBreakMargin)
+        : (currentPrice > ema9 + emaBreakMargin && currentPrice > ema21 + emaBreakMargin)
     );
 
     const againstSignals = [];
@@ -218,43 +221,45 @@ class ActivePositionExitManager {
     // Aguarda 20s no WDO / 45s no WIN após a entrada para não ser violinado pelo ruído normal do 5Min
     const minCutElapsedSec = isWdo ? 20 : 45;
     if (elapsedSec >= minCutElapsedSec) {
-      const cutSoftPts = isWdo ? -2.0 : -140;
-      const cutMidPts = isWdo ? -2.5 : -160;
-      const cutMaxGuardPts = isWdo ? -3.5 : -175;
+      const cutSoftPts = isWdo ? -2.5 : -140;
+      const cutMidPts = isWdo ? -3.0 : -160;
+      const cutMaxGuardPts = isWdo ? -3.8 : -175;
+      const flowClearlyAgainst = againstSignals.length >= 2;
+      const anyConfirmedAgainst = againstSignals.length >= 1 || bmAgainstMod || pmAgainstMod;
 
-      // Proteção dura antecipada (-3.5 pts WDO / -220 pts WIN — nunca deixa sangrar até o stop cheio!)
-      if (elapsedSec >= (isWdo ? 25 : 60) && curPts <= cutMaxGuardPts) {
+      // Proteção antecipada extrema (-3.8 pts WDO / -175 pts WIN): só corta se houver confirmação real contra (nunca corta pavio sem fluxo contra)
+      if (elapsedSec >= (isWdo ? 25 : 60) && curPts <= cutMaxGuardPts && anyConfirmedAgainst) {
         return {
           action: 'EXIT',
           exitType: 'EARLY_LOSS_CUT_GUARD',
           curPts,
           mfePts,
           givebackPts,
-          reason: `STOP_LOSS_ANTECIPADO (${cutMaxGuardPts}): operação atingiu ${curPts.toFixed(1)} pts — encerrando antes do stop cheio!`
+          reason: `STOP_LOSS_ANTECIPADO (${cutMaxGuardPts}): operação atingiu ${curPts.toFixed(1)} pts com fluxo/estrutura contra (${againstSignals.join(' + ') || 'agressão contrária'}) — encerrando antes do stop cheio!`
         };
       }
 
-      // Corte em -2.5 pts (WDO) / -180 pts (WIN) com qualquer 1 sinal claro contra
-      if (curPts <= cutMidPts && (againstSignals.length >= 1 || bmAgainstMod || pmAgainstMod)) {
+      // Corte em -3.0 pts (WDO) / -160 pts (WIN): exige >= 2 sinais fortes confirmando que vai ao stop
+      if (curPts <= cutMidPts && flowClearlyAgainst) {
         return {
           action: 'EXIT',
           exitType: 'EARLY_LOSS_CUT_2_5PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `EARLY_LOSS_CUT (${cutMidPts}): operação em ${curPts.toFixed(1)} pts com confirmação contra (${againstSignals.join(' + ') || 'fluxo contrário'}) — saindo com stop menor antes do stop cheio!`
+          reason: `EARLY_LOSS_CUT (${cutMidPts}): operação em ${curPts.toFixed(1)} pts com múltipla confirmação contra (${againstSignals.join(' + ')}) — saindo antes do stop cheio!`
         };
       }
 
-      // Corte em -2.0 pts (WDO) / -150 pts (WIN) quando >= 2 sinais fortes confirmam erro OU preso >= 8 min no prejuízo
-      if (curPts <= cutSoftPts && (againstSignals.length >= 2 || (elapsedSec >= 480 && (againstSignals.length >= 1 || bmAgainstMod)))) {
+      // Corte em -2.5 pts (WDO) / -140 pts (WIN): exige >= 2 sinais fortes + fluxo agressor contrário (PM ou Bookmap) OU preso >= 8 min sem reação
+      if (curPts <= cutSoftPts && ((flowClearlyAgainst && (pmAgainstStrong || bmAgainstStrong)) || (elapsedSec >= 480 && flowClearlyAgainst))) {
         return {
           action: 'EXIT',
           exitType: 'EARLY_LOSS_CUT_2PTS',
           curPts,
           mfePts,
           givebackPts,
-          reason: `EARLY_LOSS_CUT (${cutSoftPts}): erro confirmado em ${curPts.toFixed(1)} pts (${againstSignals.join(' + ') || 'sem reação em 8min'}) — cortando loss cedo!`
+          reason: `EARLY_LOSS_CUT (${cutSoftPts}): erro claro confirmado em ${curPts.toFixed(1)} pts (${againstSignals.join(' + ')}) — cortando loss antes do stop cheio!`
         };
       }
     }
