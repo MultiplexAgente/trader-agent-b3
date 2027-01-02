@@ -1472,6 +1472,28 @@ class TradingEngine extends EventEmitter {
                         : (quantEval.riskVetoReason || quantEval.timing.reason))));
           const qReason = `[AGENTE TRADER${isReplayChart ? ' REPLAY' : ''} | ${tfLabel}${macroTag} | Regime=${quantEval.regime.regime} | Fluxo=${quantEval.orderFlow.flowVerdict}${pmTag}${peerTag}${bmTag}${domTag}${stopAtrTag}${locTag}${patTag}${mlTag}${zoneTag}${dpTag} | Bull=${quantEval.debate.bullScore} vs Bear=${quantEval.debate.bearScore}] ${blockExtra}`;
 
+          // INVALIDAÇÃO DE SNIPER PENDENTE POR VIRADA DE CANDLE 5M:
+          // Se um novo candle 5M fechou virando o Debate Bull/Bear (ou zona Suporte/Resistência com placar a favor do lado oposto),
+          // cancela imediatamente o Sniper antigo para nunca disparar uma venda em cima de um suporte comprador recém-formado (ou vice-versa)!
+          const activePendingSniper = this.optimalEntryFinder.getPending(this.ativo);
+          if (activePendingSniper && quantEval && quantEval.debate) {
+            const bScoreNow = Number(quantEval.debate.bullScore || 0);
+            const sScoreNow = Number(quantEval.debate.bearScore || 0);
+            const zSigNow = (quantEval.zones && quantEval.zones.zoneSignal) || '';
+            const flippedToBuy = activePendingSniper.side === 'SELL' && (
+              bScoreNow > sScoreNow + 15 ||
+              (zSigNow === 'SUPORTE_TOCA_E_VOLTA_BUY' && bScoreNow >= sScoreNow)
+            );
+            const flippedToSell = activePendingSniper.side === 'BUY' && (
+              sScoreNow > bScoreNow + 15 ||
+              (zSigNow === 'RESISTENCIA_TOCA_E_VOLTA_SELL' && sScoreNow >= bScoreNow)
+            );
+            if (flippedToBuy || flippedToSell) {
+              this.optimalEntryFinder.clearSniper(this.ativo);
+              this.log('SNIPER_PONTO_OTIMO_CANCELADO', `[${this.ativo}] Sniper ${activePendingSniper.side} pendente cancelado: fechamento ${tfLabel} virou a tese (Bull=${bScoreNow} vs Bear=${sScoreNow}${zSigNow ? ' | ' + zSigNow : ''}).`, 'INFO');
+            }
+          }
+
           // AUTO-ARMAR SNIPER EM SINAL FORTE ESTICADO (ENTRADA_ATRASADA):
           // Só arma se o esticamento for moderado (<= 8.0 pts da EMA9 no WDO / <= 320 pts no WIN),
           // houver espaço livre até o próximo obstáculo (>= 3.5 pts WDO / >= 150 pts WIN — nunca vende no fundo / compra no topo!)
