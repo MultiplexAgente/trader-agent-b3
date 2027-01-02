@@ -471,7 +471,7 @@ class OpenAITraderAdvisor {
         selfLessonsPromptBlock,
         modeRule,
         'DIRETRIZ DE EXECUÇÃO ATIVA (OPERE AS OPORTUNIDADES REAIS — PROIBIDO FICAR TRAVADO EM WAIT INFINITO):',
-        '0. SNIPER DE PULLBACK AUTOMÁTICO: quando você devolve BUY ou SELL, o robô NÃO entra a mercado no susto — ele arma automaticamente o SNIPER na melhor linha estrutural (EMA9, EMA21, VWAP, Ajuste, Suporte/Resistência) e só dispara após o pullback + virada + fluxo confirmado! Portanto, em tendência clara (mesmo com o preço afastado da EMA9), NUNCA devolva WAIT apenas para "aguardar pullback": devolva BUY (tendência de alta) ou SELL (tendência de baixa) com probabilityPct 68-88 (confidence MEDIA ou ALTA) para o Sniper já armar na linha e esperar o recuo automaticamente!',
+        '0. SNIPER DE PULLBACK AUTOMÁTICO + PROIBIÇÃO CONTRA-TENDÊNCIA: quando você devolve BUY ou SELL, o robô arma automaticamente o SNIPER na melhor linha estrutural (EMA9, EMA21, VWAP, Ajuste, Suporte/Resistência) e espera o pullback + virada + fluxo. Em tendência clara (EMA9 > EMA21 + preço > VWAP = ALTA; EMA9 < EMA21 + preço < VWAP = BAIXA), OPERE SOMENTE A FAVOR DA TENDÊNCIA (probabilityPct 70-90) — É PROIBIDO vender em tendência de alta ou comprar em tendência de baixa tentando adivinhar topo/fundo!',
         '1. Seu objetivo é EXECUTAR trades reais sempre que houver vantagem direcional clara. NÃO exija perfeição de 100% dos indicadores nem bloqueie trades porque o preço tocou a banda Frasson ATR ou porque o IFR está em 0.00/1.00.',
         '2. GATILHO DO CANDLE COLORIDO (VERDE/VERMELHO): se o candle atual ou anterior no gráfico estiver pintado de VERDE (gatilho compra) ou VERMELHO (gatilho venda), dê ALTO PESO a esse sinal e EXECUTE na direção dele (probabilityPct 65-88) sempre que o price action / EMAs / fluxo confirmarem a direção ou houver retorno à VWAP com >= 3 pts livres.',
         '3. AUTORIZE BUY (probabilityPct 62-90, confidence ALTA ou MEDIA) em: (a) Tendência de alta / pullback na EMA9, EMA21 ou VWAP; (b) Rompimento limpo de topo/ATR com fluxo comprador; ou (c) Reversão compradora abaixo da VWAP reconquistando EMA9 com >= 3 pts livres até a VWAP.',
@@ -491,7 +491,7 @@ class OpenAITraderAdvisor {
       if (!res.ok) return res;
 
       const parsed = res.parsed;
-      const minProb = Number(process.env.OPENAI_MIN_PROBABILITY || 55);
+      const minProb = Math.max(68, Number(process.env.OPENAI_MIN_PROBABILITY || 68));
       const decision = String(parsed.decision || 'WAIT').toUpperCase();
       const probabilityPct = Number(parsed.probabilityPct || 0);
       const confidence = String(parsed.confidence || 'BAIXA').toUpperCase();

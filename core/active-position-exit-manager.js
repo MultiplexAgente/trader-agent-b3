@@ -218,7 +218,18 @@ class ActivePositionExitManager {
     const domAgainst = domReliable && (isBuy ? (domImbNow <= 45) : (domImbNow >= 55));
     if (domAgainst) againstSignals.push(`SuperDOM contrário (${domImbNow}%)`);
 
-    // Aguarda 20s no WDO / 45s no WIN após a entrada para não ser violinado pelo ruído normal do 5Min
+    // WIN: saída 100% sob controle do OCO/Trailing Stop do usuário no ProfitPro (dados reais: 50% WR no OCO vs 0W x 8L no corte antecipado)
+    if (!isWdo && earlyLossOnly) {
+      return {
+        action: 'HOLD',
+        curPts,
+        mfePts,
+        givebackPts,
+        reason: `WIN em ${curPts.toFixed(1)} pts — Stop/Gain 100% sob controle do OCO/Trailing do usuário no ProfitPro.`
+      };
+    }
+
+    // Aguarda 20s no WDO após a entrada para não ser violinado pelo ruído normal do 5Min
     const minCutElapsedSec = isWdo ? 20 : 45;
     if (elapsedSec >= minCutElapsedSec) {
       const cutSoftPts = isWdo ? -2.5 : -140;

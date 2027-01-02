@@ -194,21 +194,10 @@ class EntryTimingAI {
     if ((regime === 'LATERALIZACAO' || regime === 'COMPRESSAO' || regime === 'MERCADO_IRREGULAR' || regime === 'AUSENCIA_OPORTUNIDADE') && !isInstitutionalRangeBounce && !strongTrendIgnition) {
       return { action: 'WAIT', timingClass: 'SEM_VANTAGEM_ESTATISTICA', reason: `Regime ${regime} bloqueado — proibido operar lateralidade/chop sem borda institucional confirmada.` };
     }
-    // 1.5 Contra-tendência: bloqueia se não houver reversão clara com Mapa de Fluxo ou ML forte
+    // 1.5 Contra-tendência: BLOQUEIO ESTRITO — proibido adivinhar topo/fundo contra TENDENCIA_ALTA ou TENDENCIA_BAIXA
     const counterTrend = (candidateSide === 'SELL' && regime === 'TENDENCIA_ALTA') || (candidateSide === 'BUY' && regime === 'TENDENCIA_BAIXA');
-    const patNameNow = String((patternRes && patternRes.pattern) || '');
-    const isAlignedReversalPattern = Boolean(
-      (candidateSide === 'BUY' && /ENGULFING_BULL|HAMMER_BULL|MORNING_STAR_BULL|DOJI_DRAGONFLY_BULL|MARUBOZU_BULL/.test(patNameNow)) ||
-      (candidateSide === 'SELL' && /ENGULFING_BEAR|SHOOTING_STAR_BEAR|EVENING_STAR_BEAR|DOJI_GRAVESTONE_BEAR|MARUBOZU_BEAR/.test(patNameNow))
-    );
-    const minCounterMlProb = (zoneEdgeBounce && isAlignedReversalPattern) ? 35 : 42;
-    const mlCounterEdge = Boolean(mlPrediction && mlPrediction.available && (
-      (candidateSide === 'BUY' && bP >= minCounterMlProb && bP > sP + 15) ||
-      (candidateSide === 'SELL' && sP >= minCounterMlProb && sP > bP + 15)
-    ));
-    const strongCounterReversal = flowAlignedEdge && !bookMapOpposes && (bookMapStrongMatch || ((zoneEdgeBounce || isAlignedReversalPattern) && mlCounterEdge));
-    if (counterTrend && !strongCounterReversal) {
-      return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido adivinhar topo/fundo em tendência.` };
+    if (counterTrend) {
+      return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido operar contra a tendência.` };
     }
     // 1.5b Proteção contra squeeze entre EMA9 e EMA21 em REVERSAO:
     // Se em REVERSAO o preço já rompeu acima da EMA9 com vácuo até a EMA21 (>100 pts WIN / >2.5 pts WDO), não vende no meio do squeeze!
