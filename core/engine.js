@@ -1415,10 +1415,15 @@ class TradingEngine extends EventEmitter {
           );
           const qProb = (quantEval.debate && quantEval.debate.probabilityPct) || 55;
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
-          // Qualidade fixa e rigorosa: NUNCA reduz qualidade de sinal para cumprir meta mínima;
-          // Sem trava dura de 1/h: se surgir outra entrada forte na mesma hora (respeitando cooldown e limite diário de 5 por ativo), pode executar!
-          const reqProb = 65;
-          const reqDiff = 22;
+          // Garimpagem horária: se já passou dos 30 min da hora atual (09h–12h) sem nenhuma entrada executada nesta hora,
+          // ativa busca ativa pelo fluxo dominante da hora (sem ignorar travas de segurança/veto de risco/padrão contrário).
+          const hourlyFlowHunterActive = !outsidePrimeHours
+            && !maxTradesReached
+            && tradesThisHour === 0
+            && Number.isFinite(marketMinute)
+            && marketMinute >= 30;
+          const reqProb = hourlyFlowHunterActive ? 60 : 65;
+          const reqDiff = hourlyFlowHunterActive ? 15 : 22;
           const qApproved = !outsidePrimeHours
             && !maxTradesReached
             && !samePriceTrap
@@ -1558,6 +1563,53 @@ class TradingEngine extends EventEmitter {
               }
             });
             this.log('SNIPER_PONTO_OTIMO_ARMADO', `[${this.ativo} ${tfLabel}] Sinal esticado (${qProb}%) -> ${optStretch.reason}`, 'INFO');
+          } else if (!qApproved && hourlyFlowHunterActive && !samePriceTrap && !this.optimalEntryFinder.getPending(this.ativo)) {
+            const flowVerdictNow = (quantEval.orderFlow && quantEval.orderFlow.flowVerdict) || 'NEUTRAL';
+            const flowDirNow = flowVerdictNow === 'BULLISH_INSTITUTIONAL'
+              ? 'BUY'
+              : (flowVerdictNow === 'BEARISH_INSTITUTIONAL'
+                ? 'SELL'
+                : (pmNowStretch >= 54 ? 'BUY' : (pmNowStretch <= 46 ? 'SELL' : null)));
+            const timingClsNow = (quantEval.timing && quantEval.timing.timingClass) || '';
+            const hardVetoCls = ['VELA_FORCA_CONTRARIA', 'DOJI_INDECISAO_WAIT', 'PADRAO_CONTRARIO_VETO', 'SQUEEZE_ENTRE_MEDIAS', 'FLUXO_BOOKMAP_CONTRARIO', 'FLUXO_CONTRARIO'].includes(timingClsNow);
+            const minHunterRoom = this.ativo === 'WDO' ? 1.5 : 60;
+            const maxHunterStretch = this.ativo === 'WDO' ? 8.0 : 350;
+            const hunterStretch = (effEma9 > 0 && this.currentPrice > 0 && flowDirNow)
+              ? (flowDirNow === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
+              : 0;
+            if (flowDirNow && stretchedCandidate === flowDirNow && !hardVetoCls && !quantEval.riskVetoReason && qProb >= 60 && qDominance >= 15 && roomPtsStretch >= minHunterRoom && hunterStretch <= maxHunterStretch) {
+              const optHunter = this.optimalEntryFinder.findOptimalEntry({
+                ativo: this.ativo,
+                side: flowDirNow,
+                currentPrice: this.currentPrice,
+                indicators: this.lastEffectiveIndicators || piLive,
+                zoneReport: quantEval.zones || null,
+                decisionPoints: piLive.decisionPoints || null,
+                stopAtrLevel: Number(piLive.stopAtrLevel || 0)
+              });
+              this.optimalEntryFinder.armSniper({
+                ativo: this.ativo,
+                side: flowDirNow,
+                optimalPlan: optHunter,
+                signalPayload: {
+                  side: flowDirNow,
+                  tfLabel,
+                  finalProb: qProb,
+                  finalConf: qConf,
+                  bucketKey: check.bucketKey,
+                  patternKey: `${this.ativo}_${tfLabel}_${flowDirNow}_SNIPER_HORA`,
+                  stopDist: this.ativo === 'WDO' ? 6.0 : 300,
+                  gainDist: this.ativo === 'WDO' ? 10.0 : 450,
+                  sig: {
+                    side: flowDirNow,
+                    ativo: this.ativo,
+                    strategyId: `SNIPER_FLUXO_HORA_${tfLabel}`,
+                    strategyName: `SNIPER Fluxo ${hourKey}h (${optHunter.anchorLabel} ${optHunter.optimalPrice}) [Prob ${qProb}%]`
+                  }
+                }
+              });
+              this.log('SNIPER_PONTO_OTIMO_ARMADO', `[${this.ativo} ${tfLabel}] [GARIMPAGEM_HORA ${hourKey}h] Fluxo + Debate (${qProb}%) -> ${optHunter.reason}`, 'INFO');
+            }
           }
 
           if (qApproved) {
