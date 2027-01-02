@@ -1417,7 +1417,7 @@ class TradingEngine extends EventEmitter {
           const qDominance = quantEval.debate ? Math.abs((quantEval.debate.bullScore || 0) - (quantEval.debate.bearScore || 0)) : 0;
           // Modo Alta Assertividade: NUNCA reduz qualidade de sinal nem força entrada por hora (GARIMPAGEM_HORA desativada).
           const hourlyFlowHunterActive = false;
-          const reqProb = 70;
+          const reqProb = 68;
           const reqDiff = 25;
           const qApproved = !outsidePrimeHours
             && !maxTradesReached
