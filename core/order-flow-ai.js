@@ -197,10 +197,15 @@ class EntryTimingAI {
     // 1.5 Contra-tendência: bloqueia se não houver reversão clara com Mapa de Fluxo ou ML forte
     const counterTrend = (candidateSide === 'SELL' && regime === 'TENDENCIA_ALTA') || (candidateSide === 'BUY' && regime === 'TENDENCIA_BAIXA');
     const mlCounterEdge = Boolean(mlPrediction && mlPrediction.available && (
-      (candidateSide === 'BUY' && bP >= 45 && bP > sP + 15) ||
-      (candidateSide === 'SELL' && sP >= 45 && sP > bP + 15)
+      (candidateSide === 'BUY' && bP >= 42 && bP > sP + 15) ||
+      (candidateSide === 'SELL' && sP >= 42 && sP > bP + 15)
     ));
-    const strongCounterReversal = flowAlignedEdge && !bookMapOpposes && (bookMapStrongMatch || (zoneEdgeBounce && mlCounterEdge));
+    const patNameNow = String((patternRes && patternRes.pattern) || '');
+    const isAlignedReversalPattern = Boolean(
+      (candidateSide === 'BUY' && /ENGULFING_BULL|HAMMER_BULL|MORNING_STAR_BULL|DOJI_DRAGONFLY_BULL/.test(patNameNow)) ||
+      (candidateSide === 'SELL' && /ENGULFING_BEAR|SHOOTING_STAR_BEAR|EVENING_STAR_BEAR|DOJI_GRAVESTONE_BEAR/.test(patNameNow))
+    );
+    const strongCounterReversal = flowAlignedEdge && !bookMapOpposes && (bookMapStrongMatch || ((zoneEdgeBounce || isAlignedReversalPattern) && mlCounterEdge));
     if (counterTrend && !strongCounterReversal) {
       return { action: 'WAIT', timingClass: 'CONTRA_TENDENCIA_BLOQUEADO', reason: `Entrada ${candidateSide} bloqueada contra regime ${regime} — proibido adivinhar topo/fundo em tendência.` };
     }
