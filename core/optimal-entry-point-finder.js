@@ -43,11 +43,36 @@ class OptimalEntryPointFinder {
     const isBuy = side === 'BUY';
     const tick = isWdo ? 0.5 : 5.0;
     const minBetterDist = isWdo ? 1.5 : 45;   // Exige pelo menos 1.5 pt (WDO) / 45 pts (WIN) para EMA9/fallback
-    const minLineDist = isWdo ? 0.5 : 25;   // Se uma linha estrutural estiver >= 25 pts à frente (evita preencher pior que o sinal ao aguardar virada de 35 pts)
-    const defaultBetterDist = isWdo ? 2.0 : 95; // Recuo/repique técnico realista quando não há linha próxima (evita vender fundo / comprar topo esticado)
-    const maxPullbackDist = isWdo ? 5.0 : 180;  // Máximo para EMA9
+    const minLineDist = isWdo ? 0.5 : 25;     // Distância mínima para linhas institucionais
+    const defaultBetterDist = isWdo ? 2.5 : 110; // Fallback técnico se não houver linha estrutural
+    const maxPullbackDist = isWdo ? 5.0 : 180;   // Máximo para EMA9
     const maxStructuralDist = isWdo ? 6.5 : 300; // Máximo para linhas institucionais (Ajuste, Fechamento, VWAP, EMA21, StopATR, Sup/Res)
-    const invalidationExtra = isWdo ? 3.0 : 120;
+    const invalidationExtra = isWdo ? 3.0 : 140;
+    const confluenceBand = isWdo ? 1.5 : 55;     // Cluster de 2+ linhas institucionais próximas
+    const obstacleDangerDist = isWdo ? 2.0 : 75; // Distância mínima livre até suporte/resistência oposto
+
+    const vwapLvl = Number(indicators.vwapDaily || indicators.vwap || 0);
+    const ema9Lvl = Number(indicators.ema9 || 0);
+    const ema21Lvl = Number(indicators.ema21 || 0);
+    const allStructuralLevels = [];
+    const registerStruct = (label, lv) => {
+      const n = Number(lv || 0);
+      if (n > 0) allStructuralLevels.push({ label, level: this._roundTick(n, tick) });
+    };
+    registerStruct('VWAP', vwapLvl);
+    registerStruct('EMA21', ema21Lvl);
+    registerStruct('StopATR', stopAtrLevel);
+    if (zoneReport && zoneReport.available) {
+      if (zoneReport.nearestSupport) registerStruct('Suporte', zoneReport.nearestSupport.level);
+      if (zoneReport.nearestResistance) registerStruct('Resistencia', zoneReport.nearestResistance.level);
+    }
+    if (decisionPoints && decisionPoints.available) {
+      registerStruct('Ajuste_Ant', decisionPoints.priorSettlement);
+      registerStruct('Fechamento_Ant', decisionPoints.priorClose);
+      registerStruct('Max_Ant', decisionPoints.priorHigh);
+      registerStruct('Min_Ant', decisionPoints.priorLow);
+      registerStruct('Abertura_Ant', decisionPoints.priorOpen);
+    }
 
     const candidates = [];
     const addCand = (label, lvl, weight = 1, maxDist = maxPullbackDist, minDist = minBetterDist) => {
@@ -66,18 +91,18 @@ class OptimalEntryPointFinder {
       }
     };
 
-    addCand('EMA9', indicators.ema9, 3, maxPullbackDist, minBetterDist);
-    addCand('VWAP', indicators.vwapDaily || indicators.vwap, 4, maxStructuralDist, minLineDist);
-    addCand('EMA21', indicators.ema21, 4, maxStructuralDist, minLineDist);
+    addCand('EMA9', ema9Lvl, 2, maxPullbackDist, minBetterDist);
+    addCand('VWAP', vwapLvl, 5, maxStructuralDist, minLineDist);
+    addCand('EMA21', ema21Lvl, 5, maxStructuralDist, minLineDist);
     addCand('StopATR', stopAtrLevel, 3, maxStructuralDist, minLineDist);
 
     if (zoneReport && zoneReport.available) {
-      if (isBuy && zoneReport.nearestSupport) addCand('Suporte', zoneReport.nearestSupport.level, 4, maxStructuralDist, minLineDist);
-      if (!isBuy && zoneReport.nearestResistance) addCand('Resistencia', zoneReport.nearestResistance.level, 4, maxStructuralDist, minLineDist);
+      if (isBuy && zoneReport.nearestSupport) addCand('Suporte', zoneReport.nearestSupport.level, 5, maxStructuralDist, minLineDist);
+      if (!isBuy && zoneReport.nearestResistance) addCand('Resistencia', zoneReport.nearestResistance.level, 5, maxStructuralDist, minLineDist);
     }
 
     if (decisionPoints && decisionPoints.available) {
-      addCand('Ajuste_Ant', decisionPoints.priorSettlement, 5, maxStructuralDist, minLineDist);
+      addCand('Ajuste_Ant', decisionPoints.priorSettlement, 6, maxStructuralDist, minLineDist);
       addCand('Fechamento_Ant', decisionPoints.priorClose, 4, maxStructuralDist, minLineDist);
       addCand('Max_Ant', decisionPoints.priorHigh, 4, maxStructuralDist, minLineDist);
       addCand('Min_Ant', decisionPoints.priorLow, 4, maxStructuralDist, minLineDist);
@@ -88,31 +113,80 @@ class OptimalEntryPointFinder {
     let chosenLabel;
     let chosenDist;
 
+    const isInstitutional = c => [
+      'Ajuste_Ant', 'Fechamento_Ant', 'VWAP', 'EMA21',
+      'Max_Ant', 'Min_Ant', 'Abertura_Ant', 'StopATR',
+      'Suporte', 'Resistencia'
+    ].includes(c.label);
+
     if (candidates.length > 0) {
-      // Escolhe a linha/nível mais próximo; porém, se a âncora mais próxima for apenas EMA9 rasa (< 95 pts WIN / < 2.5 pts WDO)
-      // e houver linha institucional (Ajuste, Fechamento, VWAP, EMA21, Max/Min/Abertura, Sup/Res, StopATR) até 220 pts, usa a linha!
-      candidates.sort((a, b) => (Math.abs(a.distPts) - Math.abs(b.distPts)) || (b.weight - a.weight));
-      let best = candidates[0];
-      const shallowCap = isWdo ? 2.5 : 95;
-      const isInstitutional = c => [
-        'Ajuste_Ant', 'Fechamento_Ant', 'VWAP', 'EMA21',
-        'Max_Ant', 'Min_Ant', 'Abertura_Ant', 'StopATR',
-        'Suporte', 'Resistencia'
-      ].includes(c.label);
-      const structural = candidates.find(isInstitutional);
-      if (!isInstitutional(best) && structural && best.distPts < shallowCap) {
-        best = structural;
+      // Scoring inteligente do Sniper:
+      // 1) Prioriza linhas institucionais e clusters de confluência (ex: VWAP + EMA21 ou Ajuste + EMA21 próximos).
+      // 2) Penaliza fortemente armar SELL colado em cima de um suporte/fechamento abaixo (ou BUY colado embaixo de resistência acima).
+      // 3) Evita EMA9 rasa quando há linha institucional real até 240 pts (WIN) / 6.0 pts (WDO).
+      const scored = candidates.map(c => {
+        let score = c.weight * 2;
+        if (isInstitutional(c)) score += 4;
+
+        // Bônus de confluência: outras linhas estruturais dentro da banda de confluência
+        const nearbyCluster = allStructuralLevels.filter(
+          s => s.label !== c.label && Math.abs(s.level - c.level) <= confluenceBand
+        ).length;
+        score += Math.min(8, nearbyCluster * 4);
+
+        // Anti-Armadilha de Obstáculo: verifica se há linha estrutural oposta bloqueando o caminho logo à frente
+        const opposingObstacle = allStructuralLevels.find(s => {
+          if (s.label === c.label) return false;
+          const roomAhead = isBuy ? (s.level - c.level) : (c.level - s.level);
+          return roomAhead > 0 && roomAhead <= obstacleDangerDist;
+        });
+        if (opposingObstacle) score -= 7;
+
+        // Pequena preferência por pontos atingíveis (sem sacrificar qualidade institucional)
+        const distPenalty = (c.distPts / (isWdo ? 2.5 : 90));
+        score -= distPenalty;
+
+        return { ...c, score: Number(score.toFixed(2)), nearbyCluster, hasObstacle: Boolean(opposingObstacle) };
+      });
+
+      scored.sort((a, b) => (b.score - a.score) || (Math.abs(a.distPts) - Math.abs(b.distPts)));
+      let best = scored[0];
+      const shallowCap = isWdo ? 3.5 : 140;
+      const institutionalBest = scored.find(c => isInstitutional(c) && !c.hasObstacle && c.distPts <= (isWdo ? 6.0 : 240));
+      if (!isInstitutional(best) && institutionalBest && best.distPts < shallowCap) {
+        best = institutionalBest;
       }
       chosenLevel = best.level;
-      chosenLabel = best.label;
+      chosenLabel = best.nearbyCluster > 0 ? `${best.label}+CONFLUENCIA` : best.label;
       chosenDist = best.distPts;
     } else {
-      // Nenhum apoio estrutural entre 1.5 e 6.0 pts: aguarda recuo/repique técnico cirúrgico de 2.0 pts!
-      chosenLevel = isBuy
-        ? this._roundTick(currentPrice - defaultBetterDist, tick)
-        : this._roundTick(currentPrice + defaultBetterDist, tick);
-      chosenLabel = isBuy ? 'RECUO_OTIMO' : 'REPIQUE_OTIMO';
-      chosenDist = defaultBetterDist;
+      // Sem linha dentro de 300 pts: verifica se EMA9/VWAP/EMA21 está na direção do pullback até 400 pts
+      // para mirar na média real (evitando vender fundo esticado ou comprar topo no vazio).
+      const meanCandidates = [
+        { label: 'EMA9', level: ema9Lvl },
+        { label: 'VWAP', level: vwapLvl },
+        { label: 'EMA21', level: ema21Lvl }
+      ]
+        .filter(m => m.level > 0)
+        .map(m => ({ ...m, distPts: isBuy ? (currentPrice - m.level) : (m.level - currentPrice) }))
+        .filter(m => m.distPts >= minLineDist && m.distPts <= (isWdo ? 8.0 : 400))
+        .sort((a, b) => a.distPts - b.distPts);
+
+      if (meanCandidates.length > 0) {
+        const nearestMean = meanCandidates[0];
+        const cappedDist = Math.min(nearestMean.distPts, isWdo ? 6.5 : 260);
+        chosenLevel = isBuy
+          ? this._roundTick(currentPrice - cappedDist, tick)
+          : this._roundTick(currentPrice + cappedDist, tick);
+        chosenLabel = `${nearestMean.label}_PULLBACK`;
+        chosenDist = Number(cappedDist.toFixed(2));
+      } else {
+        chosenLevel = isBuy
+          ? this._roundTick(currentPrice - defaultBetterDist, tick)
+          : this._roundTick(currentPrice + defaultBetterDist, tick);
+        chosenLabel = isBuy ? 'RECUO_OTIMO' : 'REPIQUE_OTIMO';
+        chosenDist = defaultBetterDist;
+      }
     }
 
     const triggerPrice = chosenLevel;
@@ -174,19 +248,43 @@ class OptimalEntryPointFinder {
 
     const isWdo = ativo === 'WDO';
     const isBuy = p.side === 'BUY';
-    const turnConfirmPts = isWdo ? 0.5 : 35;
+    const tick = isWdo ? 0.5 : 5.0;
+    const turnConfirmPts = isWdo ? 0.5 : 40;
     const ema9 = Number((indicators && indicators.ema9) || 0);
     const ema21 = Number((indicators && indicators.ema21) || 0);
+    const vwapLive = Number((indicators && (indicators.vwapDaily || indicators.vwap)) || 0);
     const stochRsi = Number((indicators && indicators.stochRsi) !== undefined ? indicators.stochRsi : -1);
-    const pmAggr = (powerMeterPixel && powerMeterPixel.available && Number(powerMeterPixel.aggrBuyPct) > 0)
-      ? Number(powerMeterPixel.aggrBuyPct)
-      : 50;
+    const pmAvailable = Boolean(powerMeterPixel && powerMeterPixel.available && Number(powerMeterPixel.aggrBuyPct) > 0);
+    const pmAggr = pmAvailable ? Number(powerMeterPixel.aggrBuyPct) : 50;
     const domImb = Number((domStructure && domStructure.weightedImbalancePct) || 50);
     const domTotalL10 = domStructure
       ? (Number(domStructure.bidL1L10Total || 0) + Number(domStructure.askL1L10Total || 0))
       : 0;
     const domReliable = domTotalL10 >= (isWdo ? 200 : 120);
-    const bmScore = Number((bookMapFlow && bookMapFlow.available && bookMapFlow.directionalScore) || 0);
+    const bmAvailable = Boolean(bookMapFlow && bookMapFlow.available);
+    const bmScore = Number((bmAvailable && bookMapFlow.directionalScore) || 0);
+
+    // 0. Rastreamento dinâmico de linha móvel (VWAP / EMA21 / EMA9) enquanto ainda não tocou a zona ótima
+    if (!p.zoneTouched) {
+      const baseAnchor = String(p.anchorLabel || '').split('+')[0].replace('_PULLBACK', '');
+      const liveAnchorLvl = baseAnchor === 'VWAP'
+        ? vwapLive
+        : (baseAnchor === 'EMA21' ? ema21 : (baseAnchor === 'EMA9' ? ema9 : 0));
+      if (liveAnchorLvl > 0) {
+        const roundedLive = this._roundTick(liveAnchorLvl, tick);
+        const shiftPts = Math.abs(roundedLive - p.triggerPrice);
+        const maxDynamicShift = isWdo ? 3.0 : 90;
+        const stillBetterSide = isBuy ? (roundedLive <= currentPrice) : (roundedLive >= currentPrice);
+        if (shiftPts >= tick && shiftPts <= maxDynamicShift && stillBetterSide) {
+          const invExtra = isWdo ? 3.0 : 140;
+          p.triggerPrice = roundedLive;
+          p.optimalPrice = roundedLive;
+          p.invalidationPrice = isBuy
+            ? this._roundTick(roundedLive - invExtra, tick)
+            : this._roundTick(roundedLive + invExtra, tick);
+        }
+      }
+    }
 
     // 1. Invalidação estrutural: rompeu invalidação OU perdeu EMA21 com folga real (nunca cancela no próprio toque da EMA21!)
     const ema21BreakMargin = isWdo ? 2.5 : 100;
@@ -290,13 +388,14 @@ class OptimalEntryPointFinder {
         }
         // Re-validação no instante exato do disparo: nunca dispara BUY se PowerMeter/SuperDOM/Bookmap estiverem vendedores
         // OU se o preço já tiver perdido a EMA9 com folga OR se o IFR Estocástico estiver zerado em queda vertical!
-        const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Fechamento_Ant', 'Abertura_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
+        const baseAnchor = String(p.anchorLabel || '').split('+')[0].replace('_PULLBACK', '');
+        const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Fechamento_Ant', 'Abertura_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(baseAnchor);
         const structuralRef = ema21 > 0 ? ema21 : ema9;
         const bearishImpulseCrash = !isDeepAnchor && stochRsi >= 0 && stochRsi <= 0.15 && ema9 > 0 && currentPrice < ema9;
         const lostEma9OnTrigger = isDeepAnchor
           ? (structuralRef > 0 && currentPrice < (structuralRef - (isWdo ? 1.5 : 40)))
           : (ema9 > 0 && currentPrice < (ema9 - (isWdo ? 1.0 : 20)));
-        if (pmAggr < 48 || (domReliable && domImb <= 45) || bmScore <= -5 || bearishImpulseCrash || lostEma9OnTrigger) {
+        if ((pmAvailable && pmAggr < 50) || (domReliable && domImb <= 47) || (bmAvailable && bmScore < 0) || bearishImpulseCrash || lostEma9OnTrigger) {
           return {
             status: 'WAITING',
             pending: p,
@@ -335,13 +434,14 @@ class OptimalEntryPointFinder {
         }
         // Re-validação no instante exato do disparo: nunca dispara SELL se PowerMeter/SuperDOM/Bookmap estiverem compradores
         // OU se o preço já tiver rompido acima da EMA9 (reversão compradora ativa) OR vela explosiva de alta!
-        const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Fechamento_Ant', 'Abertura_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(p.anchorLabel);
+        const baseAnchor = String(p.anchorLabel || '').split('+')[0].replace('_PULLBACK', '');
+        const isDeepAnchor = ['VWAP', 'EMA21', 'Ajuste_Ant', 'Fechamento_Ant', 'Abertura_Ant', 'Max_Ant', 'Min_Ant', 'StopATR', 'Suporte', 'Resistencia'].includes(baseAnchor);
         const structuralRef = ema21 > 0 ? ema21 : ema9;
         const bullishImpulseRally = !isDeepAnchor && stochRsi >= 0.85 && ema9 > 0 && currentPrice >= ema9 - (isWdo ? 1.0 : 30);
         const brokeAboveEma9OnTrigger = isDeepAnchor
           ? (structuralRef > 0 && currentPrice > (structuralRef + (isWdo ? 1.5 : 40)))
           : (ema9 > 0 && currentPrice > (ema9 + (isWdo ? 1.0 : 20)));
-        if (pmAggr > 52 || (domReliable && domImb >= 55) || bmScore >= 5 || bullishImpulseRally || brokeAboveEma9OnTrigger) {
+        if ((pmAvailable && pmAggr > 50) || (domReliable && domImb >= 53) || (bmAvailable && bmScore > 0) || bullishImpulseRally || brokeAboveEma9OnTrigger) {
           return {
             status: 'WAITING',
             pending: p,
