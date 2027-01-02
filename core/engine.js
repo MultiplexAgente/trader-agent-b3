@@ -1540,10 +1540,9 @@ class TradingEngine extends EventEmitter {
             quantEval.timing && quantEval.timing.timingClass === 'ENTRADA_ATRASADA' &&
             (stretchedCandidate === 'BUY' || stretchedCandidate === 'SELL') &&
             stretchFromEma9 <= maxSniperStretch &&
-            roomPtsStretch >= minRoomStretch &&
             pmOkStretch &&
-            qProb >= 64 &&
-            qDominance >= 35 &&
+            qProb >= 68 &&
+            qDominance >= 25 &&
             !this.optimalEntryFinder.getPending(this.ativo)
           );
           if (canArmStretchedSniper) {
