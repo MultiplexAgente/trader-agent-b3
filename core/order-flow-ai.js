@@ -297,8 +297,8 @@ class EntryTimingAI {
     );
     const reversalZoneConfirmed = zoneEdgeBounce && !opposingFlow && !bookMapOpposes && regime === 'REVERSAO' && Boolean(
       mlPrediction && mlPrediction.available && (
-        (candidateSide === 'BUY' && Number(mlPrediction.buyProb || 0) >= 45 && Number(mlPrediction.buyProb || 0) > Number(mlPrediction.sellProb || 0) + 10) ||
-        (candidateSide === 'SELL' && Number(mlPrediction.sellProb || 0) >= 45 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0) + 10)
+        (candidateSide === 'BUY' && Number(mlPrediction.buyProb || 0) >= 42 && Number(mlPrediction.buyProb || 0) > Number(mlPrediction.sellProb || 0) + 15) ||
+        (candidateSide === 'SELL' && Number(mlPrediction.sellProb || 0) >= 42 && Number(mlPrediction.sellProb || 0) > Number(mlPrediction.buyProb || 0) + 15)
       )
     );
     if (!alignedFlow && !bookMapStrongMatch && !trendZoneMlConfirmed && !moderateTrendFlowConfirmed && !reversalZoneConfirmed) {
