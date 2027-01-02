@@ -81,16 +81,34 @@ class OpenAITraderAdvisor {
     this.inFlight = false;
   }
 
-  isConfigured() {
+  getProvider() {
     loadEnvFile();
-    if (String(process.env.OPENAI_TRADER_ENABLED || 'true').toLowerCase() === 'false') {
-      return false;
+    if (
+      String(process.env.GEMINI_TRADER_ENABLED || 'true').toLowerCase() !== 'false' &&
+      process.env.GEMINI_API_KEY &&
+      String(process.env.GEMINI_API_KEY).trim().length > 10
+    ) {
+      return 'GEMINI';
     }
-    return Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.startsWith('sk-'));
+    if (
+      String(process.env.OPENAI_TRADER_ENABLED || 'true').toLowerCase() !== 'false' &&
+      process.env.OPENAI_API_KEY &&
+      process.env.OPENAI_API_KEY.startsWith('sk-')
+    ) {
+      return 'OPENAI';
+    }
+    return null;
+  }
+
+  isConfigured() {
+    return Boolean(this.getProvider());
   }
 
   getModel() {
-    loadEnvFile();
+    const provider = this.getProvider();
+    if (provider === 'GEMINI') {
+      return process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    }
     return process.env.OPENAI_MODEL || 'gpt-5.5';
   }
 
@@ -141,7 +159,81 @@ class OpenAITraderAdvisor {
     } catch (_) {}
   }
 
+  async _callGemini(systemPrompt, userText, includeChartImage = true, maxTokens = 900) {
+    const parts = [{ text: userText }];
+    let visionAttached = false;
+
+    if (includeChartImage && process.env.OPENAI_USE_VISION !== 'false' && fs.existsSync(CHART_SCREENSHOT_PATH)) {
+      try {
+        const stat = fs.statSync(CHART_SCREENSHOT_PATH);
+        if (Date.now() - stat.mtimeMs < 20000) {
+          const b64 = fs.readFileSync(CHART_SCREENSHOT_PATH).toString('base64');
+          parts.push({ inlineData: { mimeType: 'image/png', data: b64 } });
+          visionAttached = true;
+        }
+      } catch (_) {}
+    }
+
+    if (includeChartImage && process.env.OPENAI_USE_VISION !== 'false' && fs.existsSync(SUPERDOM_SCREENSHOT_PATH)) {
+      try {
+        const domStat = fs.statSync(SUPERDOM_SCREENSHOT_PATH);
+        if (Date.now() - domStat.mtimeMs < 90000) {
+          const domB64 = fs.readFileSync(SUPERDOM_SCREENSHOT_PATH).toString('base64');
+          parts.push({ inlineData: { mimeType: 'image/png', data: domB64 } });
+        }
+      } catch (_) {}
+    }
+
+    const modelId = this.getModel();
+    const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const reqBody = {
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        temperature: 0.15,
+        maxOutputTokens: Math.max(maxTokens, 1200),
+        responseMimeType: 'application/json'
+      }
+    };
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reqBody),
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+
+    const data = await response.json();
+    if (!response.ok) {
+      return { ok: false, error: (data && data.error && data.error.message) || `GEMINI_HTTP_${response.status}` };
+    }
+
+    const cand = data && data.candidates && data.candidates[0];
+    const rawText = (cand && cand.content && Array.isArray(cand.content.parts))
+      ? cand.content.parts.map(p => p.text || '').join('\n').trim()
+      : '{}';
+    const cleanedText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    const parsed = JSON.parse(cleanedText || '{}');
+    const um = (data && data.usageMetadata) || {};
+    const usage = {
+      prompt_tokens: Number(um.promptTokenCount || 0),
+      completion_tokens: Number(um.candidatesTokenCount || 0),
+      total_tokens: Number(um.totalTokenCount || 0)
+    };
+    this.totalCalls++;
+    this.totalTokensUsed += usage.total_tokens;
+
+    return { ok: true, parsed, usage, model: modelId, visionAttached };
+  }
+
   async _callOpenAI(systemPrompt, userText, includeChartImage = true, maxTokens = 900) {
+    if (this.getProvider() === 'GEMINI') {
+      return this._callGemini(systemPrompt, userText, includeChartImage, maxTokens);
+    }
     const userContent = [{ type: 'text', text: userText }];
     let visionAttached = false;
 
