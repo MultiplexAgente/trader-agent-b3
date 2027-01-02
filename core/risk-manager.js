@@ -394,8 +394,8 @@ class RiskManager extends EventEmitter {
 
     this.tradesHistory.unshift(closedTrade);
     this.currentPosition = null;
-    // Em saída lucrativa por Break Even ou Trailing Stop no ProfitPro, libera reentrada imediata sem cooldown de 120s
-    this.lastTradeTime = (isBreakEvenExit || isTrailingStopExit) ? 0 : Date.now();
+    // Mantém sempre o cooldown de 120s após qualquer saída (inclusive Break Even/Trailing) para evitar reentrada imediata em reversão em V
+    this.lastTradeTime = Date.now();
 
     this.emit('position_closed', closedTrade);
     return closedTrade;
