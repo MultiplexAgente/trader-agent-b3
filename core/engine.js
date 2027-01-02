@@ -1570,7 +1570,7 @@ class TradingEngine extends EventEmitter {
                 : (pmNowStretch >= 54 ? 'BUY' : (pmNowStretch <= 46 ? 'SELL' : null)));
             const timingClsNow = (quantEval.timing && quantEval.timing.timingClass) || '';
             const hardVetoCls = ['VELA_FORCA_CONTRARIA', 'DOJI_INDECISAO_WAIT', 'PADRAO_CONTRARIO_VETO', 'SQUEEZE_ENTRE_MEDIAS', 'FLUXO_BOOKMAP_CONTRARIO', 'FLUXO_CONTRARIO'].includes(timingClsNow);
-            const minHunterRoom = this.ativo === 'WDO' ? 1.5 : 60;
+            const minHunterRoom = this.ativo === 'WDO' ? 1.0 : 40;
             const maxHunterStretch = this.ativo === 'WDO' ? 8.0 : 350;
             const hunterStretch = (effEma9 > 0 && this.currentPrice > 0 && flowDirNow)
               ? (flowDirNow === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
@@ -1581,7 +1581,7 @@ class TradingEngine extends EventEmitter {
               (flowDirNow === 'BUY' && bMlNow > sMlNow + 8) ||
               (flowDirNow === 'SELL' && sMlNow > bMlNow + 8)
             ));
-            const debateFlowMatch = (stretchedCandidate === flowDirNow && qProb >= 60 && qDominance >= 15)
+            const debateFlowMatch = (stretchedCandidate === flowDirNow && qProb >= 58 && qDominance >= 15)
               || (flowVerdictNow !== 'NEUTRAL' && mlFlowAligned && qDominance <= 20);
             if (flowDirNow && debateFlowMatch && !hardVetoCls && !quantEval.riskVetoReason && roomPtsStretch >= minHunterRoom && hunterStretch <= maxHunterStretch) {
               const optHunter = this.optimalEntryFinder.findOptimalEntry({
