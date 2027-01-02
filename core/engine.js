@@ -526,13 +526,19 @@ class TradingEngine extends EventEmitter {
       if (platState.hasOpenPosition) {
         assetLock.open = true;
         assetLock.flatStreak = 0;
+        assetLock.unconfirmedFlatStreak = 0;
       } else if (platState.boletaFlatConfirmed !== false) {
         assetLock.flatStreak += 1;
+        assetLock.unconfirmedFlatStreak = 0;
         if (assetLock.flatStreak >= 3) {
           assetLock.open = false;
         }
       } else {
         assetLock.flatStreak = 0;
+        assetLock.unconfirmedFlatStreak = (assetLock.unconfirmedFlatStreak || 0) + 1;
+        if (assetLock.unconfirmedFlatStreak >= 8) {
+          assetLock.open = false;
+        }
       }
       if (platState.stopOffsetPts > 0 && platState.stopOffsetPts !== this.userStopConfig.detectedPlatformStopPts) {
         this.userStopConfig.detectedPlatformStopPts = platState.stopOffsetPts;
@@ -542,6 +548,7 @@ class TradingEngine extends EventEmitter {
         this.orphanPlatformCount = 0;
         if (platState.hasOpenPosition) {
           this.flatPlatformCount = 0;
+          this.unconfirmedFlatPlatformCount = 0;
           if (strategyManager.activePositions[this.ativo]) {
             strategyManager.activePositions[this.ativo].platformConfirmed = true;
           }
@@ -552,7 +559,8 @@ class TradingEngine extends EventEmitter {
             riskManager.updatePosition(res.price, { userPlatformStopLoss: stopPx });
           }
         } else if (platState.boletaFlatConfirmed !== false) {
-          const openTs = new Date(riskManager.currentPosition.openTime || 0).getTime();
+          this.unconfirmedFlatPlatformCount = 0;
+          const openTs = new Date(riskManager.currentPosition.openTime || riskManager.currentPosition.openedAt || 0).getTime();
           if (Date.now() - openTs > 12000) {
             this.flatPlatformCount = (this.flatPlatformCount || 0) + 1;
             if (this.flatPlatformCount >= 4) {
@@ -565,8 +573,19 @@ class TradingEngine extends EventEmitter {
             }
           }
         } else {
-          // Quadro parcial sem confirmacao de zeragem: nunca presume posicao encerrada
+          // Boleta recolhida/oculta sem confirmação explícita: após 8 leituras seguidas (>20s) sem nenhum sinal de posição aberta na tela, libera para não travar novas entradas
           this.flatPlatformCount = 0;
+          const openTs = new Date(riskManager.currentPosition.openTime || riskManager.currentPosition.openedAt || 0).getTime();
+          if (Date.now() - openTs > 20000) {
+            this.unconfirmedFlatPlatformCount = (this.unconfirmedFlatPlatformCount || 0) + 1;
+            if (this.unconfirmedFlatPlatformCount >= 8) {
+              this.unconfirmedFlatPlatformCount = 0;
+              const pos = riskManager.currentPosition;
+              const exitPx = this.resolvePlatformExitPrice(pos, res.price);
+              this.log('POSICAO_ZERADA_SEM_BOLETA', `Nenhum sinal de posição aberta na tela por 8 ciclos (boleta recolhida). Liberando posição ${pos.side} @ ${pos.entryPrice} (saída estimada ${exitPx}) para retomar entradas.`, 'WARNING');
+              riskManager.closePosition(exitPx, 'Encerrado no Profit/Toro (boleta oculta)', true);
+            }
+          }
         }
       } else if (!riskManager.currentPosition) {
         this.flatPlatformCount = 0;
@@ -756,6 +775,7 @@ class TradingEngine extends EventEmitter {
           contracts: Math.max(1, Number(this.contracts || 1)),
           stopLoss: lastDisp.stopLoss || null,
           takeProfit: lastDisp.takeProfit || null,
+          openTime: new Date(lastDisp.at).toISOString(),
           openedAt: new Date(lastDisp.at).toISOString(),
           adoptedFromPlatform: true
         };
