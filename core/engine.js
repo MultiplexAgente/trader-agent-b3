@@ -1575,7 +1575,15 @@ class TradingEngine extends EventEmitter {
             const hunterStretch = (effEma9 > 0 && this.currentPrice > 0 && flowDirNow)
               ? (flowDirNow === 'BUY' ? (this.currentPrice - effEma9) : (effEma9 - this.currentPrice))
               : 0;
-            if (flowDirNow && stretchedCandidate === flowDirNow && !hardVetoCls && !quantEval.riskVetoReason && qProb >= 60 && qDominance >= 15 && roomPtsStretch >= minHunterRoom && hunterStretch <= maxHunterStretch) {
+            const bMlNow = Number((mlPrediction && mlPrediction.buyProb) || 0);
+            const sMlNow = Number((mlPrediction && mlPrediction.sellProb) || 0);
+            const mlFlowAligned = Boolean(mlPrediction && mlPrediction.available && (
+              (flowDirNow === 'BUY' && bMlNow > sMlNow + 8) ||
+              (flowDirNow === 'SELL' && sMlNow > bMlNow + 8)
+            ));
+            const debateFlowMatch = (stretchedCandidate === flowDirNow && qProb >= 60 && qDominance >= 15)
+              || (flowVerdictNow !== 'NEUTRAL' && mlFlowAligned && qDominance <= 20);
+            if (flowDirNow && debateFlowMatch && !hardVetoCls && !quantEval.riskVetoReason && roomPtsStretch >= minHunterRoom && hunterStretch <= maxHunterStretch) {
               const optHunter = this.optimalEntryFinder.findOptimalEntry({
                 ativo: this.ativo,
                 side: flowDirNow,
